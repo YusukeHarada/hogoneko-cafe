@@ -1,4 +1,5 @@
 import { CELLS, defaultDecor, FURNITURE_IDS } from '../data/furniture.ts'
+import { kinOf } from './engine.ts'
 import { eldersOf, LATER_STEPS, validLater, validScene, type Later } from './chapters.ts'
 import { validLayout } from './arrange.ts'
 import { newTown } from './town.ts'
@@ -29,7 +30,9 @@ export function parseSave(raw: string | null): GameState | null {
     // 先に来た猫の一覧がない前の記録には、家にいる猫から作って足す
     if (s?.later && !s.later.elders) s.later.elders = eldersOf(s.places, s.rescue)
     // 町の相談を過ぎた前の記録では、相談はなかったことにする
-    if (s?.later && s.later.town === undefined) s.later.town = s.scene?.type === 'later' && LATER_STEPS.indexOf(s.scene.step) < LATER_STEPS.indexOf('town') ? newTown() : null
+    if (s?.later && s.later.town === undefined) s.later.town = s.scene?.type === 'later' && LATER_STEPS.indexOf(s.scene.step) < LATER_STEPS.indexOf('town') ? newTown(kinOf(s)) : null
+    // 家族の手伝いがなかった頃の記録にも、頼める家族を足す
+    if (s?.later?.town && !s.later.town.kin) s.later.town = { ...s.later.town, kin: kinOf(s), asked: {} }
     const ok = s && s.version === 3 && Number.isInteger(s.day)
       && (s.later == null || validLater(s.later))
       && (s.scene === null || isScene(s.scene, s.later))

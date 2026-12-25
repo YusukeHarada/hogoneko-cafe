@@ -6,7 +6,8 @@ import { MOMENTS } from '../data/moments.ts'
 import { FAMILIAR, FAMILIAR_REACTIONS, HABIT_REACTIONS, type Reaction } from '../data/reactions.ts'
 import { CASE_IDS, type CaseId } from '../data/town.ts'
 import { NEWCOMER_IDS, type Guest, type Newcomer, type Resident, type Room } from '../data/chapters.ts'
-import { guestsOf, homes, inRoom, isCafe, isElder, openDay, staying, talk, week } from '../game/chapters.ts'
+import { kinOn } from '../game/town.ts'
+import { guestsOf, homes, inRoom, kinGuests, isCafe, isElder, openDay, staying, talk, week } from '../game/chapters.ts'
 import type { ApplicantId, CatId } from '../data/types.ts'
 import { currentMoment, reportView, trialById, trialRemaining, type CatScene } from '../game/engine.ts'
 import { letterFor, letterTargets } from '../game/letters.ts'
@@ -19,7 +20,7 @@ import type { GameState, Trial } from '../game/state.ts'
 export const iso = (x: number, y: number, z = 0): [number, number] => [(x - y) * 0.866, (x + y) * 0.5 - z]
 
 export type Spot = { kind: 'cat'; id: CatId } | { kind: 'house'; id: ApplicantId } | { kind: 'shop' } | { kind: 'decor'; held: FurnitureId | null; last: FurnitureId | null }
-export type PersonId = 'miura1' | 'miura2' | 'miura3' | 'saeki' | 'mizuno' | 'noda1' | 'noda2' | 'kataoka1' | 'kataoka2' | 'neighbor' | 'friend' | 'guest1' | 'guest2' | 'takada' | 'sakaki' | 'mori' | 'yamaguchi' | 'ogawa1' | 'ogawa2' | 'hayashi'
+export type PersonId = 'miura1' | 'miura2' | 'miura3' | 'saeki' | 'mizuno' | 'noda1' | 'noda2' | 'kataoka1' | 'kataoka2' | 'neighbor' | 'friend' | 'guest1' | 'guest2' | 'takada' | 'sakaki' | 'mori' | 'yamaguchi' | 'ogawa1' | 'ogawa2' | 'hayashi' | 'nakano'
 export type MarkIcon = 'letter' | 'phone' | 'coin' | 'home' | 'cloud'
 
 export interface PlacedCat extends Reaction { cat: CatId; at: [number, number, number]; size: number; stamp: string; roam: boolean }
@@ -256,7 +257,7 @@ export function viewOf(s: GameState, ui: { title?: boolean; spot?: Spot | null; 
 
 const ROOM_SPOTS: Record<Room, P3[]> = { sunny: [[46, 50, 0], [46, 92, 0]], wide: [[88, 48, 0], [88, 92, 0]], small: [[143, 66, 0]] }
 const SHELF_SPOTS: P3[] = [[15, 24, 34], [15, 44, 34], [15, 64, 34], [15, 82, 34]]
-const GUEST_LOOKS: Record<Guest, PersonId[]> = { yamaguchi: ['yamaguchi'], ogawa: ['ogawa1', 'ogawa2'], hayashi: ['hayashi'], sakaki: ['sakaki'] }
+const GUEST_LOOKS: Record<Guest, PersonId[]> = { yamaguchi: ['yamaguchi'], ogawa: ['ogawa1', 'ogawa2'], hayashi: ['hayashi'], sakaki: ['sakaki'], nakano: ['nakano'] }
 /** 相談のある場所。家の壁に隠れない所にする */
 const CASE_SPOTS: Record<CaseId, { at: [number, number]; who: PersonId; strays: [number, number][] }> = {
   many: { at: [122, -84], who: 'takada', strays: [[96, -90], [146, -78], [158, -94]] },
@@ -287,6 +288,7 @@ function laterView(s: GameState, plain: View, free: number[], home: CatId[], put
   const settled = homes(l).map((h) => h.cat)
   const resting = (out: Resident[] = []): PlacedNew[] => (Object.keys(ROOM_SPOTS) as Room[]).flatMap((r) =>
     inRoom(l, r).map((cat, i) => ({ cat, at: ROOM_SPOTS[r][i], mood: mood(cat), size: 0.29 }))).filter((c) => !out.includes(c.cat) && !settled.includes(c.cat))
+  const kinAt = (id: CaseId): PlacedPerson[] => { const k = l.town && kinOn(l.town, id); return k ? FAMILY[k.who].slice(0, 2).map((who, i) => ({ who, at: [CASE_SPOTS[id].at[0] - 20 - i * 15, CASE_SPOTS[id].at[1] + 22 + i * 15], talk: false })) : [] }
   const seat = (i: number): P3 => [...cellAt(free[i % free.length]), 0]
   const guests = (talkers: PersonId[]): PlacedPerson[] => talkers.map((who, i) => ({ who, at: cellAt(free[i]), talk: i === 0 }))
 
@@ -299,12 +301,12 @@ function laterView(s: GameState, plain: View, free: number[], home: CatId[], put
     case 'case': {
       const id = CASE_IDS[index]
       const spot = CASE_SPOTS[id]
-      return { ...base, box: cam(iso(...spot.at), 170, 140, 36), strays, newcomers: resting(), people: [{ who: spot.who, at: spot.at, talk: !l.town!.cases[id].done }], ...(l.town!.cases[id].looked || l.town!.cases[id].rushed ? {} : { mark: { icon: 'phone' as const, at: iso(...spot.at, 78) } }) }
+      return { ...base, box: cam(iso(...spot.at), 170, 140, 36), strays, newcomers: resting(), people: [{ who: spot.who, at: spot.at, talk: !l.town!.cases[id].done }, ...kinAt(id)], ...(l.town!.cases[id].looked || l.town!.cases[id].rushed || l.town!.cases[id].done ? {} : { mark: { icon: 'phone' as const, at: iso(...spot.at, 78) } }) }
     }
     case 'bridge': return { ...base, box: cam(iso(122, 34), 190, 130, 30), people: [{ who: 'neighbor', at: [128, 20], talk: true }], newcomers: resting().filter((c) => c.at[0] < 116) }
     case 'autumn': case 'rules': return { ...base, box: SHOP, newcomers: resting() }
     case 'floor': case 'open': {
-      const people = step === 'open' ? guests(['guest1', 'guest2']) : []
+      const people = step === 'open' ? guests([...kinGuests(l).map((a) => FAMILY[a][0]), 'guest1' as const, 'guest2' as const].slice(0, 2)) : []
       return { ...base, box: SHOP, people, newcomers: [...resting(l.floor), ...l.floor.map((cat, i) => ({ cat, at: seat(i + 2), mood: mood(cat), size: 0.29 }))] }
     }
     case 'guest': case 'reply': {

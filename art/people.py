@@ -24,6 +24,7 @@ P = {
     'ogawa1': dict(hair='bob', color='#3f2f2a', top='#d9a45f', bottom='#4b5a70'),
     'ogawa2': dict(hair='bob', color='#4a352c', top='#c96f6a', bottom='#56606b'),
     'hayashi': dict(hair='short', color='#2c2a30', top='#5f6f96', bottom='#3c414d', glasses=1),
+    'nakano': dict(hair='bob', color='#6b4630', top='#f1e6cf', bottom='#a5744d'),
 }
 KID = ('miura3', 'ogawa2')
 
