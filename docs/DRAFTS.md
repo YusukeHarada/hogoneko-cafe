@@ -409,7 +409,7 @@
 - ENDING.delayed 1：開店は、次の季節に延びた。
 - ENDING.delayed 2：通帳を閉じて、窓を開けた。準備は続いている。
 - ENDING.mugiOpened：最初の一匹は、むぎだ。扉の前に座って、最初の客を待っていた。
-- ENDING.mugiDelayed：店の最初の一匹は、むぎになりそうだ。まだ何もない店の床を、点検するように歩いている。
+- ENDING.mugiDelayed：店の最初の一匹は、むぎになりそうだ。まだ客のいない店の床を、点検するように歩いている。
 - ENDING.sumi：夕方、あの近所の人がまた来た。「黒い子は、どう？」すみは棚の上から、その人をじっと見ていた。
 - ENDING.kohaku：こはくは少し大きくなった。走る音も、少し重くなった。合う家を、まだ一緒に探している。
 - ENDING.self.mugi：夜、家に帰る。むぎが玄関で待っている。手を洗いに行くと、扉の前でまた待っている。
@@ -435,6 +435,14 @@
 - ITEMS.scratcher.note：段ボールの爪とぎ。もう、少しへこんでいる。
 - ITEMS.box.name：空き箱
 - ITEMS.box.note：猫のほうから入った箱。
+- MUTTERS.cats.mugi：なー
+- MUTTERS.cats.sumi：……
+- MUTTERS.cats.kohaku：ん？
+- MUTTERS.ask：なんでしょう
+- MUTTERS.answered：そうですね
+- MUTTERS.formal：よろしくね
+- MUTTERS.neighbor：あの子は？
+- MUTTERS.guest：かわいい
 - NEIGHBOR 1：夕方、近所の人が訪ねてきた。
 - NEIGHBOR 2：「あの黒い子は、ごはんを食べてる？」
 - NEIGHBOR 3：知っていることを話すと、うなずいて、それだけで帰っていった。
@@ -494,6 +502,10 @@
 - SELF_QUESTIONS 3.answers 3.text：これから決める
 - SELF_QUESTIONS 3.answers 3.reply：「決めたら教えて。待ってるから」
 - SELF_START：いつも面談で聞く側だった。今日は友人が、机の向こうに座っている。
+- SHOP_STAGES 1.text：荷物を運びこんだところ。まだ床しかない。
+- SHOP_STAGES 2.text：壁ぎわに棚が付いた。塗ったばかりの匂いがする。
+- SHOP_STAGES 3.text：カウンターが入った。まだ布をかけてある。
+- SHOP_STAGES 4.text：机が並んだ。あとは、開店の日を待つだけだ。
 - SURGERY.home：こはくの不妊手術の日。夕方、迎えに行くと、まだ眠そうな顔をしていた。
 - SURGERY.away：こはくの不妊手術の日。一度こちらへ戻り、手術を受けた。落ち着いたのを確かめて、また家へ送り届けた。
 - SURGERY.self：こはくの不妊手術の日。夕方、一緒に帰った。今夜は走らないように、紐は全部しまった。

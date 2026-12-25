@@ -1,5 +1,6 @@
 import { APPLICANTS } from '../data/applicants.ts'
 import { CAT_IDS } from '../data/cats.ts'
+import { MUTTERS, SHOP_STAGES } from '../data/texts.ts'
 import { MOMENTS } from '../data/moments.ts'
 import { FAMILIAR, FAMILIAR_REACTIONS, HABIT_REACTIONS, type Reaction } from '../data/reactions.ts'
 import type { ApplicantId, CatId } from '../data/types.ts'
@@ -12,7 +13,7 @@ export const iso = (x: number, y: number, z = 0): [number, number] => [(x - y) *
 
 export type Spot = { kind: 'cat'; id: CatId } | { kind: 'house'; id: ApplicantId } | { kind: 'shop' }
 export type PersonId = 'miura1' | 'miura2' | 'miura3' | 'saeki' | 'mizuno' | 'noda1' | 'noda2' | 'kataoka1' | 'kataoka2' | 'neighbor' | 'friend' | 'guest1' | 'guest2'
-export type MarkIcon = 'chat' | 'letter' | 'phone' | 'coin' | 'home' | 'cloud'
+export type MarkIcon = 'letter' | 'phone' | 'coin' | 'home' | 'cloud'
 
 export interface PlacedCat extends Reaction { cat: CatId; at: [number, number, number]; size: number; stamp: string; roam: boolean }
 export interface PlacedPerson { who: PersonId; at: [number, number]; talk: boolean }
@@ -25,6 +26,8 @@ export interface View {
   open: ApplicantId | null
   time: 'day' | 'evening' | 'night'
   mark: { icon: MarkIcon; at: [number, number] } | null
+  /** 頭の上の吹き出し。言葉か、思い浮かべている猫 */
+  says: { text?: string; cat?: CatId; at: [number, number] }[]
   labels: boolean
   dream: boolean
   carrier: boolean
@@ -52,7 +55,7 @@ const PROPS: Record<Reaction['prop'], P3> = {
 }
 
 const cam = (at: [number, number], w: number, h: number, up = 0): View['box'] => [at[0], at[1] - up, w, h]
-const OVERVIEW: View['box'] = [0, 22, 380, 512]
+const OVERVIEW: View['box'] = [0, 32, 380, 536]
 const LIVING = cam(iso(88, 56), 262, 176, 22)
 const SHOP = cam(iso(85, 141), 236, 158, 18)
 const houseCam = (a: ApplicantId) => cam(iso(LOTS[a].x + HOUSE / 2, LOTS[a].y + HOUSE / 2, LOTS[a].base), 128, 120, 21)
@@ -70,6 +73,9 @@ export function catPose(s: GameState, scene: CatScene): Reaction {
   return last.hit ? HABIT_REACTIONS[scene.cat][last.act] : MOMENTS[scene.cat][last.moment].miss
 }
 
+/** 店の準備がどこまで進んだか（0〜3） */
+export const shopStage = (day: number): number => SHOP_STAGES.filter((x) => x.day <= day).length - 1
+
 export function houseStatus(s: GameState, a: ApplicantId): { text: string; trial: Trial | null } {
   const trial = s.trials.find((x) => x.applicant === a && x.status !== 'returned') ?? null
   const text = trial ? { active: 'トライアル中', foster: '預かり中', formal: '家族になった', returned: '' }[trial.status]
@@ -79,7 +85,7 @@ export function houseStatus(s: GameState, a: ApplicantId): { text: string; trial
 
 export function viewOf(s: GameState, ui: { title?: boolean; spot?: Spot | null; imagined?: CatId | null } = {}): View {
   const home = CAT_IDS.filter((c) => s.places[c] === 'home' || s.places[c] === 'self')
-  const base: View = { box: LIVING, cats: [], people: [], open: null, time: 'day', mark: null, labels: false, dream: false, carrier: false }
+  const base: View = { box: LIVING, cats: [], people: [], open: null, time: 'day', mark: null, says: [], labels: false, dream: false, carrier: false }
   const put = (cat: CatId, r: Reaction, at: P3, stamp = '', size = SIZE): PlacedCat => ({ cat, ...r, at, size, stamp, roam: false })
   const feature = (cat: CatId, r: Reaction, stamp = '') => put(cat, r, PROPS[r.prop], stamp)
   const resting = (except: CatId[] = []) => home.filter((c) => !except.includes(c)).map((c) => put(c, still('relaxed'), REST[c]))
@@ -133,7 +139,7 @@ export function viewOf(s: GameState, ui: { title?: boolean; spot?: Spot | null; 
       const wish = APPLICANTS[a].wish
       const here = s.places[wish] === 'home'
       return {
-        ...base, people: visitors(a, scene.step === 'ask'), mark: scene.step === 'ask' ? { icon: 'chat', at: iso(98, 30, 72) } : null,
+        ...base, people: visitors(a, scene.step === 'ask'), says: [scene.step === 'ask' ? { text: s.interviews[a].asked.length ? MUTTERS.answered : MUTTERS.ask, at: iso(98, 30, 70) } : { cat: wish, at: iso(98, 30, 70) }],
         cats: [...resting(here ? [wish] : []), ...(here ? [put(wish, still(wish === 'sumi' ? 'wary' : 'normal'), [78, 66, 0])] : [])],
       }
     }
@@ -151,7 +157,7 @@ export function viewOf(s: GameState, ui: { title?: boolean; spot?: Spot | null; 
       const { x, y } = LOTS[t.applicant]
       const spots: [number, number][] = [[HOUSE + 20, 30], [HOUSE + 14, -8], [HOUSE + 34, HOUSE + 2]]
       return {
-        ...atHouse(t.applicant, t.cats, still('relaxed')), box: cam(iso(x + 40, y + 34, LOTS[t.applicant].base * 0.6), 156, 124, 12), mark: { icon: 'home', at: above(t.applicant, 48) },
+        ...atHouse(t.applicant, t.cats, still('relaxed')), box: cam(iso(x + 40, y + 34, LOTS[t.applicant].base * 0.6), 156, 124, 12), mark: { icon: 'home', at: above(t.applicant, 48) }, says: [{ text: MUTTERS.formal, at: iso(x + spots[0][0], y + spots[0][1], 70) }],
         people: FAMILY[t.applicant].map((who, i) => ({ who, at: [x + spots[i][0], y + spots[i][1]], talk: i === 0 })),
       }
     }
@@ -162,7 +168,7 @@ export function viewOf(s: GameState, ui: { title?: boolean; spot?: Spot | null; 
     }
 
     case 'deadline': return { ...base, box: cam(above(scene.applicant, 0), 170, 140, 20), cats: idle(false), mark: { icon: 'phone', at: above(scene.applicant, 74) } }
-    case 'neighbor': return { ...base, time: 'evening', box: cam(iso(122, 34), 180, 124, 30), people: [{ who: 'neighbor', at: [128, 24], talk: true }], cats: resting() }
+    case 'neighbor': return { ...base, time: 'evening', box: cam(iso(122, 34), 180, 124, 30), people: [{ who: 'neighbor', at: [128, 24], talk: true }], says: [{ text: MUTTERS.neighbor, at: iso(128, 24, 70) }], cats: resting() }
     case 'retest': return { ...base, carrier: true, cats: [...resting(['sumi']), feature('sumi', still('normal'))] }
     case 'surgery': return { ...base, time: 'night', box: cam(iso(...PROPS.blanket), 160, 108, 16), cats: [...resting(['kohaku']), feature('kohaku', still('asleep', 'blanket'))] }
     case 'rescue': return { ...base, box: cam(iso(58, 18), 180, 120, 24), mark: { icon: 'phone', at: iso(62, 14, 58) }, cats: resting() }
@@ -176,7 +182,7 @@ export function viewOf(s: GameState, ui: { title?: boolean; spot?: Spot | null; 
     }
 
     case 'ending': return s.opened
-      ? { ...base, box: SHOP, people: [{ who: 'guest1', at: [81, 153], talk: false }, { who: 'guest2', at: [130, 157], talk: false }],
+      ? { ...base, box: SHOP, people: [{ who: 'guest1', at: [81, 153], talk: false }, { who: 'guest2', at: [130, 157], talk: false }], says: [{ text: MUTTERS.guest, at: iso(81, 153, 70) }],
         cats: idle(false).map((c) => (c.cat === 'mugi' && s.places.mugi === 'home' ? { ...c, at: [160, 134, 0] } : c)) }
       : { ...base, time: 'evening', cats: idle(false) }
     case 'album': return { ...base, box: OVERVIEW, time: 'night', labels: true, cats: home.map((c) => put(c, still('asleep'), REST[c])) }

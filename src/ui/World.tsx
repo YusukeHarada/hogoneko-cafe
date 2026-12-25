@@ -1,13 +1,14 @@
-import { useId, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { APPLICANT_IDS, APPLICANTS } from '../data/applicants.ts'
 import { CATS } from '../data/cats.ts'
 import { MOOD_LABELS } from '../data/reactions.ts'
+import { MUTTERS } from '../data/texts.ts'
 import type { ApplicantId } from '../data/types.ts'
 import type { GameState } from '../game/state.ts'
 import { CatFigure, Head } from './CatArt.tsx'
 import { IconPath } from './Icon.tsx'
 import { Person } from './Person.tsx'
-import { HOUSE, houseStatus, iso, LOTS, type PlacedCat, type Spot, type View } from './view.ts'
+import { HOUSE, houseStatus, iso, LOTS, shopStage, type PlacedCat, type Spot, type View } from './view.ts'
 
 type P3 = [number, number, number]
 const d = (points: P3[]) => points.map(([x, y, z]) => iso(x, y, z).map((n) => n.toFixed(1)).join(' ')).join(' ')
@@ -171,12 +172,17 @@ function Shelf() {
 const Cup = ({ x, y, z }: P3Props) => <At x={x} y={y} z={z}><path d="M-3-4h6v3q0 1-1 1h-4q-1 0-1-1Z" fill="#fff" /></At>
 interface P3Props { x: number; y: number; z: number }
 
-function Shop({ opened }: { opened: boolean }) {
+function Shop({ opened, stage }: { opened: boolean; stage: number }) {
   const y = SPLIT
   return (
     <>
-      <Flat x={0} y={y} w={W} h={W - y} fill={opened ? '#dbb283' : '#d9d3c4'} />
-      {opened ? [1, 2, 3, 4].map((i) => <path key={i} d={`M${iso(0, y + i * 11.6)}L${iso(W, y + i * 11.6)}`} stroke="#b98a58" opacity=".6" strokeWidth=".8" />) : [1, 2, 3, 4, 5].map((i) => <path key={i} d={`M${iso(i * 28, y)}L${iso(i * 28, W)}`} stroke="#bfb8a6" strokeWidth=".7" />)}
+      <Flat x={0} y={y} w={W} h={W - y} fill={opened || stage > 0 ? '#dbb283' : '#d9d3c4'} />
+      {opened || stage > 0 ? [1, 2, 3, 4].map((i) => <path key={i} d={`M${iso(0, y + i * 11.6)}L${iso(W, y + i * 11.6)}`} stroke="#b98a58" opacity=".6" strokeWidth=".8" />) : [1, 2, 3, 4, 5].map((i) => <path key={i} d={`M${iso(i * 28, y)}L${iso(i * 28, W)}`} stroke="#bfb8a6" strokeWidth=".7" />)}
+      {(opened || stage > 0) && <>
+        <OnX x={0} y={y + 8} w={44} z={34} h={3} fill="#8a5735" /><OnX x={0} y={y + 8} w={44} z={52} h={3} fill="#8a5735" />
+        {[12, 21, 30, 40].map((n, i) => <At key={n} x={1} y={y + n + 4} z={i % 2 ? 37 : 55}><path d="M-3 0h6v-8h-6Z" fill={['#c8705c', '#6f9a94', '#dcb05c', '#8f86ad'][i]} /></At>)}
+        {[16, 34].map((n) => <At key={n} x={1} y={y + n + 4} z={37}><path d="M-3 0h6l1-5h-8Z" fill="#b8745a" /><circle cy="-8" r="4" fill="#6d9a58" /></At>)}
+      </>}
       {/* 店との境の低い壁 */}
       <Box x={0} y={y - 4} w={64} h={5} t={15} fill={['#fff4dc', '#e7c892', '#d9b57c']} /><Box x={104} y={y - 4} w={W - 104} h={5} t={15} fill={['#fff4dc', '#e7c892', '#d9b57c']} />
       {opened ? (
@@ -187,9 +193,10 @@ function Shop({ opened }: { opened: boolean }) {
         </>
       ) : (
         <>
-          <Box x={12} y={y + 10} w={20} h={18} t={14} fill={['#d9b27e', '#b98d58', '#c79c67']} /><Box x={15} y={y + 13} z={14} w={14} h={12} t={10} fill={['#e2bf90', '#c09762', '#cfa672']} />
-          <At x={84} y={y + 26}><path d="M-9 0L-2-34L5-2M-7-10h9M-5-19h6" stroke="#9a8b70" strokeWidth="2.5" fill="none" strokeLinecap="round" /></At>
-          <At x={116} y={y + 34}><path d="M-6 0h12v-9h-12Z" fill="#8fb0b9" /><ellipse cy="-9" rx="6" ry="2.5" fill="#dfeaec" /><path d="M9 0l8-3" stroke="#a9754a" strokeWidth="2.5" strokeLinecap="round" /></At>
+          {stage > 1 ? <Box x={6} y={y + 8} w={16} h={42} t={20} fill={['#f7faf7', '#dfe7e2', '#cfd9d3']} /> : <><Box x={12} y={y + 10} w={20} h={18} t={14} fill={['#d9b27e', '#b98d58', '#c79c67']} /><Box x={15} y={y + 13} z={14} w={14} h={12} t={10} fill={['#e2bf90', '#c09762', '#cfa672']} /></>}
+          {stage < 3 && <At x={84} y={y + 26}><path d="M-9 0L-2-34L5-2M-7-10h9M-5-19h6" stroke="#9a8b70" strokeWidth="2.5" fill="none" strokeLinecap="round" /></At>}
+          {stage < 3 && <At x={116} y={y + 34}><path d="M-6 0h12v-9h-12Z" fill="#8fb0b9" /><ellipse cy="-9" rx="6" ry="2.5" fill="#dfeaec" /><path d="M9 0l8-3" stroke="#a9754a" strokeWidth="2.5" strokeLinecap="round" /></At>}
+          {stage > 2 && [70, 116].map((x) => <At key={x} x={x} y={y + 36}><ellipse rx="16" ry="8" fill="#000" opacity=".12" /><path d="M-17-15V-2Q-12 3-8-1T0 3T8-1T17-2V-15Z" fill="#e4ebe6" /><ellipse cy="-15" rx="17" ry="8.5" fill="#f7faf7" /></At>)}
         </>
       )}
       <At x={156} y={W + 6}><path d="M-9 0L-6-20H6L9 0" stroke="#8a5735" strokeWidth="2.5" fill="none" /><rect x="-10" y="-23" width="20" height="15" rx="2" fill={opened ? '#245447' : '#f7f0df'} stroke="#8a5735" />{opened ? <g transform="translate(0 -14.5) scale(.13)"><Head cat="mugi" mood="relaxed" gesture="still" x={0} y={0} /></g> : <path d="M-5-17h10M-5-13h6" stroke="#8a7a62" strokeWidth="1.5" />}</At>
@@ -201,9 +208,36 @@ export interface Free { left: number; top: number; right: number; bottom: number
 
 export function World({ s, view, free, ready, selected = null, onSelect }: { s: GameState; view: View; free: Free; ready: boolean; selected?: Spot | null; onSelect?: (spot: Spot | null) => void }) {
   const [cx, cy, w, h] = view.box
-  const zoom = Math.min(Math.max(Math.min((free.right - free.left) / w, (free.bottom - free.top) / h), 0.55), 3.4)
-  const tx = (free.left + free.right) / 2 - cx * zoom
-  const ty = (free.top + free.bottom) / 2 - cy * zoom
+  // 家では、指で動かしたり広げたりして街を見て回れる
+  const [look, setLook] = useState({ x: 0, y: 0, k: 1 })
+  const [dragging, setDragging] = useState(false)
+  const fingers = useRef(new Map<number, [number, number]>())
+  const moved = useRef(false)
+  const roaming = onSelect && !selected
+  useEffect(() => { setLook({ x: 0, y: 0, k: 1 }); fingers.current.clear(); setDragging(false) }, [roaming])
+  const fit = Math.min(Math.max(Math.min((free.right - free.left) / w, (free.bottom - free.top) / h), 0.55), 3.4)
+  const zoom = fit * look.k
+  const tx = (free.left + free.right) / 2 - (cx + look.x) * zoom
+  const ty = (free.top + free.bottom) / 2 - (cy + look.y) * zoom
+  const clamp = (n: number, m: number) => Math.min(m, Math.max(-m, n))
+  const shift = (dx: number, dy: number, k = 1) => setLook((l) => {
+    const next = Math.min(2.6, Math.max(0.8, l.k * k))
+    return { x: clamp(l.x - dx / (fit * next), 260), y: clamp(l.y - dy / (fit * next), 260), k: next }
+  })
+  const down = (e: PointerEvent) => { if (fingers.current.size === 0) moved.current = false; fingers.current.set(e.pointerId, [e.clientX, e.clientY]) }
+  const up = (e: PointerEvent) => { fingers.current.delete(e.pointerId); if (fingers.current.size === 0) setDragging(false) }
+  const move = (e: PointerEvent) => {
+    const before = fingers.current.get(e.pointerId)
+    if (!before) return
+    const [dx, dy] = [e.clientX - before[0], e.clientY - before[1]]
+    if (!moved.current && Math.hypot(dx, dy) < 8) return
+    if (!moved.current) { moved.current = true; setDragging(true) }
+    const other = [...fingers.current].find(([id]) => id !== e.pointerId)?.[1]
+    fingers.current.set(e.pointerId, [e.clientX, e.clientY])
+    if (!other) return shift(dx, dy)
+    const span = (p: [number, number]) => Math.max(20, Math.hypot(p[0] - other[0], p[1] - other[1]))
+    shift(dx / 2, dy / 2, span([e.clientX, e.clientY]) / span(before))
+  }
   const glow = useId()
   const is = (spot: Spot) => selected?.kind === spot.kind && (spot.kind === 'shop' || (selected.kind !== 'shop' && selected.id === spot.id))
   const pick = (spot: Spot) => onSelect && (() => onSelect(is(spot) ? null : spot))
@@ -226,7 +260,9 @@ export function World({ s, view, free, ready, selected = null, onSelect }: { s: 
   const lights = [...APPLICANT_IDS.filter((a) => houseStatus(s, a).trial).map((a) => iso(LOTS[a].x + 18, LOTS[a].y + HOUSE, LOTS[a].base + 20)), iso(90, 60, 24)]
   const lit = view.cats.at(-1)
   return (
-    <svg className={`world ${view.time}${ready ? ' ready' : ''}`} role="group" aria-label="自分の家と、まわりの街" onClick={onSelect && (() => onSelect(null))}>
+    <svg className={`world ${view.time}${ready ? ' ready' : ''}${dragging ? ' dragging' : ''}`} role="group" aria-label="自分の家と、まわりの街" onClick={onSelect && (() => onSelect(null))}
+      onClickCapture={(e) => { if (moved.current) { e.stopPropagation(); moved.current = false } }}
+      {...(roaming ? { onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up, onPointerLeave: up, onWheel: (e) => shift(0, 0, e.deltaY < 0 ? 1.12 : 0.89) } : {})}>
       <defs><radialGradient id={glow}><stop offset="0" stopColor="#ffd98a" stopOpacity=".75" /><stop offset="1" stopColor="#ffd98a" stopOpacity="0" /></radialGradient></defs>
       <g className="camera" style={{ transform: `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${zoom.toFixed(3)})` }}>
         <Ground />
@@ -240,7 +276,7 @@ export function World({ s, view, free, ready, selected = null, onSelect }: { s: 
         {floor.filter((c) => c.at[1] < SPLIT).map(actor)}
         {s.scene?.type !== 'ending' && people(true)}
         <At x={140} y={96}><ellipse cx="2" cy="2" rx="13" ry="5" fill="#000" opacity=".12" /><path d="M-11-4H9L6 3H-8Z" fill="#6f9a94" /><ellipse cx="-1" cy="-4" rx="10" ry="3.5" fill="#8a5a3a" /></At>
-        <Hit label="店の場所" selected={is({ kind: 'shop' })} onSelect={pick({ kind: 'shop' })}><Shop opened={s.opened === true} /></Hit>
+        <Hit label="店の場所" selected={is({ kind: 'shop' })} onSelect={pick({ kind: 'shop' })}><Shop opened={s.opened === true} stage={shopStage(s.day)} /></Hit>
         {s.scene?.type === 'ending' && people(true)}
         {floor.filter((c) => c.at[1] >= SPLIT).map(actor)}
         {TREES.filter(([x, y]) => x + y >= 60).map(([x, y, r, t]) => <Tree key={`${x},${y}`} x={x} y={y} r={r} tone={t} />)}
@@ -257,6 +293,8 @@ export function World({ s, view, free, ready, selected = null, onSelect }: { s: 
           <g transform={`translate(${iso(W + 5, W + 5).join(' ')})`}><text className="state" y="16">{s.opened ? '保護猫カフェ' : '店の予定地'}</text></g>
         </g>
         {view.labels && APPLICANT_IDS.filter((a) => s.interviews[a].status === 'held').map((a) => <Mark key={a} icon="phone" at={iso(LOTS[a].x + 28, LOTS[a].y + 28, LOTS[a].base + 66)} zoom={zoom} />)}
+        {view.says.map((b, i) => <Say key={`${i}${b.text ?? b.cat}`} {...b} zoom={zoom} />)}
+        {view.labels && view.time === 'day' && inHome.map((c) => { const [x, y] = iso(...c.at); return <g key={c.cat} className="actor" style={{ transform: `translate(${x}px, ${y}px)` }}><g className={c.roam ? `roam-${c.cat}` : ''}><g className={`mutter mutter-${c.cat}`}><Say text={MUTTERS.cats[c.cat]} at={[0, -46]} zoom={zoom} /></g></g></g> })}
         {view.mark && <Mark {...view.mark} zoom={zoom} />}
       </g>
       {view.dream && <rect className="dream" width="100%" height="100%" />}
@@ -268,6 +306,20 @@ function Mark({ icon, at: [x, y], zoom }: { icon: NonNullable<View['mark']>['ico
   return (
     <g transform={`translate(${x} ${y}) scale(${(1.15 / zoom).toFixed(3)})`} aria-hidden="true">
       <g className="mark"><path d="M-19-46H19A8 8 0 0 1 27-38V-14A8 8 0 0 1 19-6H7L0 3L-7-6H-19A8 8 0 0 1-27-14V-38A8 8 0 0 1-19-46Z" fill="#fff" stroke="#26332f" strokeOpacity=".2" /><g transform="translate(-13 -39) scale(1.08)" color="#245447"><IconPath name={icon} /></g></g>
+    </g>
+  )
+}
+
+/** 言葉か、思い浮かべている猫の顔が入る吹き出し */
+function Say({ text, cat, at: [x, y], zoom }: View['says'][number] & { zoom: number }) {
+  const w = text ? text.length * 14 + 18 : 46
+  const h = text ? 28 : 42
+  return (
+    <g transform={`translate(${x} ${y}) scale(${(1.05 / zoom).toFixed(3)})`} aria-hidden="true" pointerEvents="none">
+      <g className="mark">
+        <rect x={-w / 2} y={-h - 7} width={w} height={h} rx="11" fill="#fff" stroke="#26332f" strokeOpacity=".25" /><path d="M-6-8L0 1L6-8Z" fill="#fff" />
+        {text ? <text className="say" y="-16">{text}</text> : cat && <g transform="translate(0 -25) scale(.42)"><Head cat={cat} mood="normal" gesture="still" x={0} y={0} /></g>}
+      </g>
     </g>
   )
 }

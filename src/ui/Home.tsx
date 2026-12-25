@@ -3,12 +3,14 @@ import { APPLICANTS } from '../data/applicants.ts'
 import { CATS } from '../data/cats.ts'
 import { MONEY } from '../data/money.ts'
 import { DAYS } from '../data/schedule.ts'
+import { SHOP_STAGES } from '../data/texts.ts'
 import type { ApplicantId, CatId } from '../data/types.ts'
 import { canNight, canSelfAdopt, cardText, heldApplicants, knownCards, money, nextEventDay } from '../game/engine.ts'
 import type { Action, GameState } from '../game/state.ts'
 import { Icon } from './Icon.tsx'
 import { Sheet } from './Sheet.tsx'
-import { houseStatus, type Spot } from './view.ts'
+import { plansOf } from './Plans.tsx'
+import { houseStatus, shopStage, type Spot } from './view.ts'
 
 interface PanelProps { s: GameState; act: (a: Action) => void }
 
@@ -57,13 +59,15 @@ function HousePanel({ s, act, id }: PanelProps & { id: ApplicantId }) {
 const ShopPanel = ({ s }: { s: GameState }) => (
   <>
     <h1>店の予定地</h1>
-    <p>まだ何もない。月末の支払いの後に{MONEY.goal}万円が残れば、開店できる。</p>
+    <p>{SHOP_STAGES[shopStage(s.day)].text}</p>
+    <p>月末の支払いの後に{MONEY.goal}万円が残れば、開店できる。</p>
     <p className="note">今の貯金は{money(s)}万円。</p>
   </>
 )
 
 export function Home({ s, act, spot, setSpot, openBook, openPlans, toTitle }: PanelProps & { spot: Spot | null; setSpot: (s: Spot | null) => void; openBook: () => void; openPlans: () => void; toTitle: () => void }) {
   const hint = heldApplicants(s).length > 0 ? '返事を待っている家がある。' : canNight(s) ? '猫に触れると、夜を一緒に過ごせる。' : null
+  const next = plansOf(s)[0]
   return (
     <>
       <h2 className="visually-hidden">家</h2>
@@ -72,7 +76,12 @@ export function Home({ s, act, spot, setSpot, openBook, openPlans, toTitle }: Pa
           <Sheet key={JSON.stringify(spot)} close={() => setSpot(null)}>
             {spot.kind === 'cat' ? <CatPanel s={s} act={act} id={spot.id} /> : spot.kind === 'house' ? <HousePanel s={s} act={act} id={spot.id} /> : <ShopPanel s={s} />}
           </Sheet>
-        ) : hint && <p className="hint">{hint}</p>}
+        ) : (
+          <>
+            {next && <button className="todo" onClick={openPlans}><Icon name="calendar" /><span><small>あと{next.day - s.day}日</small>{next.text}</span></button>}
+            {hint && <p className="hint">{hint}</p>}
+          </>
+        )}
       </div>
       <nav className="dock" aria-label="家でできること">
         <button onClick={openBook}><Icon name="book" />手がかり帳</button>
