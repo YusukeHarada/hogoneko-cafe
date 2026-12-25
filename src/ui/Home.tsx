@@ -48,7 +48,7 @@ export function Home({ s, act, toTitle }: { s: GameState; act: (a: Action) => vo
           {cats.map((c) => <button key={c} onClick={() => act({ type: 'night', cat: c })}>{CATS[c].name}</button>)}
           <button onClick={() => setOpen(null)}>やめておく</button>
         </div>
-      ) : <button onClick={() => setOpen('night')}>夜、猫と過ごす<small>あと{s.nightsLeft}回</small></button>)}
+      ) : <button onClick={() => setOpen('night')}>夜、猫と過ごす<small>夜の時間は、あと{s.nightsLeft}回。送り出した家を訪ねる時にも使う</small></button>)}
 
       {canSelfAdopt(s) && (open === 'self' ? (
         <div className="box">

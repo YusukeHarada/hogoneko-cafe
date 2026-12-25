@@ -1,5 +1,5 @@
 // ここにある言葉はすべて下書き（品と条件・選択肢の名前を除く）
-import type { CatId, ItemId, RescueChoice, TopicId } from './types.ts'
+import type { CatId, ItemId, RescueChoice } from './types.ts'
 
 export const TITLE = '保護猫カフェ（仮題）'
 export const TAGLINE = '猫を、合う家へ送り出す30日。'
@@ -17,16 +17,12 @@ export const ITEMS: Record<ItemId, { name: string; note: string }> = {
   box: { name: '空き箱', note: '猫のほうから入った箱。' },
 }
 
-/** 心配ごとに当たらない話題でも選べる条件。付けても害はないが、枠は2つまで */
-export const EXTRA_CONDITIONS: Record<TopicId, string> = {
-  absent: '留守番は、短い時間から慣らす',
-  home: '窓と玄関を一緒に見て回る',
-  household: '来客の日に休める部屋を決める',
-  cost: 'かかりつけの病院を先に決める',
-  contact: '最初は、猫のほうから来るのを待つ',
-  future: '引受先の連絡先を書いておく',
+/** 癖と話を重ねた時の返し */
+export const PAIRING = {
+  none: 'この二つは、ぶつからなさそうだ。',
+  near: 'この話は、どこか引っかかる。でも、選んだ癖とは別のことのようだ。',
+  hard: '整えられないと知ったうえで託すか、別の道を選ぶか。',
 }
-export const HARD_TO_ARRANGE = '聞いた話の中には、約束だけでは変えられない暮らしもある。'
 
 export const DECLINE_REASONS: { reason: string; path: string }[] = [
   { reason: '今いる猫の癖と、暮らしの形が重なりにくい', path: '合いそうな猫が来たら、こちらから連絡すると伝えた。' },
@@ -46,7 +42,7 @@ export const REPORT = {
   vetByApplicant: 'その日のうちに、向こうから電話が来た。「やっぱり気になって、病院へ連れていきました」病状と、薬の飲ませ方が分かった。夜には、少しだけ食べたという。',
   vetAtPickup: '迎えに行った足で、病院に寄った。病状と、薬の飲ませ方が分かった。家に着くと、少しだけ食べた。',
   pickup: '迎えに行った。キャリーの中から、知っている声がした。',
-  condition: '電話で相談して、整えることにした。',
+  condition: '夜、家を訪ねて、一緒に整えた。',
   homeAgain: '合う家の手がかりが増えた。',
 }
 

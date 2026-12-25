@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { TOPIC_IDS } from '../src/data/applicants.ts'
 import { CAT_IDS } from '../src/data/cats.ts'
 import type { ApplicantId, CatId, TopicId } from '../src/data/types.ts'
-import { canNight, canSelfAdopt, heldApplicants, homeCats, money, newGame, offeredConditions, reportView, step, trialRemaining } from '../src/game/engine.ts'
+import { APPLICANT_IDS, TOPIC_IDS } from '../src/data/applicants.ts'
+import { MATCHES } from '../src/data/matches.ts'
+import { MOMENTS } from '../src/data/moments.ts'
+import { canNight, canSelfAdopt, currentMoment, foundConcerns, knownCards, pairResult, heldApplicants, homeCats, money, newGame, offeredConditions, reportView, step, trialRemaining } from '../src/game/engine.ts'
 import { endingLines, letterFor, letterTargets } from '../src/game/letters.ts'
 import { hasRoom, moneyAtDay30 } from '../src/game/rules.ts'
 import { parseSave } from '../src/game/save.ts'
@@ -19,15 +21,21 @@ function options(s: GameState): Action[] {
     ...(canSelfAdopt(s) ? homeCats(s).map((cat): Action => ({ type: 'startSelf', cat })) : []),
   ]
   switch (sc.type) {
-    case 'cat': return sc.picks.length >= 2 ? next : (['wait', 'reach', 'watch'] as const).map((act) => ({ type: 'care', act }))
+    case 'cat': return sc.showing === 'result' ? next : [
+      ...(['wait', 'reach', 'watch'] as const).map((act): Action => ({ type: 'care', act })),
+      ...(currentMoment(s, sc) === null ? next : []),
+    ]
     case 'interview': {
       if (sc.step === 'form') return [{ type: 'step', step: 'ask' }]
       const iv = s.interviews[sc.applicant]
-      if (sc.step === 'ask') return [{ type: 'step', step: 'decide' },
+      const pairs = homeCats(s).flatMap((cat) => knownCards(s, cat).flatMap((card) => iv.asked.map((topic): Action => ({ type: 'pair', cat, card, topic }))))
+        .filter((a) => step(s, a) !== s)
+      if (sc.step === 'think') return [{ type: 'step', step: 'decide' }, ...pairs]
+      if (sc.step === 'ask') return [{ type: 'step', step: 'think' }, { type: 'step', step: 'decide' },
         ...(iv.asked.length < 3 ? TOPIC_IDS.filter((t) => !iv.asked.includes(t)).map((topic): Action => ({ type: 'ask', topic })) : [])]
       return [
         ...homeCats(s).flatMap((cat): Action[] => {
-          const t = offeredConditions(s, sc.applicant, cat).filter((c) => c.available).map((c) => c.topic)
+          const t = offeredConditions(s, sc.applicant, cat).filter((c) => c.available).map((c) => c.concern.topic)
           const sets = [[], ...t.map((x) => [x]), ...t.flatMap((x, i) => t.slice(i + 1).map((y) => [x, y]))]
           return [...sets.map((conditions): Action => ({ type: 'propose', mode: 'trial', cat, conditions })),
             { type: 'propose', mode: 'foster', cat, conditions: [] }]
@@ -52,7 +60,7 @@ function sequence(seed: number) {
   return (n: number) => { x = (x * 1103515245 + 12345) % 2147483648; return Math.floor((x / 2147483648) * n) }
 }
 
-/** 台本：指定した操作があれば選び、なければ無難に進む */
+/** 台本：指定した操作があれば選び、なければ無難に進む。猫の様子は正しく読み、付ける条件には自分で気づく */
 function play(script: {
   ask?: Partial<Record<ApplicantId, TopicId[]>>
   decide?: Partial<Record<ApplicantId, Action>>
@@ -69,7 +77,22 @@ function play(script: {
     if (sc?.type === 'interview') {
       const want = (script.ask?.[sc.applicant] ?? []).filter((t) => !s.interviews[sc.applicant].asked.includes(t))
       if (sc.step === 'ask') a = want[0] ? { type: 'ask', topic: want[0] } : { type: 'step', step: 'decide' }
+      const plan = script.decide?.[sc.applicant]
+      if (sc.step === 'ask' && !want[0] && plan?.type === 'propose' && plan.conditions.length > 0) a = { type: 'step', step: 'think' }
+      if (sc.step === 'think') {
+        a = { type: 'step', step: 'decide' }
+        if (plan?.type === 'propose') {
+          const topic = plan.conditions.find((t) => !foundConcerns(s, sc.applicant, plan.cat).some((c) => c.topic === t))
+          const c = MATCHES[sc.applicant][plan.cat].concerns.find((x) => x.topic === topic)
+          const card = c && knownCards(s, plan.cat).find((k) => c.cards.includes(k))
+          if (c && card) a = { type: 'pair', cat: plan.cat, card, topic: c.topic }
+        }
+      }
       if (sc.step === 'decide') a = script.decide?.[sc.applicant] ?? { type: 'decline', reason: 0 }
+    }
+    if (sc?.type === 'cat' && sc.showing === 'cue') {
+      const m = currentMoment(s, sc)
+      a = m === null ? { type: 'next' } : { type: 'care', act: MOMENTS[sc.cat][m].right }
     }
     if (sc?.type === 'sendoff') a = { type: 'item', item: script.item ?? 'blanket' }
     if (sc?.type === 'report' && sc.n === 1) a = script.advice && options(s).some((o) => JSON.stringify(o) === JSON.stringify(script.advice)) ? script.advice : { type: 'advice', kind: sc.notEating ? 'vet' : 'watch' }
@@ -93,7 +116,7 @@ describe('通しで遊ぶ', () => {
       let s = newGame()
       let n = 0
       while (s.scene?.type !== 'album') {
-        if (n++ >= 400) throw new Error(`seed ${seed}: 終わらない`)
+        if (n++ >= 900) throw new Error(`seed ${seed}: 終わらない`)
         const all = options(s)
         // 家では日を進める方を選びやすくする
         const a = !s.scene && pick(2) === 0 ? all[0] : all[pick(all.length)]
@@ -189,7 +212,7 @@ describe('個別の場面', () => {
     }
   })
   it('12日目は、手術の後にこはくの正式譲渡', () => {
-    const s = play({ ask: { miura: ['contact'] }, decide: { miura: trial('kohaku', ['contact']) } }, (x) => x.day === 12)
+    const s = play({ decide: { miura: trial('kohaku') }, advice: { type: 'advice', kind: 'condition' } }, (x) => x.day === 12)
     expect(s.scene?.type).toBe('surgery')
     expect(s.queue.map((q) => q.type)).toEqual(['formal'])
   })
@@ -197,18 +220,60 @@ describe('個別の場面', () => {
     const s = play({}, (x) => x.scene?.type === 'interview' && x.scene.step === 'decide')
     expect(step(s, trial('mugi', ['contact']))).toBe(s)
   })
-  it('質問した話題には必ず条件が並び、付けられるのは2つまで', () => {
-    const s = play({ ask: { miura: ['contact', 'home', 'cost'] } }, (x) => x.scene?.type === 'interview' && x.scene.step === 'decide')
-    expect(offeredConditions(s, 'miura', 'mugi').map((o) => o.name)).toEqual(['触り方を約束する', '玄関前に柵を付ける', 'かかりつけの病院を先に決める'])
-    expect(offeredConditions(s, 'miura', 'sumi').map((o) => o.topic)).toEqual(['contact', 'home', 'cost'])
-    expect(step(s, trial('mugi', ['contact', 'home', 'cost']))).toBe(s)
-    expect(step(s, trial('mugi', ['contact', 'cost'])).scene?.type).toBe('sendoff')
-  })
-  it('1回の場面で選べるのは2回', () => {
+  it('様子に合う行動だけが癖につながる。外しても、同じ様子をもう一度見られる', () => {
     let s = play({}, (x) => x.scene?.type === 'cat')
-    s = step(step(s, { type: 'care', act: 'wait' }), { type: 'care', act: 'reach' })
-    expect(step(s, { type: 'care', act: 'watch' })).toBe(s)
+    s = step(s, { type: 'care', act: 'watch' })
+    expect(s.clues).toHaveLength(0)
+    s = step(step(s, { type: 'next' }), { type: 'care', act: 'wait' })
+    expect(s.clues).toEqual([{ kind: 'habit', cat: 'mugi', act: 'wait', withoutMugi: false }])
+    s = step(step(s, { type: 'next' }), { type: 'care', act: 'reach' })
     expect(s.clues).toHaveLength(2)
+    expect(step(s, { type: 'next' }).scene).toBeNull()
+  })
+  it('癖と話を重ねると、条件を付けられるようになる', () => {
+    const start = play({ ask: { miura: ['contact', 'home', 'cost'] } }, (x) => x.scene?.type === 'interview' && x.scene.step === 'decide')
+    expect(step(start, trial('mugi', ['contact']))).toBe(start)
+    let s = step(start, { type: 'step', step: 'think' })
+    s = step(s, { type: 'pair', cat: 'mugi', card: 'reach', topic: 'cost' })
+    s = step(s, { type: 'pair', cat: 'mugi', card: 'wait', topic: 'contact' })
+    s = step(s, { type: 'pair', cat: 'mugi', card: 'reach', topic: 'contact' })
+    expect(s.interviews.miura.pairs.map((p) => p.result)).toEqual(['none', 'near', 'hit'])
+    expect(step(s, { type: 'pair', cat: 'mugi', card: 'watch', topic: 'home' })).toBe(s)
+    s = step(s, { type: 'step', step: 'decide' })
+    expect(offeredConditions(s, 'miura', 'mugi').map((o) => o.concern.condition)).toEqual(['触り方を約束する'])
+    expect(step(s, trial('mugi', ['contact'])).scene?.type).toBe('sendoff')
+  })
+  it('知らない癖と、聞いていない話は使えない', () => {
+    const s = step(play({ ask: { saeki: ['absent'] } }, (x) => x.day === 5 && x.scene?.type === 'interview' && x.scene.step === 'decide'), { type: 'step', step: 'think' })
+    expect(step(s, { type: 'pair', cat: 'sumi', card: 'wait', topic: 'absent' })).toBe(s)
+    expect(step(s, { type: 'pair', cat: 'kohaku', card: 'paper', topic: 'future' })).toBe(s)
+    expect(step(s, { type: 'pair', cat: 'kohaku', card: 'watch', topic: 'absent' })).not.toBe(s)
+  })
+  it('保留すると、一度だけ考え直せる', () => {
+    let s = play({ ask: { miura: ['cost', 'absent', 'future'] } }, (x) => x.scene?.type === 'interview' && x.scene.step === 'decide')
+    s = step(s, { type: 'step', step: 'think' })
+    for (const topic of ['cost', 'absent', 'future'] as const) s = step(s, { type: 'pair', cat: 'mugi', card: 'reach', topic })
+    expect(s.interviews.miura.triesLeft).toBe(0)
+    s = step(step(step(s, { type: 'step', step: 'decide' }), { type: 'hold' }), { type: 'next' })
+    s = step(s, { type: 'reply', applicant: 'miura' })
+    expect(s.interviews.miura.triesLeft).toBe(3)
+    s = step(step(s, { type: 'step', step: 'think' }), { type: 'pair', cat: 'mugi', card: 'wait', topic: 'cost' })
+    s = step(step(step(s, { type: 'step', step: 'decide' }), { type: 'hold' }), { type: 'reply', applicant: 'miura' })
+    expect(s.interviews.miura.triesLeft).toBe(2)
+  })
+  it('報告で条件を足すと、夜の時間を1回使う。残っていなければ選べない', () => {
+    const at = play({ decide: { miura: trial('mugi') } }, (x) => x.scene?.type === 'report')
+    const after = step(at, { type: 'advice', kind: 'condition' })
+    expect(after.nightsLeft).toBe(at.nightsLeft - 1)
+    const none = { ...at, nightsLeft: 0 }
+    expect(step(none, { type: 'advice', kind: 'condition' })).toBe(none)
+  })
+  it('どの心配ごとにも、気づける札がある', () => {
+    for (const a of APPLICANT_IDS) for (const cat of CAT_IDS) for (const c of MATCHES[a][cat].concerns) {
+      expect(c.cards.length).toBeGreaterThan(0)
+      for (const card of c.cards) expect(pairResult(a, cat, card, c.topic)).toBe('hit')
+    }
+    for (const cat of CAT_IDS) expect(new Set(MOMENTS[cat].map((m) => m.right)).size).toBe(3)
   })
   it('引き取りは8日目から。1匹だけ', () => {
     const early = play({}, (x) => x.scene === null && x.day === 5)
@@ -229,7 +294,7 @@ describe('個別の場面', () => {
     expect(step(s, { type: 'rescue', choice: 'accept' })).toBe(s)
   })
   it('壊れた保存は読まない', () => {
-    for (const raw of [null, '', '{', 'null', '1', '{}', '{"version":2,"day":3}', '{"version":1}']) expect(parseSave(raw)).toBeNull()
+    for (const raw of [null, '', '{', 'null', '1', '{}', '{"version":3,"day":3}', '{"version":2}']) expect(parseSave(raw)).toBeNull()
     const g = newGame()
     expect(parseSave(JSON.stringify(g))).toEqual(g)
     expect(parseSave(JSON.stringify({ ...g, scene: { type: 'x' } }))).toBeNull()

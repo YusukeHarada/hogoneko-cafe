@@ -60,15 +60,31 @@ dd { margin: 0; }
 .ledger dd { text-align: right; font-variant-numeric: tabular-nums; }
 blockquote { margin: 0 0 1.25rem; padding: 1.25rem 1.125rem; line-height: 2.125rem; background: repeating-linear-gradient(#fff 0 calc(2.125rem - 1px), var(--soft) calc(2.125rem - 1px) 2.125rem) 0 1.25rem; background-color: #fff; border-radius: .25rem; box-shadow: 0 2px 8px rgb(38 51 47 / .14); }
 fieldset { border: 0; border-radius: 1rem; margin: 0 0 1rem; padding: 1rem 1.125rem .5rem; background: var(--card); }
-legend { float: left; width: 100%; font-weight: 600; }
-fieldset .note { clear: both; margin: 0; }
-label { display: flex; align-items: center; gap: .75rem; min-height: 3rem; }
+legend { float: left; width: 100%; font-weight: 600; margin-bottom: .25rem; }
+label { clear: both; display: flex; align-items: flex-start; padding: .375rem 0; gap: .75rem; min-height: 3rem; }
 label:has(:disabled) { color: var(--sub); }
 label small { display: block; color: var(--sub); }
 input[type=checkbox] { width: 1.5rem; height: 1.5rem; flex: none; accent-color: var(--main); }
 dialog { width: min(32rem, calc(100vw - 2rem)); max-height: 85dvh; overflow: auto; border: 0; border-radius: 1.25rem; background: var(--bg); color: var(--ink); padding: 1.25rem; }
 dialog h2 { outline: none; }
 dialog::backdrop { background: rgb(24 36 32 / .6); }
+
+.tag { display: inline-block; background: var(--soft); border-radius: .5rem; padding: .125rem .75rem; }
+.found { background: var(--card); border-radius: 1rem; padding: .75rem 1.125rem; }
+.found small { display: block; color: var(--sub); }
+.found strong { display: block; }
+.cards { margin: 0 0 1.25rem; }
+.cards h2 { margin: 0 0 .5rem; }
+.cards button { padding: .625rem .875rem; min-height: 2.75rem; }
+.cards button[aria-pressed=true] { border: 2px solid var(--main); background: #dcebe3; padding: calc(.625rem - 1px) calc(.875rem - 1px); }
+.cards button[aria-pressed=true]::before { content: "選んだ札"; display: block; font-size: .875rem; font-weight: 600; color: var(--main); }
+.tabs { display: flex; gap: .5rem; margin: 0 0 1rem; }
+.tabs button { margin: 0; text-align: center; padding: .5rem; min-height: 2.75rem; }
+.tabs button[aria-pressed=true] { background: var(--main); border-color: var(--main); color: #fff; font-weight: 600; }
+.reply { border-left: 0; background: var(--card); border-radius: 1rem; padding: .875rem 1.125rem; margin: 0 0 1rem; }
+.reply p:last-child { margin: 0; }
+button:disabled { opacity: .55; cursor: default; }
+details { margin: 0 0 1rem; } summary { min-height: 2.75rem; padding: .5rem 0; cursor: pointer; text-decoration: underline; text-underline-offset: .25em; }
 
 /* しぐさ */
 .cat, .head, .tail, .ears, .eyes, .breathe { transform-box: fill-box; }
@@ -80,11 +96,33 @@ dialog::backdrop { background: rgb(24 36 32 / .6); }
 .g-shrink { animation: shrink .8s ease-out; }
 .g-rub .head { transform-origin: 50% 90%; animation: rub 1.6s ease-in-out 2; }
 .g-play { animation: hop .6s ease-in-out 3; }
+.bob { transform-box: fill-box; transform-origin: 50% 100%; }
+.g-arrive { animation: arrive 1.7s ease-out; }
+.g-arrive .bob { animation: bob .34s ease-in-out 5; }
+.g-leave { animation: leave 2.6s .7s ease-in-out both; }
+.g-leave .bob { animation: bob .37s .7s ease-in-out 7; }
+.g-pace { animation: pace 7s ease-in-out infinite; }
+.g-pace .bob { animation: bob .5s ease-in-out infinite; }
+.g-pace .head { transform-origin: 50% 90%; animation: call 1.8s ease-in-out infinite; }
+.g-dash { animation: dash .5s cubic-bezier(.3, .7, .3, 1); }
+.g-sneak { animation: sneak 4.2s ease-in-out both; }
+.g-pounce { animation: pounce 1.7s ease-in-out infinite; }
+.g-wiggle .bob { animation: wiggle 1.6s linear infinite; }
+.g-snuggle { animation: snuggle 2.2s ease-out; }
 .g-call .head { transform-origin: 50% 90%; animation: call 1.8s ease-in-out 3; }
 .cord { transform-box: fill-box; transform-origin: 50% 0; animation: tail 1.4s ease-in-out infinite; }
 @keyframes breathe { 50% { transform: scaleY(1.018); } }
 @keyframes tail { 50% { transform: rotate(7deg); } }
 @keyframes blink { 0%, 95%, 100% { transform: scaleY(1); } 97.5% { transform: scaleY(.08); } }
+@keyframes bob { 50% { transform: translateY(-5px) rotate(-1.5deg); } }
+@keyframes arrive { from { transform: translateX(150px); } }
+@keyframes leave { to { transform: translateX(-116px) scale(.86); } }
+@keyframes pace { 25% { transform: translateX(-88px); } 50% { transform: translateX(0); } 75% { transform: translateX(84px); } }
+@keyframes dash { from { transform: translate(120px, 16px); } }
+@keyframes sneak { 0%, 14% { transform: translateX(170px); } 28%, 46% { transform: translateX(112px); } 60%, 76% { transform: translateX(48px); } 100% { transform: none; } }
+@keyframes pounce { 0%, 30% { transform: none; } 38% { transform: scaleY(.9); } 60% { transform: translate(46px, -40px) rotate(12deg); } 78%, 88% { transform: translate(58px, 0); } }
+@keyframes wiggle { 0%, 45%, 100% { transform: none; } 52%, 66%, 80% { transform: skewX(5deg) scaleY(.95); } 59%, 73%, 87% { transform: skewX(-5deg) scaleY(.95); } }
+@keyframes snuggle { from { transform: translateX(-90px); } }
 @keyframes push { 0% { transform: translateY(-22px); } 60% { transform: translateY(-14px) rotate(4deg); } }
 @keyframes shrink { 0% { transform: translateX(34px); } 70% { transform: scaleY(.9); } }
 @keyframes rub { 50% { transform: rotate(13deg) translateY(4px); } }

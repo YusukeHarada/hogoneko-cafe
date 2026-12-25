@@ -2,6 +2,8 @@ export type CatId = 'mugi' | 'sumi' | 'kohaku'
 export type ApplicantId = 'miura' | 'saeki' | 'mizuno' | 'noda' | 'kataoka'
 export type TopicId = 'absent' | 'home' | 'household' | 'cost' | 'contact' | 'future'
 export type CareAct = 'wait' | 'reach' | 'watch'
+/** 考える時に使う猫の札。癖3つと書類 */
+export type CardId = CareAct | 'paper'
 export type ItemId = 'blanket' | 'scratcher' | 'box'
 export type RescueChoice = 'accept' | 'wait' | 'foster'
 
@@ -12,6 +14,10 @@ export interface Concern {
   condition: string | null
   /** 2匹で迎える条件の、もう1匹 */
   pairWith?: CatId
+  /** この心配ごとに気づける猫の札 */
+  cards: readonly CardId[]
+  /** 気づいた時の言葉（下書き） */
+  insight: string
   /** 振り返りで使う、条件を付けた時の言い方（下書き） */
   done: string | null
   /** 報告で明らかになる時の言葉（下書き） */

@@ -50,7 +50,7 @@ function Head({ cat, mood, gesture, x, y, tilt = 0 }: { cat: CatId; mood: Mood; 
         </g>
       )}
       <path d="M-4 9H4L0 13.5Z" fill={c.nose} stroke={c.nose} strokeWidth="1.5" strokeLinejoin="round" />
-      {gesture === 'call'
+      {gesture === 'call' || gesture === 'pace'
         ? <ellipse cx="0" cy="19" rx="4" ry="4.6" fill="#8d3f3a" />
         : <path d={flat ? 'M0 14V16M-5 19Q0 15.500 5 19' : 'M0 14V16M-7 17Q-3 21 0 16.500Q3 21 7 17'} stroke={cat === 'sumi' ? '#c9c3cc' : c.line} strokeWidth="1.7" strokeLinecap="round" fill="none" />}
       <path d="M-20 12L-41 8M-20 16L-40 18M20 12L41 8M20 16L40 18" stroke={cat === 'sumi' ? '#d8d3da' : '#8a7566'} strokeWidth="1.1" strokeLinecap="round" />
@@ -84,6 +84,7 @@ export function CatFigure({ cat, mood, gesture = 'still' }: { cat: CatId; mood: 
     <g transform={`translate(120 162) scale(${size}) translate(-120 -162)`}>
       <g className={`cat g-${gesture}`}>
         <ellipse cx="122" cy="163" rx="80" ry="6" fill="#000" opacity=".13" />
+        <g className="bob">
         {mood !== 'asleep' && tail}
         <clipPath id={clip}><path d={BODIES[mood]} /></clipPath>
         <g className="breathe">
@@ -102,6 +103,7 @@ export function CatFigure({ cat, mood, gesture = 'still' }: { cat: CatId; mood: 
         {mood === 'relaxed' && [58, 90].map((x) => paw(x, 16))}
         <g className="head"><Head cat={cat} mood={mood} gesture={gesture} x={hx} y={hy} tilt={tilt} /></g>
         {mood === 'asleep' && tail}
+        </g>
       </g>
     </g>
   )

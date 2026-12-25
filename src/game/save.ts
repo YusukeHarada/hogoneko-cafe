@@ -1,6 +1,6 @@
 import type { GameState, Scene } from './state.ts'
 
-const KEY = 'hogineko-cafe:v2'
+const KEY = 'hogineko-cafe:v3'
 
 const SCENES: Record<Scene['type'], true> = {
   intro: true, cat: true, interview: true, sendoff: true, report: true, formal: true, return: true, deadline: true,
@@ -15,12 +15,12 @@ export function parseSave(raw: string | null): GameState | null {
   if (!raw) return null
   try {
     const s = JSON.parse(raw) as GameState
-    const ok = s && s.version === 2 && Number.isInteger(s.day)
+    const ok = s && s.version === 3 && Number.isInteger(s.day)
       && (s.scene === null || isScene(s.scene))
       && [s.ledger, s.queue, s.clues, s.trials].every(Array.isArray)
       && s.queue.every(isScene)
       && ['mugi', 'sumi', 'kohaku'].every((c) => PLACES.includes(s.places?.[c as 'mugi']))
-      && ['miura', 'saeki', 'mizuno', 'noda', 'kataoka'].every((a) => Array.isArray(s.interviews?.[a as 'miura']?.asked))
+      && ['miura', 'saeki', 'mizuno', 'noda', 'kataoka'].every((a) => ['asked', 'pairs'].every((k) => Array.isArray(s.interviews?.[a as 'miura']?.[k as 'asked'])))
     return ok ? s : null
   } catch {
     return null

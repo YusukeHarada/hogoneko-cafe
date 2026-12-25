@@ -8,12 +8,14 @@ const BITING = { topic: 'contact', label: '噛み癖', condition: '手で遊ば�
 const HIDING = { topic: 'home', label: '隠れ場所', condition: '隠れ場所を作る', done: '隠れ場所を作ってもらった' } as const
 const SAEKI_FUTURE = {
   topic: 'future', label: '引受先', condition: '引受先を決める', done: '引受先を決めてもらった',
+  cards: ['paper'], insight: '猫との暮らしは長い。もしもの時に頼める人を、一緒に考えておきたい。',
   report: 'もしもの時に頼む人は、まだ決まっていません。考え始めたら、眠れなくなりました。',
   ongoing: 'もしもの時に頼む人は、まだ探しています。友人が一度、顔を見に来てくれました。',
   clue: 'もしもの時に頼める人がいると、送り出す側も迎える側も落ち着ける',
 } as const
 const NODA_FUTURE = {
   topic: 'future', label: '引受先', condition: '娘さんに引受先を頼む', done: '娘さんに引受先を頼んでもらった',
+  cards: ['paper'], insight: 'この先の年月を思うと、娘さんには早めに話しておきたい。',
   report: '娘には、まだ話せておりません。どう切り出したものかと、二人で言い合っています。',
   ongoing: '娘には、まだきちんと頼めておりません。写真だけは、毎日送っております。',
   clue: '先のことを頼む相手には、早めに声をかけておけると安心',
@@ -26,10 +28,12 @@ export const MATCHES: Record<ApplicantId, Record<CatId, Match>> = {
       habit: '息子がトイレに入ると必ず前で待っています。「ぼくのこと、待ってるんだよ」と毎日自慢されます。',
       concerns: [
         { ...HOLDING,
+          cards: ['reach'], insight: '抱っこを楽しみにしている子と、抱っこが苦手なむぎ。先に、触り方を話しておきたい。',
           report: '息子が抱っこしようとすると、足を突っ張って逃げてしまいます。息子は少し、しょんぼりしています。',
           ongoing: '抱っこして寝る夢は、まだあきらめきれないようです。逃げられるたびに、家族で触り方を相談しています。',
           clue: '抱き上げずにいてくれる人のそばなら、むぎは自分から寄っていく' },
         { ...DOOR,
+          cards: ['watch', 'wait'], insight: 'むぎは人を探してついて歩く。開いた玄関の先まで、ついて行くかもしれない。',
           report: '玄関が開いた時に、たたきまで出てきました。すぐに閉めたので、外には出ていません。',
           ongoing: '玄関では、今もひやりとすることがあります。「閉めた？」が家族の合言葉になりました。',
           clue: 'むぎは人を追って玄関まで来る。戸口に一枚、仕切りがあるといい' },
@@ -40,10 +44,12 @@ export const MATCHES: Record<ApplicantId, Record<CatId, Match>> = {
       habit: '眠くなると、こはくは息子の背中にぴったりくっつきます。息子は寝返りをがまんしています。',
       concerns: [
         { ...BITING,
+          cards: ['reach'], insight: '一緒に寝るほど近くにいたら、甘えた顔で手を噛まれる。びっくりする前に、話しておきたい。',
           report: '甘えてきたと思ったら、手を噛まれました。息子は少し、びっくりしています。',
           ongoing: '手はまだ噛まれます。おもちゃに持ち替えるのが、家族みんなの課題です。',
           clue: 'こはくは甘えながら噛む。手ではなく、おもちゃで遊ぶ家が合いそう' },
         { ...DOOR,
+          cards: ['wait'], insight: '動くものに飛びつくと、まわりが見えなくなる。開いた玄関は危ない。',
           report: '玄関が開くと、風のように走ってきます。今のところ、手前で止められています。',
           ongoing: '玄関に向かって走る癖は、そのままです。靴をはく前に、必ず誰かが見張りに立ちます。',
           clue: 'こはくは開いた戸に向かって走る。戸口に一枚、仕切りがあるといい' },
@@ -54,10 +60,12 @@ export const MATCHES: Record<ApplicantId, Record<CatId, Match>> = {
       habit: 'みんなが寝たあと、背を向けて座っていると、いつの間にかすみが隣にいます。',
       concerns: [
         { topic: 'household', label: 'にぎやかさ', condition: null, done: null,
+          cards: ['watch', 'reach'], insight: '物音で食事をやめるすみに、にぎやかな家は落ち着かないだろう。これは、約束で変えられることではない。',
           report: '友だちが来ると、ごはんの途中でやめて隠れてしまいます。静かになると、また食べに来ます。',
           ongoing: 'にぎやかな日は、すみは奥の部屋から出てきません。友だちが帰る時間を、覚えたようです。',
           clue: 'すみは、静かな時間が長い家なら、落ち着いて食べられる' },
         { ...DOOR,
+          cards: ['reach', 'watch'], insight: '驚くと走って隠れる。その時、玄関が開いていたら。',
           report: '玄関の音に驚いて、一度、戸口のほうへ走りました。外には出ていません。',
           ongoing: '玄関が開く前に、すみの居場所を確かめるようになりました。まだ、時々忘れます。',
           clue: 'すみは音に驚くと走る。戸口に一枚、仕切りがあるといい' },
@@ -70,6 +78,7 @@ export const MATCHES: Record<ApplicantId, Record<CatId, Match>> = {
       habit: '私がトイレに入ると、むぎは必ず扉の前で待っています。一人暮らしなのに、少し急ぐようになりました。',
       concerns: [
         { topic: 'absent', label: '長い留守', condition: 'こはくと2匹で迎える', pairWith: 'kohaku', done: 'こはくと2匹で迎えてもらった',
+          cards: ['watch', 'wait'], insight: '人の気配を探して鳴くむぎに、10時間の留守は長い。もう一匹いれば、違うかもしれない。',
           report: '昼の様子をカメラで見ると、誰もいない部屋を回って鳴いていました。',
           ongoing: '留守の間は、まだ鳴いているようです。昼休みに帰れる日を、少しずつ増やしています。',
           clue: 'むぎは、誰かの気配がある時間が長いほうが落ち着く' },
@@ -81,6 +90,7 @@ export const MATCHES: Record<ApplicantId, Record<CatId, Match>> = {
       habit: '猫じゃらしは、もう八本目です。甘えた顔で噛んでくるので、手はすぐ引っこめます。',
       concerns: [
         { topic: 'absent', label: '長い留守', condition: 'むぎと2匹で迎える', pairWith: 'mugi', done: 'むぎと2匹で迎えてもらった',
+          cards: ['watch', 'wait'], insight: '眠る時は、むぎにくっつくこはく。10時間の留守も、むぎと一緒なら。',
           report: '帰ると、部屋じゅうの物が落ちています。昼の間、ずっと一匹で走っていたようです。',
           ongoing: '帰宅すると、まず床を片づけます。朝の遊ぶ時間を、三十分早くしました。',
           clue: 'こはくは、昼の間も誰かと遊べると落ち着く' },
@@ -92,6 +102,7 @@ export const MATCHES: Record<ApplicantId, Record<CatId, Match>> = {
       habit: 'テレビを消して背を向けていると、すみが隣に来ます。最近は、帰ったらまず静かに座ります。',
       concerns: [
         { topic: 'cost', label: '通院の時間', condition: '通院日の計画を立てる', done: '通院日の計画を立ててもらった',
+          cards: ['paper'], insight: 'すみには通院がいる。休みを取る日を、先に決めておきたい。',
           report: '次の通院の日に、休みが取れるかまだ分かりません。会社には相談しています。',
           ongoing: '通院の日は、今も毎回やりくりしています。夜まで開いている病院を、一つ見つけました。',
           clue: 'すみには通院がある。通える日を先に決めておける家だと安心' },
@@ -105,6 +116,7 @@ export const MATCHES: Record<ApplicantId, Record<CatId, Match>> = {
       habit: '席を立つと、トイレの前までついてきて待っています。おかげで、休憩が増えました。',
       concerns: [
         { topic: 'contact', label: '閉め出し', condition: '仕事部屋に入れる', done: '仕事部屋に入れてもらう約束をした',
+          cards: ['watch', 'wait'], insight: '扉の前で待ち、人を探して鳴くむぎ。仕事部屋が閉まっていたら、ずっと鳴くだろう。',
           report: '仕事部屋を閉めていると、戸の向こうで鳴き続けています。',
           ongoing: '仕事部屋の戸をどうするか、まだ決めかねています。今は、指三本ぶんだけ開けています。',
           clue: 'むぎは閉まった戸の前で鳴く。同じ部屋にいられる家が合いそう' },
@@ -115,10 +127,12 @@ export const MATCHES: Record<ApplicantId, Record<CatId, Match>> = {
       habit: '遊び疲れると、膝の上でぴったり丸くなります。その間だけ、原稿が進みます。',
       concerns: [
         { topic: 'contact', label: '遊ぶ時間', condition: null, done: null,
+          cards: ['wait', 'paper'], insight: '動くものを見れば止まらない子猫だ。構えない時間が長いのは、約束で変えられることではない。',
           report: '仕事中も遊びたがって、戸の下から前足が出てきます。',
           ongoing: '遊ぶ時間は、まだ足りていないようです。一時間ごとに鐘を鳴らして、五分だけ遊んでいます。',
           clue: 'こはくは、昼の間に何度も遊べる家が合いそう' },
         { topic: 'home', label: '退屈な部屋', condition: '上下に動ける場所を作る', done: '上下に動ける場所を作ってもらった',
+          cards: ['wait', 'paper'], insight: '走り出したら止まらないこはくに、物の少ない部屋は退屈かもしれない。登る場所がほしい。',
           report: '登る場所がないせいか、カーテンを登り始めました。',
           ongoing: 'カーテンは、二枚目です。棚を置くなら、どこがいいか考えています。',
           clue: 'こはくは、登ったり降りたりできる場所があると落ち着く' },
@@ -129,6 +143,7 @@ export const MATCHES: Record<ApplicantId, Record<CatId, Match>> = {
       habit: '机に向かっていると、いつの間にか椅子の隣にいます。振り返らないのが、こつです。',
       concerns: [
         { ...HIDING,
+          cards: ['reach', 'watch'], insight: '驚くと隠れるすみ。隠れる場所のない部屋では、行き場がない。',
           report: '隠れる場所がなくて、洗濯機の裏に入ってしまいました。',
           ongoing: '落ち着ける場所を、まだ探しているようです。段ボールの置き場所を、毎週変えています。',
           clue: 'すみは、もぐれる場所が一つあると出てこられる' },
@@ -141,6 +156,7 @@ export const MATCHES: Record<ApplicantId, Record<CatId, Match>> = {
       habit: 'むぎは手洗いの前で待っております。夫婦のどちらが入っても、律儀に座っています。',
       concerns: [
         { topic: 'home', label: '外へ出る習慣', condition: '脱走対策を一緒に行う', done: '脱走対策を一緒に行った',
+          cards: ['watch', 'wait'], insight: 'むぎは人について歩く。昔の癖で庭へ出たら、一緒に出てしまう。',
           report: '庭へ出る戸を、つい昔の癖で開けてしまいました。むぎは敷居の手前で座っておりました。',
           ongoing: '庭の戸を開ける癖が、なかなか抜けません。戸に貼り紙をして、二人で声をかけ合っております。',
           clue: '戸や窓の留め具を一緒に見直せると、むぎも家の中で落ち着ける' },
@@ -152,6 +168,7 @@ export const MATCHES: Record<ApplicantId, Record<CatId, Match>> = {
       habit: '眠る時だけは、家内の膝にぴったりくっついております。',
       concerns: [
         { topic: 'household', label: '遊ぶ体力', condition: null, done: null,
+          cards: ['wait', 'paper'], insight: '止まらない子猫の相手は、体にこたえる。これは、約束で変えられることではない。',
           report: '朝から晩まで走っております。こちらが先に、座りこんでしまいます。',
           ongoing: '朝の5時に起こされております。遊び相手は、週末に来る娘の役目になりました。くたびれますが、家の中に音があるのは良いものです。',
           clue: 'こはくは、遊びの相手を何人かで分け合える家が合いそう' },
@@ -163,6 +180,7 @@ export const MATCHES: Record<ApplicantId, Record<CatId, Match>> = {
       habit: '背を向けてお茶を飲んでいると、隣に来ております。待つのは、お互い慣れたものです。',
       concerns: [
         { topic: 'cost', label: '通院の足', condition: '往診と送迎を手配する', done: '往診と送迎を手配した',
+          cards: ['paper'], insight: 'すみには通院がいる。車がないなら、別の足を探しておきたい。',
           report: '次の通院に、どうやって連れていくか決まっておりません。タクシーに乗れるか、聞いております。',
           ongoing: '通院の足は、その都度探しております。先月は、隣の方が車を出してくれました。',
           clue: 'すみには通院がある。往診や送迎が使えると安心' },
@@ -176,10 +194,12 @@ export const MATCHES: Record<ApplicantId, Record<CatId, Match>> = {
       habit: 'トイレの前で待つ役は、むぎが引き受けました。うちの子は、それを遠くから見ています。',
       concerns: [
         { topic: 'household', label: '先住猫', condition: '部屋を分けて段階的に対面', done: '部屋を分けて、段階的に対面してもらった',
+          cards: ['watch', 'wait'], insight: '人について歩くむぎと、押し入れにこもる先住猫。急に会わせないほうがいい。',
           report: 'うちの子が押し入れから出てきません。ごはんは、押し入れの中で食べています。',
           ongoing: 'うちの子とは、まだ廊下ですれ違うのがやっとです。急がずに、部屋を分けるところからやり直しています。',
           clue: 'むぎは人を追って歩く。先にいる猫とは、少しずつ会える家が合いそう' },
         { ...HOLDING,
+          cards: ['reach'], insight: 'つい抱っこする手と、突っ張る足。先に、触り方を話しておきたい。',
           report: 'つい抱っこしてしまって、腕を蹴られました。前の子のつもりでいたんですね。',
           ongoing: '抱っこの癖が、つい出ます。蹴られては、二人で謝っています。',
           clue: '抱き上げずにいてくれる人のそばなら、むぎは自分から寄っていく' },
@@ -190,10 +210,12 @@ export const MATCHES: Record<ApplicantId, Record<CatId, Match>> = {
       habit: '眠る時だけ静かになって、洗濯物にぴったりくっついています。',
       concerns: [
         { topic: 'household', label: '先住猫と子猫', condition: null, done: null,
+          cards: ['wait', 'watch', 'paper'], insight: '止まらない子猫と、神経質な14歳。これは、約束で変えられることではない。',
           report: 'こはくが遊びに誘うたび、うちの子は高いところへ逃げてしまいます。',
           ongoing: 'うちの子は、まだ二階で暮らしています。一日に一度、階段の途中で顔を合わせます。',
           clue: 'こはくは誰でも遊びに誘う。同じくらい走れる相手か、猫のいない家が合いそう' },
         { ...BITING,
+          cards: ['reach'], insight: '抱き寄せたら、甘えた顔のまま噛む。手で遊ばせない約束がいる。',
           report: '甘えた顔で噛んできます。遊びのつもりなのは、分かるんですが。',
           ongoing: '手を噛む癖は、もう少しかかりそうです。二人とも、ポケットに猫じゃらしを入れています。',
           clue: 'こはくは甘えながら噛む。手ではなく、おもちゃで遊ぶ家が合いそう' },
@@ -204,10 +226,12 @@ export const MATCHES: Record<ApplicantId, Record<CatId, Match>> = {
       habit: '背を向けて新聞を読んでいると、隣にすみがいます。うちの子は、反対側の隣です。',
       concerns: [
         { topic: 'household', label: '先住猫', condition: '部屋を分けて段階的に対面', done: '部屋を分けて、段階的に対面してもらった',
+          cards: ['watch', 'reach'], insight: 'どちらも、物音や気配に敏感だ。部屋を分けて、少しずつ会わせたい。',
           report: 'すみもうちの子も、お互いの気配で固まっています。ごはんは、別々の部屋で食べています。',
           ongoing: 'すみとうちの子は、まだ顔を合わせていません。匂いのついた布を、交換するところから始めています。',
           clue: 'すみは気配に敏感。先にいる猫とは、少しずつ会える家が合いそう' },
         { ...HIDING,
+          cards: ['reach', 'watch'], insight: '驚くと隠れるすみ。空っぽの部屋では、隠れる所がない。',
           report: '空き部屋に物がなくて、すみは隅で小さくなっています。',
           ongoing: '落ち着ける場所を、まだ探しています。空の押し入れが、今のところの候補です。',
           clue: 'すみは、もぐれる場所が一つあると出てこられる' },
