@@ -602,6 +602,70 @@ def blanket():
     catcher(0)
 
 
+# ---- 相手の家へ持っていく荷物。小さめに作る ----
+
+def g_fence():
+    m = wood('#e2bd86', .5, 'z', .86)
+    for z in (1.2, 11.6):
+        rbox(-.9, -11, z, 1.8, 22, 1.7, wood('#d3a86c', .5, 'y', .86), .4)
+    for i in range(8):
+        rbox(-.6, -10.4 + i * 2.8, 1.8, 1.2, 1.3, 11, m, .35)
+    for y in (-11.4, 10):
+        rbox(-1.3, y, 0, 2.6, 1.8, 15, wood('#c4945a', .5, 'z', .86), .5)
+        rbox(-3.6, y + .2, 0, 7.2, 1.4, 1.2, wood('#c4945a', .5, 'x', .86), .4)
+    catcher(0)
+
+
+def g_den():
+    card, inn = mat('#d6aa72', .95, bump=.15, scale=.5), mat('#5b3f2a', .98)
+    rbox(-8, -8, 0, 16, 16, 12, card, .5)
+    # 出入り口は、手前の二つの面にある
+    for q in ((-3.6, 7.75, 0, 7.2, .5, 5.4),):
+        rbox(*q, inn, .1)
+    ball((0, 8.02, 5.2), (3.6, .28, 3.4), inn, seg=28)
+    c = cloth('#7ea99b', 1.4, .7)
+    rbox(-8.8, -8.8, 11.6, 17.6, 17.6, 1.5, c, .7, 4)
+    rbox(8.1, -8.6, 5, .9, 17.2, 7.4, c, .4, 3)
+    rbox(-8.6, 8.1, 9.6, 17.2, .9, 2.6, c, .4, 3)
+    for i in range(6):
+        ball((8.9, -7.2 + i * 2.9, 5), (.5, .8, .8), mat('#f6ead2', .9), seg=8)
+    catcher(0)
+
+
+def g_bed():
+    t = np.linspace(0, 2 * math.pi, 26, endpoint=False)
+    ring = [(ell((8.2 * math.cos(a), 8.2 * math.sin(a), 2.9), (3.6, 3.6, 2.9)), 1.6, '') for a in t]
+    v, f, n, _ = blend(ring, .5, 0)
+    mesh(v, f, cloth('#d98873', 1, .8))
+    pile(0, 0, 1.2, 7, 7, lambda r, a: np.tile(srgb('#fbeedd'), (len(r), 1)), 9000, 1.3)
+    catcher(0)
+
+
+def g_tower():
+    plush = lambda c: cloth(c, 1.4, .8)
+    rope = mat('#dcc39a', .95)
+    rbox(-7.5, -7.5, 0, 15, 15, 2, plush('#7fb0a5'), .9, 4)
+    for x, y, h in ((-3.4, -3.4, 18), (4, 4, 8.5)):
+        tube(x, y, 2, 1.7, 1.7, h - 2, rope)
+        k = np.linspace(0, 1, int(h * 12))
+        wire([(x + 1.8 * math.cos(q * h * 6), y + 1.8 * math.sin(q * h * 6), 2.4 + q * (h - 2.8)) for q in k], .34, mat('#cdb083', .95))
+    rbox(-.8, -.8, 8.2, 8.6, 8.6, 1.6, plush('#f0d9b0'), .8, 4)
+    rbox(-8, -8, 17.6, 15, 15, 2.6, plush('#8cc0b4'), 1.1, 4)
+    catcher(0)
+
+
+def g_bowl():
+    tube(-3.4, 1, 0, 4.6, 3.7, 2.4, mat('#d98873', .3, coat=.6))
+    tube(-3.4, 1, 2.1, 3.3, 3.3, .35, mat('#5a3a26'))
+    rng = np.random.default_rng(1)
+    for i in range(34):
+        a, r = rng.random() * 6.28, 2.8 * math.sqrt(rng.random())
+        ball((-3.4 + r * math.cos(a), 1 + r * math.sin(a), 2.6 + .4 * (1 - r / 2.8)), (.5, .5, .4), mat(['#9a6440', '#b27a4e', '#84532f'][i % 3], .9), seg=6)
+    tube(5, -3, 0, 4, 3.5, 2, mat('#f6f2e8', .3, coat=.5))
+    tube(5, -3, 1.75, 3, 3, .32, mat('#a7d4e2', .05, coat=1))
+    catcher(0)
+
+
 TREES = [
     [-80, -92, 12, 0], [-92, -78, 9, 1], [-176, -60, 14, 2], [-60, -176, 13, 0], [-210, -30, 12, 1], [-30, -212, 14, 2], [-230, -230, 15, 0], [-90, -240, 12, 1], [-240, -90, 13, 0],
     [-180, 90, 15, 2], [-150, 120, 11, 1], [-90, 160, 14, 0], [-100, 230, 12, 2], [90, -180, 15, 0], [120, -150, 11, 1], [160, -90, 14, 2], [230, -100, 12, 0], [-24, 276, 13, 1], [24, 316, 14, 0], [276, -24, 13, 1], [316, 24, 14, 2],
@@ -707,6 +771,7 @@ JOBS = {
     'table1': (6, -8, 60, 46, 7, lambda: table(True)), 'table2': (6, -8, 60, 46, 7, lambda: table(False)),
     'cup': (1, -2, 14, 10, 9, lambda: (cup(0, 0, 0), catcher(0))),
     'carrier': (4, -8, 52, 42, 7, carrier), 'bowl': (8, -1, 50, 28, 7, bowl), 'blanket': (2, 0, 92, 54, 7, blanket),
+    'g-fence': (5, -4, 48, 42, 9, g_fence), 'g-den': (5, -4, 46, 42, 9, g_den), 'g-bed': (4, -2, 44, 32, 9, g_bed), 'g-tower': (5, -8, 44, 46, 9, g_tower), 'g-bowl': (3, 0, 34, 22, 9, g_bowl),
     **{f'{n}-{s}': (8, 28 - STYLE[n]['base'] * .5 - 14, 150, 142 + STYLE[n]['base'], 5, (lambda n=n, s=s: house(n, s))) for n in STYLE for s in ('dark', 'lit', 'open')},
 }
 

@@ -22,7 +22,7 @@ describe('世界の見せ方', () => {
     }
   })
   it('送り出した先の家は、屋根を外して中の猫を見せる', () => {
-    const s = { ...base(), places: { mugi: 'trial', sumi: 'home', kohaku: 'home' }, trials: [{ id: 0, mode: 'trial', applicant: 'miura', cats: ['mugi'], conditions: [], addedLater: null, item: 'box', startDay: 11, revealed: [], status: 'active' }] } as GameState
+    const s = { ...base(), places: { mugi: 'trial', sumi: 'home', kohaku: 'home' }, trials: [{ id: 0, mode: 'trial', applicant: 'miura', cats: ['mugi'], conditions: [], addedLater: null, item: 'box', startDay: 11, revealed: [], status: 'active', layout: null }] } as GameState
     const v = viewOf(s, { spot: { kind: 'house', id: 'miura' } })
     expect(v.open).toBe('miura')
     expect(v.cats.filter((c) => c.cat === 'mugi')).toHaveLength(1)

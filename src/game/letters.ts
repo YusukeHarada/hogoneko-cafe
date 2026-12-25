@@ -3,6 +3,8 @@ import { CAT_IDS } from '../data/cats.ts'
 import { MATCHES } from '../data/matches.ts'
 import { COMPANION_LETTER, ENDING, FOSTER_REFLECTION, TABBY } from '../data/texts.ts'
 import type { CatId } from '../data/types.ts'
+import { NEST, ROOMS_OF } from '../data/rooms.ts'
+import { nestOf } from './arrange.ts'
 import { remainingConcerns } from './rules.ts'
 import type { GameState, Trial } from './state.ts'
 
@@ -11,6 +13,8 @@ export interface Letter {
   trial: Trial
   body: string
   reflection: string
+  /** 相手の家に置いた物の、その後 */
+  nest: string | null
 }
 
 export const placedTrial = (s: GameState, cat: CatId): Trial | undefined =>
@@ -28,11 +32,13 @@ export function letterFor(s: GameState, cat: CatId): Letter {
   const left = remainingConcerns(trial.applicant, trial.cats[0], trial.conditions, true).concerns
   const companion = cat !== trial.cats[0]
 
+  const nest = trial.layout && nestOf(trial.applicant, cat, trial.layout)
+
   let opening: string
   if (companion) opening = COMPANION_LETTER[cat]
   else if (trial.status === 'foster') opening = person.fosterLetter + (left[0]?.ongoing ?? '')
   else opening = left[0]?.ongoing ?? main.settled ?? ''
-  return { cat, trial, body: opening + own.habit + person.items[trial.item], reflection: reflect(s, trial, companion) }
+  return { cat, trial, body: opening + own.habit + person.items[trial.item], reflection: reflect(s, trial, companion), nest: nest && NEST[nest.goods].replace('{where}', ROOMS_OF[trial.applicant].spots[nest.spot].name) }
 }
 
 function reflect(s: GameState, trial: Trial, companion: boolean): string {
@@ -48,7 +54,7 @@ function reflect(s: GameState, trial: Trial, companion: boolean): string {
   }
   const byCondition = (c: (typeof concerns)[number]) =>
     trial.addedLater === c.topic ? `3日目の知らせを受けて、${c.done}。`
-      : `${heard[c.topic]}聞き、${c.done}。`
+      : asked.includes(c.topic) && heard[c.topic] ? `${heard[c.topic]}聞き、${c.done}。` : `一日そばで見守って、${c.done}。`
   if (companion) return byCondition(concerns.find((c) => c.pairWith)!)
 
   const left = concerns.filter((c) => !isDone(c.topic))

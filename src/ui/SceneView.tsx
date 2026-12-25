@@ -9,27 +9,30 @@ import {
 import { GUESTS } from '../data/chapters.ts'
 import { REAL } from '../data/town.ts'
 import { MOMENTS } from '../data/moments.ts'
+import type { GoodsId } from '../data/rooms.ts'
 import type { CareAct, CatId } from '../data/types.ts'
 import {
   cardText, clueText, conditionName, currentMoment, foundConcerns, money, reportView, rescueChoices, trialById, trialRemaining, type CatScene, type ReportScene,
 } from '../game/engine.ts'
+import { fixOf } from '../game/arrange.ts'
 import { homes, infoOf, namesOf, staying } from '../game/chapters.ts'
 import { endingLines, letterFor, letterTargets, placedTrial } from '../game/letters.ts'
 import { canOpen, hasRoom, keepCost } from '../game/rules.ts'
 import type { Action, GameState } from '../game/state.ts'
+import { ArrangeView } from './ArrangeView.tsx'
 import { CatPortrait } from './CatArt.tsx'
 import { Icon, type IconName } from './Icon.tsx'
 import { InterviewView } from './InterviewView.tsx'
 import { LaterView } from './LaterView.tsx'
 import { toTop } from './Sheet.tsx'
 
-interface Props { s: GameState; act: (a: Action) => void; restart: () => void; imagine: (cat: CatId | null) => void }
+interface Props { s: GameState; act: (a: Action) => void; restart: () => void; imagine: (cat: CatId | null) => void; held: GoodsId | null; setHeld: (g: GoodsId | null) => void }
 const CARE_ICONS: Record<CareAct, IconName> = { wait: 'wait', reach: 'hand', watch: 'eye' }
 
 const Lines = ({ lines }: { lines: string[] }) => <>{lines.map((l, i) => <p key={i}>{l}</p>)}</>
 const names = (cats: (keyof typeof CATS)[]) => cats.map((c) => CATS[c].name).join('と')
 
-export function SceneView({ s, act, restart, imagine }: Props) {
+export function SceneView({ s, act, restart, imagine, held, setHeld }: Props) {
   const scene = s.scene!
   const next = (label = '続ける') => <button className="primary" onClick={() => act({ type: 'next' })}>{label}</button>
 
@@ -50,6 +53,7 @@ export function SceneView({ s, act, restart, imagine }: Props) {
       </>
     )
 
+    case 'arrange': return <ArrangeView s={s} scene={scene} act={act} held={held} setHeld={setHeld} />
     case 'report': return <ReportView s={s} scene={scene} act={act} />
 
     case 'formal': {
@@ -175,6 +179,7 @@ export function SceneView({ s, act, restart, imagine }: Props) {
           <h1>{CATS[l.cat].name}のお便り</h1>
           <p className="note">{APPLICANTS[l.trial.applicant].name}から（{scene.index + 1}/{all.length}通）</p>
           <blockquote>{l.body}</blockquote>
+          {l.nest && <blockquote>{l.nest}</blockquote>}
           <p>振り返り：{l.reflection}</p>
           {next()}
         </>
@@ -227,7 +232,7 @@ function ReportView({ s, scene, act }: { s: GameState; scene: ReportScene; act: 
   const { trial, concern, addable, canVisit, advice } = reportView(s, scene)
   const cat = CATS[trial.cats[0]]
   const settled = scene.n === 2 ? cat.day7 : cat.day3
-  const labels = { vet: '受診を勧める', watch: 'このまま見守る', condition: '夜に訪ねて、条件を足す', pickup: '迎えに行く' }
+  const labels = { vet: '受診を勧める', watch: 'このまま見守る', condition: addable && fixOf(trial.applicant, trial.cats[0], addable.topic) ? '夜に訪ねて、置き直す' : '夜に訪ねて、条件を足す', pickup: '迎えに行く' }
   const known = scene.n === 2 && concern !== null && trial.revealed.includes(concern.topic)
   return (
     <>
@@ -248,7 +253,7 @@ function ReportView({ s, scene, act }: { s: GameState; scene: ReportScene; act: 
       {scene.n === 1 && addable && !canVisit && <p className="note">訪ねて整えたいけれど、使える夜の時間がもう残っていない。</p>}
       {scene.n === 2 ? <button className="primary" onClick={() => act({ type: 'next' })}>続ける</button> : advice.map((k) => (
         <button key={k} className={scene.notEating && k === 'vet' ? 'primary' : ''} onClick={() => act({ type: 'advice', kind: k })}>
-          {labels[k]}{k === 'condition' && <small>{addable!.condition}（夜の時間を1回使う。あと{s.nightsLeft}回）</small>}
+          {labels[k]}{k === 'condition' && <small>{!fixOf(trial.applicant, trial.cats[0], addable!.topic) && addable!.condition}（夜の時間を1回使う。あと{s.nightsLeft}回）</small>}
         </button>
       ))}
     </>

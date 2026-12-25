@@ -234,3 +234,8 @@ button > .icon { vertical-align: -.375rem; margin-right: .375rem; color: var(--m
 @keyframes hop { 50% { transform: translateY(-14px); } }
 @keyframes call { 50% { transform: translateY(-4px) rotate(-3deg); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+.spots { list-style: none; margin: 0 0 1rem; padding: 0; }
+.spots li { padding: .5rem 0; border-top: 1px solid rgb(38 51 47 / .12); }
+.spots li:has(button) { padding: 0; border: 0; }
+.spots small { display: block; color: var(--sub); }
+.spots .tag { margin-left: .5rem; font-size: .8125rem; }

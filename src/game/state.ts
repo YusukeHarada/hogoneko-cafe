@@ -2,6 +2,7 @@ import type { Later, LaterAction, LaterScene } from './chapters.ts'
 import type { ApplicantId, CardId, CareAct, CatId, ItemId, RescueChoice, TopicId } from '../data/types.ts'
 import type { Decor, FurnitureId } from '../data/furniture.ts'
 import type { CatPlaces } from './rules.ts'
+import type { GoodsId, Layout, SpotId } from '../data/rooms.ts'
 
 export interface Trial {
   id: number
@@ -15,6 +16,8 @@ export interface Trial {
   startDay: number
   revealed: TopicId[]
   status: 'active' | 'formal' | 'returned' | 'foster'
+  /** 相手の家に置いた物。整える遊びがなかった頃の記録では null */
+  layout: Layout | null
 }
 
 /** 癖と話を重ねた記録。hit=気づいた、near=話は合っているが札が違う、none=ぶつからない */
@@ -55,6 +58,8 @@ export type Scene =
   | { type: 'cat'; cat: CatId; turns: Turn[]; showing: 'cue' | 'result'; night: boolean }
   | { type: 'interview'; applicant: ApplicantId; step: 'form' | 'ask' | 'think' | 'decide'; via: InterviewVia }
   | { type: 'sendoff'; applicant: ApplicantId; via: InterviewVia; mode: 'trial' | 'foster'; cat: CatId; conditions: TopicId[] }
+  /** 相手の家を整える。visit は、知らせの後に夜訪ねた時。tries は、置き直した回数 */
+  | { type: 'arrange'; trial: number; step: 'place' | 'day'; part: number; tries: number; layout: Layout; visit: boolean; vet: boolean }
   | { type: 'report'; trial: number; n: 1 | 2; stage: 'first' | 'afterVet'; notEating: boolean }
   | { type: 'formal'; trial: number }
   | { type: 'return'; trial: number }
@@ -108,6 +113,8 @@ export type Action =
   | { type: 'propose'; mode: 'trial' | 'foster'; cat: CatId; conditions: TopicId[] }
   | { type: 'back' }
   | { type: 'item'; item: ItemId }
+  | { type: 'put'; goods: GoodsId; spot: SpotId | null }
+  | { type: 'redo' }
   | { type: 'hold' }
   | { type: 'decline'; reason: number }
   | { type: 'lapse' }

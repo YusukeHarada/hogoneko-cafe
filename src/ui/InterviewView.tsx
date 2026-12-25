@@ -4,7 +4,7 @@ import { CATS } from '../data/cats.ts'
 import { DAYS, LIMITS, RESCUE_DAY } from '../data/schedule.ts'
 import { DECLINE_REASONS, PAIRING } from '../data/texts.ts'
 import type { CatId, TopicId } from '../data/types.ts'
-import { foundConcerns, homeCats, offeredConditions } from '../game/engine.ts'
+import { foundConcerns, homeCats, foundFixes, offeredConditions } from '../game/engine.ts'
 import { CatPortrait } from './CatArt.tsx'
 import { Icon, type IconName } from './Icon.tsx'
 import { toTop } from './Sheet.tsx'
@@ -84,6 +84,7 @@ export function InterviewView({ s, scene, act, imagine }: { s: GameState; scene:
       <>
         <h1>{CATS[cat].name}を{p.name}の家へ</h1>
         {found.filter((c) => c.condition === null).map((c) => <div key={c.topic} className="reply"><p>{c.insight}</p><p className="note">{PAIRING.hard}</p></div>)}
+        {foundFixes(s, p.id, cat).map((c) => <div key={c.topic} className="reply"><p>{c.insight}</p><p className="note">{PAIRING.place}</p></div>)}
         {found.length === 0 && <p>先に整えておくことは、まだ見つかっていない。このまま送り出して、様子を聞くこともできる。</p>}
         {offered.length > 0 && (
           <fieldset>
