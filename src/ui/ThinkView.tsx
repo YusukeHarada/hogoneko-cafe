@@ -6,16 +6,19 @@ import { PAIRING } from '../data/texts.ts'
 import type { ApplicantId, CardId, CatId, TopicId } from '../data/types.ts'
 import { cardText, homeCats, knownCards } from '../game/engine.ts'
 import type { Action, GameState, Pair } from '../game/state.ts'
+import { toTop } from './Sheet.tsx'
 
 /** 猫の癖と、聞いた話を一つずつ重ねて、ぶつかる所を探す */
-export function ThinkView({ s, applicant, act }: { s: GameState; applicant: ApplicantId; act: (a: Action) => void }) {
+export function ThinkView({ s, applicant, act, imagine }: { s: GameState; applicant: ApplicantId; act: (a: Action) => void; imagine: (cat: CatId | null) => void }) {
   const p = APPLICANTS[applicant]
   const iv = s.interviews[applicant]
   const cats = homeCats(s)
   const [cat, setCat] = useState<CatId>(cats.includes(p.wish) ? p.wish : cats[0])
   const [card, setCard] = useState<CardId | null>(null)
   const [topic, setTopic] = useState<TopicId | null>(null)
-  useEffect(() => { window.scrollTo(0, 0) }, [iv.pairs.length])
+  useEffect(toTop, [iv.pairs.length])
+  // 選んだ猫を、相手の家に置いて見せる
+  useEffect(() => { imagine(cat); return () => imagine(null) }, [cat])
 
   const last = iv.pairs.at(-1)
   const solved = (t: TopicId) => iv.pairs.some((x) => x.cat === cat && x.topic === t && x.result === 'hit')
@@ -55,8 +58,10 @@ export function ThinkView({ s, applicant, act }: { s: GameState; applicant: Appl
               </button>
             ))}
           </section>
-          {tried && <p className="note">この組は、もう考えた。</p>}
-          <button className="primary" disabled={!card || !topic || tried} onClick={choose}>重ねて考える<small>あと{iv.triesLeft}回</small></button>
+          <div className="slots">
+            <p><span>{card ? cardText(s, cat, card) : `${CATS[cat].name}のこと`}</span><b aria-hidden="true">×</b><span>{topic ? TOPICS[topic].label : '聞いた話'}</span></p>
+            <button className="primary" disabled={!card || !topic || tried} onClick={choose}>{tried ? 'この組は、もう考えた' : '重ねて考える'}<small>あと{iv.triesLeft}回</small></button>
+          </div>
         </>
       )}
       <button className={iv.triesLeft > 0 ? 'link' : 'primary'} onClick={() => act({ type: 'step', step: 'decide' })}>返事を考える</button>

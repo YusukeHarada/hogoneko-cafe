@@ -1,6 +1,6 @@
 import { useId } from 'react'
 import { CATS } from '../data/cats.ts'
-import { MOOD_LABELS, type Gesture, type Mood, type Reaction } from '../data/reactions.ts'
+import { MOOD_LABELS, type Gesture, type Mood } from '../data/reactions.ts'
 import type { CatId } from '../data/types.ts'
 
 interface Coat { base: string; shade: string; light: string; eye: string; nose: string; line: string; patch?: string }
@@ -12,7 +12,7 @@ const COATS: Record<CatId, Coat> = {
 
 const HEAD = 'M-33 3C-33-18-19-28 0-28S33-18 33 3C33 19 17 26 0 26S-33 19-33 3Z'
 
-function Head({ cat, mood, gesture, x, y, tilt = 0 }: { cat: CatId; mood: Mood; gesture: Gesture; x: number; y: number; tilt?: number }) {
+export function Head({ cat, mood, gesture, x, y, tilt = 0 }: { cat: CatId; mood: Mood; gesture: Gesture; x: number; y: number; tilt?: number }) {
   const c = COATS[cat]
   const clip = useId()
   const flat = mood === 'wary'
@@ -111,36 +111,4 @@ export function CatFigure({ cat, mood, gesture = 'still' }: { cat: CatId; mood: 
 
 export function CatPortrait({ cat, mood }: { cat: CatId; mood: Mood }) {
   return <svg className="portrait" viewBox={cat === 'kohaku' ? '46 42 152 126' : '30 16 184 152'} role="img" aria-label={`${CATS[cat].name}。${MOOD_LABELS[mood]}`}><CatFigure cat={cat} mood={mood} /></svg>
-}
-
-/** 部屋の中の猫 */
-export function CatStage({ cats, night = false }: { cats: ({ cat: CatId } & Reaction)[]; night?: boolean }) {
-  const prop = cats[0]?.prop
-  const n = cats.length
-  const label = cats.map((c) => `${CATS[c.cat].name}。${MOOD_LABELS[c.mood]}`).join('、')
-  const scale = n === 1 ? 1 : n === 2 ? 0.86 : 0.8
-  const gap = n === 1 ? 0 : prop === 'mugi' ? 112 : n === 2 ? 150 : 113
-  const y = prop === 'shelf' ? 118 : 206
-  return (
-    <svg className={night ? 'stage night' : 'stage'} viewBox="0 0 360 230" role="img" aria-label={label}>
-      <rect className="wall" width="360" height="230" />
-      <rect className="floor" y="176" width="360" height="54" />
-      <path className="skirt" d="M0 176H360" strokeWidth="5" />
-      {prop === 'door' ? <g>
-        <rect className="wood" x="222" y="14" width="98" height="164" rx="3" /><rect className="woodin" x="234" y="28" width="74" height="60" rx="2" /><rect className="woodin" x="234" y="100" width="74" height="66" rx="2" /><circle cx="231" cy="98" r="5" fill="#e6c77a" />
-      </g> : prop === 'shelf' || prop === 'under' ? null : <g>
-        <rect className="frame" x="34" y="24" width="84" height="86" rx="3" /><rect className="pane" x="41" y="31" width="70" height="72" />
-        {night && <circle cx="92" cy="50" r="9" fill="#f5e6b0" />}
-        <path className="bar" d="M76 31V103M41 67H111" strokeWidth="4" />
-      </g>}
-      {prop === 'shelf' && <g><rect className="wood" x="52" y="118" width="256" height="11" rx="2" /><path className="woodline" d="M78 129V176M282 129V176" strokeWidth="9" /><rect x="222" y="146" width="16" height="30" fill="#b8614a" /><rect x="240" y="140" width="13" height="36" fill="#6f8f86" /><rect x="255" y="150" width="17" height="26" fill="#d8b25e" /></g>}
-      {prop === 'bowl' && <g><ellipse cx="66" cy="202" rx="27" ry="6" fill="#8a5a3a" /><path d="M36 200H96L89 216H43Z" fill="#6f9a94" /></g>}
-      {prop === 'blanket' && <path d="M70 212C76 192 118 196 180 195S290 192 294 212Z" fill="#5d8f89" />}
-      {cats.map((c, i) => (
-        <g key={c.cat} transform={`translate(${180 + (i - (n - 1) / 2) * gap} ${y}) scale(${scale}) translate(-120 -162)`}><CatFigure cat={c.cat} mood={c.mood} gesture={c.gesture} /></g>
-      ))}
-      {prop === 'cord' && <path className="cord" d="M286 60C300 110 262 132 270 164S240 196 222 190" fill="none" stroke="#b8453a" strokeWidth="4" strokeLinecap="round" />}
-      {prop === 'under' && <g><rect className="wood" x="30" y="66" width="300" height="50" rx="2" /><path className="woodline" d="M42 116V214M318 116V214" strokeWidth="12" /><rect x="42" y="116" width="276" height="22" fill="#000" opacity=".22" /></g>}
-    </svg>
-  )
 }

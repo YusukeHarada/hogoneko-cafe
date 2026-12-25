@@ -6,12 +6,15 @@ import { DECLINE_REASONS, PAIRING } from '../data/texts.ts'
 import type { CatId, TopicId } from '../data/types.ts'
 import { foundConcerns, homeCats, offeredConditions } from '../game/engine.ts'
 import { CatPortrait } from './CatArt.tsx'
+import { Icon, type IconName } from './Icon.tsx'
+import { toTop } from './Sheet.tsx'
 import { ThinkView } from './ThinkView.tsx'
 import type { Action, GameState, Scene } from '../game/state.ts'
 
+const TOPIC_ICONS: Record<TopicId, IconName> = { absent: 'clock', home: 'door', household: 'people', cost: 'coin', contact: 'home', future: 'umbrella' }
 type Mode = 'menu' | 'trial' | 'other' | 'foster' | 'decline'
 
-export function InterviewView({ s, scene, act }: { s: GameState; scene: Extract<Scene, { type: 'interview' }>; act: (a: Action) => void }) {
+export function InterviewView({ s, scene, act, imagine }: { s: GameState; scene: Extract<Scene, { type: 'interview' }>; act: (a: Action) => void; imagine: (cat: CatId | null) => void }) {
   const p = APPLICANTS[scene.applicant]
   const asked = s.interviews[p.id].asked
   const wish = CATS[p.wish]
@@ -22,9 +25,9 @@ export function InterviewView({ s, scene, act }: { s: GameState; scene: Extract<
   const [conds, setConds] = useState<TopicId[]>([])
   const left = LIMITS.questions - asked.length
 
-  const heard = asked.length > 0 && (
-    <dl className="talk" aria-live="polite">
-      {asked.map((t) => <div key={t}><dt>{TOPICS[t].question}</dt><dd>「{p.answers[t]}」</dd></div>)}
+  const talkOf = (topics: TopicId[]) => (
+    <dl className="talk">
+      {topics.map((t) => <div key={t}><dt>{TOPICS[t].question}</dt><dd>「{p.answers[t]}」</dd></div>)}
     </dl>
   )
   const iv = s.interviews[p.id]
@@ -33,7 +36,7 @@ export function InterviewView({ s, scene, act }: { s: GameState; scene: Extract<
     setMode(m); setCat(c)
     // 気づいたことは、初めから付けておく
     setConds(c ? offeredConditions(s, p.id, c).filter((o) => o.available).map((o) => o.concern.topic).slice(0, LIMITS.conditions) : [])
-    window.scrollTo(0, 0)
+    toTop()
   }
 
   if (scene.step === 'form') return (
@@ -57,10 +60,11 @@ export function InterviewView({ s, scene, act }: { s: GameState; scene: Extract<
   if (scene.step === 'ask') return (
     <>
       <h1>{p.name}に聞く</h1>
-      {heard}
+      <div aria-live="polite">{asked.length > 0 && talkOf(asked.slice(-1))}</div>
+      {asked.length > 1 && <details><summary>前に聞いた話</summary>{talkOf(asked.slice(0, -1))}</details>}
       {left > 0 && <>
         <p className="note">今日聞けるのは、あと{left}つ</p>
-        {TOPIC_IDS.filter((t) => !asked.includes(t)).map((t) => <button key={t} onClick={() => act({ type: 'ask', topic: t })}>{TOPICS[t].label}</button>)}
+        <div className="topics">{TOPIC_IDS.filter((t) => !asked.includes(t)).map((t) => <button key={t} onClick={() => { act({ type: 'ask', topic: t }); toTop() }}><Icon name={TOPIC_ICONS[t]} />{TOPICS[t].label}</button>)}</div>
       </>}
       {canThink
         ? <button className={left === 0 ? 'primary' : 'link'} onClick={() => act({ type: 'step', step: 'think' })}>猫の癖と重ねて考える</button>
@@ -68,9 +72,9 @@ export function InterviewView({ s, scene, act }: { s: GameState; scene: Extract<
     </>
   )
 
-  if (scene.step === 'think') return <ThinkView s={s} applicant={p.id} act={act} />
+  if (scene.step === 'think') return <ThinkView s={s} applicant={p.id} act={act} imagine={imagine} />
 
-  const talk = heard && <details><summary>聞いた話を読み返す</summary>{heard}</details>
+  const talk = asked.length > 0 && <details><summary>聞いた話を読み返す</summary>{talkOf(asked)}</details>
   const cancel = <button className="link" onClick={() => go('menu')}>ほかの道を考える</button>
 
   if ((mode === 'trial' || mode === 'other') && cat) {
@@ -78,7 +82,6 @@ export function InterviewView({ s, scene, act }: { s: GameState; scene: Extract<
     const offered = offeredConditions(s, p.id, cat)
     return (
       <>
-        <CatPortrait cat={cat} mood="normal" />
         <h1>{CATS[cat].name}を{p.name}の家へ</h1>
         {found.filter((c) => c.condition === null).map((c) => <div key={c.topic} className="reply"><p>{c.insight}</p><p className="note">{PAIRING.hard}</p></div>)}
         {found.length === 0 && <p>先に整えておくことは、まだ見つかっていない。このまま送り出して、様子を聞くこともできる。</p>}

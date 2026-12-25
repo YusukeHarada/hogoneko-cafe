@@ -14,7 +14,7 @@ npm run drafts   # 下書きの一覧 docs/DRAFTS.md を作り直す
 
 - `src/data`：猫、申込者、心配ごと、金額、日程、台詞
 - `src/game`：画面から切り離した規則と進行
-- `src/ui`：画面（猫の絵は `CatArt.tsx` のSVG）
+- `src/ui`：画面。`view.ts` が「どの場面で、どこに誰がいるか」を決め、`World.tsx` が箱庭を描く。猫は `CatArt.tsx`、人は `Person.tsx`
 - `docs/DRAFTS.md`：仕様書になく、書き足した言葉の一覧
 - `docs/REVIEW.md`：試遊で聞くことと、公開前に確認してもらうこと
 - `docs/PROPOSALS.md`：仕様に入れていない提案
