@@ -1,8 +1,9 @@
 """描いた絵の余白を切り、軽くして public/art に置く。置く場所の一覧は src/ui/art.json"""
 import sys, os, json
 sys.path.insert(0, os.path.dirname(__file__))
+import numpy as np
 from PIL import Image
-from props import JOBS
+from props import JOBS, STYLE
 from people import P
 from cats import COATS
 
@@ -11,7 +12,7 @@ root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 out = f'{root}/public/art'
 os.makedirs(out, exist_ok=True)
 boxes = {n: (j[0], j[1], j[2], j[3]) for n, j in JOBS.items()}
-boxes |= {f'p-{w}': (12, -36, 84, 98) for w in P}
+boxes |= {f'p-{w}': (20, -36, 104, 98) for w in P}
 boxes |= {f'{c}-{m}': (0, -45, 260, 210) for c in COATS for m in ('normal', 'blink', 'relaxed', 'wary', 'asleep', 'normaltail', 'relaxedtail')}
 table, total = {}, 0
 for name, (cx, cy, w, h) in boxes.items():
@@ -23,10 +24,14 @@ for name, (cx, cy, w, h) in boxes.items():
     k = im.width / w
     solid = name in ('ground', 'far')
     a = im.getchannel('A').point(lambda v: max(0, v - 10) * 255 // 245)
+    if not solid:             # 右へ伸びる影が、枠の所で切れて見えないようにする
+        v = np.asarray(a).astype(float)
+        n = int(im.width * (.035 if name == 'home' else .08 if name.split('-')[0] in STYLE else .13 if w > 70 else .06))
+        v *= np.clip(np.arange(im.width)[::-1] / n, 0, 1) ** .8 if v[:, -3:].max() > 0 else 1
+        a = Image.fromarray(v.astype('uint8'))
     im.putalpha(a)
     l, t, r, b = (0, 0, im.width, im.height) if solid else a.getbbox()
     if name == 'ground':      # ふちを、遠くの絵へなじませる
-        import numpy as np
         n = 70
         X = np.minimum(np.arange(im.width), np.arange(im.width)[::-1])
         Y = np.minimum(np.arange(im.height), np.arange(im.height)[::-1])

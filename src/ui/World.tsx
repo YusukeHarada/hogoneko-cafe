@@ -131,7 +131,11 @@ export function World({ s, view, free, ready, selected = null, onSelect, onPlace
   const inHome = view.cats.filter((c) => c.at[0] > -20 && c.at[0] < W && c.at[1] > -20 && c.at[1] < W)
   const away = view.cats.filter((c) => !inHome.includes(c))
   const actor = (c: PlacedCat) => <CatActor key={c.cat} c={c} name={CATS[c.cat].name} selected={is({ kind: 'cat', id: c.cat })} onSelect={pick({ kind: 'cat', id: c.cat })} />
-  const people = (inside: boolean) => view.people.filter((p) => (p.at[0] > -20 && p.at[0] < W && p.at[1] > -20 && p.at[1] < W) === inside).map((p) => <At key={p.who} x={p.at[0]} y={p.at[1]}><Person who={p.who} talk={p.talk} /></At>)
+  const inYard = (at: [number, number]) => at[0] > -20 && at[0] < W && at[1] > -20 && at[1] < W
+  /** 自分の家より奥か。奥の人と猫は、家の壁より先に描く */
+  const behind = (at: [number, number]) => !inYard(at) && (at[0] <= -20 || at[1] <= -20)
+  const people = (where: 'behind' | 'inside' | 'front') => view.people.filter((p) => (behind(p.at) ? 'behind' : inYard(p.at) ? 'inside' : 'front') === where).map((p) => <At key={p.who} x={p.at[0]} y={p.at[1]}><Person who={p.who} talk={p.talk} /></At>)
+  const strays = (far: boolean) => view.strays.filter((c) => behind(c.at) === far).map((c) => <At key={c.at.join()} x={c.at[0]} y={c.at[1]}><g pointerEvents="none" transform="scale(.24) translate(-120 -162)"><CatFigure cat={c.cat} mood={c.mood} /></g></At>)
   const low = inHome.filter((c) => c.prop === 'under')
   const shelf = inHome.filter((c) => c.at[2] > 0 && c.at[1] < SPLIT)
   const floor = inHome.filter((c) => (c.at[2] === 0 || c.at[1] >= SPLIT) && c.prop !== 'under').sort((a, b) => a.at[0] + a.at[1] - b.at[0] - b.at[1])
@@ -153,6 +157,7 @@ export function World({ s, view, free, ready, selected = null, onSelect, onPlace
     ...(shopOpen ? view.people.map((p) => ({ depth: p.at[0] + p.at[1], node: <At key={p.who} x={p.at[0]} y={p.at[1]}><Person who={p.who} talk={p.talk} /></At> })) : []),
   ].sort((a, b) => a.depth - b.depth)
   const kiji = view.kiji && <At x={view.kiji.at[0]} y={view.kiji.at[1]} z={view.kiji.at[2]}><g pointerEvents="none" transform={`scale(${view.kiji.size}) translate(-120 -162)`}><CatFigure cat="kiji" mood={view.kiji.mood} /></g></At>
+  const kijiBehind = view.kiji !== null && behind([view.kiji.at[0], view.kiji.at[1]])
   const kijiAway = view.kiji !== null && (view.kiji.at[0] > W || view.kiji.at[1] < 0)
   const house = (id: ApplicantId) => {
     const met = s.interviews[id].status !== 'none'
@@ -175,12 +180,13 @@ export function World({ s, view, free, ready, selected = null, onSelect, onPlace
         {house('saeki')}{house('miura')}
         {view.strays.length === 0 && <g className="walker"><Person who="neighbor" talk={false} /></g>}
         {house('noda')}
+        {strays(true)}{away.filter((c) => behind([c.at[0], c.at[1]])).map(actor)}{kijiAway && kijiBehind && kiji}{people('behind')}
         <HomeBack s={s} />
         {low.map(actor)}<Art name="shelf" />{shelf.map(actor)}
         {view.carrier && <At x={90} y={100}><Art name="carrier" /></At>}
         {floor.filter((c) => c.at[1] < SPLIT).map(actor)}
         {view.rooms ? <>{roomed(0, 66)}<At x={66} y={0}><Art name="partition" /></At>{roomed(66, 116)}<At x={116} y={0}><Art name="partition" /></At>{roomed(116, W)}</> : roomed(0, W)}
-        {kiji && !kijiAway && kiji}{!shopOpen && people(true)}
+        {kiji && !kijiAway && kiji}{!shopOpen && people('inside')}
         <At x={140} y={96}><Art name="bowl" /></At>
         <Hit label="猫の部屋の予定地" selected={is({ kind: 'shop' })} onSelect={pick({ kind: 'shop' })}><Shop opened={view.cafe} stage={shopStage(s.day)} /></Hit>
         {goods.map((g) => g.node)}
@@ -190,8 +196,8 @@ export function World({ s, view, free, ready, selected = null, onSelect, onPlace
           return there ? null : <Hit key={i} label={`${i < 6 ? '奥' : '手前'}の、左から${(i % 6) + 1}番目に置く`} selected={false} onSelect={() => onPlace?.(decor.held!, i)}><g className="cell"><Flat x={x - 12} y={y - 12} w={24} h={24} fill="#fff" /></g></Hit>
         })}
         {house('mizuno')}{house('kataoka')}
-        {view.strays.map((c) => <At key={c.at.join()} x={c.at[0]} y={c.at[1]}><g pointerEvents="none" transform="scale(.24) translate(-120 -162)"><CatFigure cat={c.cat} mood={c.mood} /></g></At>)}
-        {away.map(actor)}{kijiAway && kiji}{people(false)}
+        {strays(false)}
+        {away.filter((c) => !behind([c.at[0], c.at[1]])).map(actor)}{kijiAway && !kijiBehind && kiji}{people('front')}
         <rect className="tint" x="-3000" y="-3000" width="6000" height="6000" />
         {view.time === 'night' && <g className="lights">{lights.map(([x, y], i) => <ellipse key={i} cx={x} cy={y} rx={i === lights.length - 1 ? 120 : 34} ry={i === lights.length - 1 ? 74 : 26} fill={`url(#${glow})`} />)}{!view.labels && lit && <At x={lit.at[0]} y={lit.at[1]} z={lit.at[2] + 18}><ellipse rx="56" ry="42" fill={`url(#${glow})`} /></At>}</g>}
         <g className={view.labels && zoom > 0.8 ? 'labels' : 'labels off'} aria-hidden="true">

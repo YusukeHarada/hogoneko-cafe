@@ -36,8 +36,8 @@ def shoot(who, out, px=4, samples=40):
     skin = mat('#f4cba6', .55, bump=.02, scale=20)
     skin.node_tree.nodes['Principled BSDF'].inputs['Subsurface Weight'].default_value = .12
     skin.node_tree.nodes['Principled BSDF'].inputs['Subsurface Radius'].default_value = (1, .35, .2)
-    top, bottom = cloth(c['top'], 26, .25), cloth(c['bottom'], 34, .2)
-    hair = mat(c['color'], .85, bump=.5, scale=14, sheen=.25)
+    top, bottom = cloth(c['top'], 60, .5), cloth(c['bottom'], 70, .35)
+    hair = mat(c['color'], .85, bump=.5, scale=14, sheen=.1)
 
     def put(parts, m, step=.011, keep=None):
         v, f, n, near = blend([(*p, 'x') if len(p) == 2 else p for p in parts], step)
@@ -74,6 +74,23 @@ def shoot(who, out, px=4, samples=40):
     d = keep(v)
     v = v + np.where(d[:, None] < 0, 1, 0) * np.array([-1.0, 0, .0]) * np.minimum(-d, .09)[:, None]
     mesh(v, f, hair)
+    # 髪を一本ずつ、つむじから流す
+    tone = srgb(c['color'])
+    crown = h + [-.06, 0, .30]
+
+    def color_of(p, part):
+        lock = np.sin(np.arctan2(p[:, 1], p[:, 0] - crown[0]) * 17 + p[:, 2] * 9)
+        return np.clip(tone * (1.12 + .22 * lock)[:, None] + .012, 0, 1)
+
+    def flow(p, part):
+        g = p - crown
+        g[:, 2] = -np.abs(g[:, 2]) - .12
+        if c['hair'] == 'bun':
+            bun = p[:, 2] > h[2] + .19
+            g[bun] = np.cross(p[bun] - (h + [-.115, 0, .245]), [0, 0, 1.0])
+        return g
+    flat = np.where(d < .012, 0, 1.0)
+    fur(v, f, color_of, near, lambda p, k: np.full(len(p), .075), 60000, flow, thick=.0042, mask=flat, lift=.22)
     # 目、眉、頬、口
     ink, blush = mat('#2b1e1a', .25, coat=.8), mat('#ee9b86', .8)
 
@@ -83,7 +100,7 @@ def shoot(who, out, px=4, samples=40):
     shine = mat('#ffffff', .3, emit=1.5)
     for s in (1, -1):
         Re = rot('z', s * 22)
-        ball(surf(s * .078, -.012, .004), (.012, .026, .037), ink, Re)
+        ball(surf(s * .078, -.012, .004), (.012, .029, .041), ink, Re)
         ball(surf(s * .078, -.012, .004) + [.012, -.009, .015], (.004, .0085, .0095), shine, Re, 10)
         ball(surf(s * .122, -.070, .002), (.007, .030, .018), blush, rot('z', s * 38), 14)
         wire([surf(s * .056, .066, .006), surf(s * .084, .066, .006), surf(s * .112, .050, .006)], .0055, mat(c['color'], .8))
@@ -100,7 +117,7 @@ def shoot(who, out, px=4, samples=40):
     for o in set(bpy.context.scene.collection.objects) - before:
         o.matrix_world = M @ o.matrix_world
     catcher()
-    camera(12, -36, 84, 98, px)
+    camera(20, -36, 104, 98, px)
     render(out)
 
 

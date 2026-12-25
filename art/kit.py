@@ -205,7 +205,7 @@ def blend(parts, step, floor=None):
     return v, faces, n, near
 
 
-def fur(v, faces, color_of, near, length, count, flow, thick=0.0045, seed=1, mask=None):
+def fur(v, faces, color_of, near, length, count, flow, thick=0.0045, seed=1, mask=None, lift=1.0):
     """表面から短い毛を生やす。color_of(点, 部分) が毛の色"""
     rng = np.random.default_rng(seed)
     tri = v[faces]
@@ -229,8 +229,8 @@ def fur(v, faces, color_of, near, length, count, flow, thick=0.0045, seed=1, mas
     g = g / np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-6)
     L = (length(p, part) * rng.uniform(0.65, 1.2, count))[:, None]
     jit = rng.normal(0, 0.22, (count, 3))
-    p1 = p + (n * 0.62 + g * 0.6 + jit) * L * 0.5
-    p2 = p1 + (n * 0.12 + g * 1.0 + jit) * L * 0.5
+    p1 = p + (n * 0.62 * lift + g * 0.6 + jit * lift) * L * 0.5
+    p2 = p1 + (n * 0.12 * lift + g * 1.0 + jit * lift) * L * 0.5
     pts = np.stack([p - n * L * 0.15, p1, p2], 1) * [1, -1, 1]
     hc = bpy.data.hair_curves.new('fur')
     hc.add_curves([3] * count)

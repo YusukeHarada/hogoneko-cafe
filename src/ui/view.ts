@@ -168,7 +168,7 @@ export function viewOf(s: GameState, ui: { title?: boolean; spot?: Spot | null; 
       const wish = APPLICANTS[a].wish
       const here = s.places[wish] === 'home'
       return {
-        ...base, people: visitors(a, scene.step === 'ask'), says: [scene.step === 'ask' ? { text: s.interviews[a].asked.length ? MUTTERS.answered : MUTTERS.ask, at: iso(98, 30, 70) } : { cat: wish, at: iso(98, 30, 70) }],
+        ...base, people: visitors(a, scene.step === 'ask'), says: [scene.step === 'ask' ? { text: s.interviews[a].asked.length ? MUTTERS.answered : MUTTERS.ask, at: iso(98, 30, 61) } : { cat: wish, at: iso(98, 30, 61) }],
         cats: [...resting(here ? [wish] : []), ...(here ? [put(wish, still(wish === 'sumi' ? 'wary' : 'normal'), [78, 66, 0])] : [])],
       }
     }
@@ -184,9 +184,9 @@ export function viewOf(s: GameState, ui: { title?: boolean; spot?: Spot | null; 
     case 'formal': {
       const t = trialById(s, scene.trial)
       const { x, y } = LOTS[t.applicant]
-      const spots: [number, number][] = [[HOUSE + 20, 30], [HOUSE + 14, -8], [HOUSE + 34, HOUSE + 2]]
+      const spots: [number, number][] = [[HOUSE + 12, 28], [HOUSE + 6, -10], [20, HOUSE + 18]]
       return {
-        ...atHouse(t.applicant, t.cats, still('relaxed')), box: cam(iso(x + 40, y + 34, LOTS[t.applicant].base * 0.6), 156, 124, 12), mark: { icon: 'home', at: above(t.applicant, 48) }, says: [{ text: MUTTERS.formal, at: iso(x + spots[0][0], y + spots[0][1], 70) }],
+        ...atHouse(t.applicant, t.cats, still('relaxed')), box: cam(iso(x + 40, y + 34, LOTS[t.applicant].base * 0.6), 156, 124, 12), mark: { icon: 'home', at: above(t.applicant, 48) }, says: [{ text: MUTTERS.formal, at: iso(x + spots[0][0], y + spots[0][1], 61) }],
         people: FAMILY[t.applicant].map((who, i) => ({ who, at: [x + spots[i][0], y + spots[i][1]], talk: i === 0 })),
       }
     }
@@ -197,7 +197,7 @@ export function viewOf(s: GameState, ui: { title?: boolean; spot?: Spot | null; 
     }
 
     case 'deadline': return { ...base, box: cam(above(scene.applicant, 0), 170, 140, 20), cats: idle(false), mark: { icon: 'phone', at: above(scene.applicant, 74) } }
-    case 'neighbor': return { ...base, time: 'evening', box: cam(iso(122, 34), 180, 124, 30), people: [{ who: 'neighbor', at: [128, 24], talk: true }], says: [{ text: MUTTERS.neighbor, at: iso(128, 24, 70) }], cats: resting() }
+    case 'neighbor': return { ...base, time: 'evening', box: cam(iso(122, 34), 180, 124, 30), people: [{ who: 'neighbor', at: [128, 24], talk: true }], says: [{ text: MUTTERS.neighbor, at: iso(128, 24, 61) }], cats: resting() }
     case 'retest': return { ...base, carrier: true, cats: [...resting(['sumi']), feature('sumi', still('normal'))] }
     case 'surgery': return { ...base, time: 'night', box: cam(iso(...PROPS.blanket), 160, 108, 16), cats: [...resting(['kohaku']), feature('kohaku', still('asleep', 'blanket'))] }
     case 'rescue': return { ...base, box: cam(iso(58, 18), 180, 120, 24), mark: { icon: 'phone', at: iso(62, 14, 58) }, cats: resting() }
@@ -215,7 +215,7 @@ export function viewOf(s: GameState, ui: { title?: boolean; spot?: Spot | null; 
     }
 
     case 'ending': return s.opened
-      ? { ...base, box: SHOP, people: [{ who: 'guest1', at: cellAt(free[0]), talk: false }, { who: 'guest2', at: cellAt(free[1]), talk: false }], says: [{ text: MUTTERS.guest, at: iso(...cellAt(free[0]), 70) }],
+      ? { ...base, box: SHOP, people: [{ who: 'guest1', at: cellAt(free[0]), talk: false }, { who: 'guest2', at: cellAt(free[1]), talk: false }], says: [{ text: MUTTERS.guest, at: iso(...cellAt(free[0]), 61) }],
         cats: idle(false).map((c) => (c.cat === 'mugi' && s.places.mugi === 'home' ? { ...c, at: [...cellAt(free[3]), 0] } : c)) }
       : { ...base, time: 'evening', cats: idle(false) }
     case 'album': return { ...base, box: OVERVIEW, time: 'night', labels: true, cats: home.map((c) => put(c, still('asleep'), REST[c])) }
@@ -226,12 +226,12 @@ export function viewOf(s: GameState, ui: { title?: boolean; spot?: Spot | null; 
 const ROOM_SPOTS: Record<Room, P3[]> = { sunny: [[46, 50, 0], [46, 92, 0]], wide: [[88, 48, 0], [88, 92, 0]], small: [[143, 66, 0]] }
 const SHELF_SPOTS: P3[] = [[15, 24, 34], [15, 44, 34], [15, 64, 34], [15, 82, 34]]
 const GUEST_LOOKS: Record<Guest, PersonId[]> = { yamaguchi: ['yamaguchi'], ogawa: ['ogawa1', 'ogawa2'], hayashi: ['hayashi'], sakaki: ['sakaki'] }
-/** 相談のある場所 */
+/** 相談のある場所。家の壁に隠れない所にする */
 const CASE_SPOTS: Record<CaseId, { at: [number, number]; who: PersonId; strays: [number, number][] }> = {
-  many: { at: [100, -48], who: 'takada', strays: [[70, -36], [128, -34], [150, -56]] },
-  park: { at: [-48, 130], who: 'sakaki', strays: [[-56, 96], [-28, 156], [-60, 162], [-24, 104]] },
+  many: { at: [122, -84], who: 'takada', strays: [[96, -90], [146, -78], [158, -94]] },
+  park: { at: [-84, 128], who: 'sakaki', strays: [[-82, 108], [-72, 150], [-106, 144], [-120, 162]] },
   lease: { at: [214, 60], who: 'mori', strays: [] },
-  lost: { at: [80, 214], who: 'neighbor', strays: [[108, 212]] },
+  lost: { at: [52, 214], who: 'neighbor', strays: [[28, 220]] },
 }
 
 /** 第2章と第3章。先に来た猫は棚の上に、新しい猫は部屋か店にいる */
