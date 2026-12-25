@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { MONEY } from '../data/money.ts'
 import { DAYS } from '../data/schedule.ts'
-import { CAT_IDS } from '../data/cats.ts'
 import { isCafe, staying } from '../game/chapters.ts'
 import { money } from '../game/engine.ts'
 import type { GameState } from '../game/state.ts'
@@ -21,11 +20,12 @@ export function Hud({ s }: { s: GameState }) {
   const sc = s.scene
   if (s.later && (sc?.type === 'later' || sc?.type === 'album')) {
     const cafe = sc.type === 'album' || isCafe(sc.step)
-    const n = staying(s.later).length + CAT_IDS.filter((c) => s.places[c] === 'home').length + (s.rescue === 'accept' ? 1 : 0)
+    const n = staying(s.later).length
     return (
       <header className="hud">
         <div className="chip"><strong>第{cafe ? 3 : 2}章</strong></div>
         <div className="chip"><Icon name="home" /><div><strong>{cafe ? '保護猫カフェ' : '保護施設'}</strong><small>家を探している猫 {n}匹</small></div></div>
+        {s.later.town && sc.type === 'later' && (sc.step === 'town' || sc.step === 'case') && <div className="chip"><Icon name="calendar" /><div><small>動ける日</small><strong>あと{s.later.town.days}日</strong></div></div>}
       </header>
     )
   }

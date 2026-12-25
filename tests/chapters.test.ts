@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { GUEST_IDS, NEWCOMER_IDS, ROOM_IDS, ROOMS, TALKS, TOOL_IDS, type Newcomer, type Room, type Tool } from '../src/data/chapters.ts'
-import { homes, inRoom, newLater, openDay, staying, stepLater, talk, validLater, week, type Later, type LaterStep } from '../src/game/chapters.ts'
+import { CASE_IDS, type CaseId } from '../src/data/town.ts'
+import { learned, movesOf, moveTown, newTown, type Town } from '../src/game/town.ts'
+import { guestsOf, homes, inRoom, newLater, openDay, staying, stepLater, talk, validLater, week, type Later, type LaterStep } from '../src/game/chapters.ts'
 import { newGame, step } from '../src/game/engine.ts'
 import { parseSave } from '../src/game/save.ts'
 
@@ -31,6 +33,32 @@ describe('第2章 保護施設', () => {
   })
 })
 
+describe('第2章 町の相談', () => {
+  const deep = (t: Town | null, id: CaseId) => (t && moveTown(t, id, 'look') ? moveTown(moveTown(t, id, 'look')!, id, 'deep') : null)
+  const orders = CASE_IDS.flatMap((a) => CASE_IDS.flatMap((b) => CASE_IDS.flatMap((c) => CASE_IDS.map((d) => [a, b, c, d])))).filter((o) => new Set(o).size === 4)
+  it('四件すべてに力を合わせられる順番は、いくつもあるが、どの順でもよいわけではない', () => {
+    const ok = orders.filter((o) => o.reduce<Town | null>(deep, newTown()))
+    expect(ok.length).toBeGreaterThan(4)
+    expect(ok.length).toBeLessThan(orders.length)
+  })
+  it('気持ちだけで動くと、一日を使って決まりを知り、調べ直せる', () => {
+    const t = moveTown(newTown(), 'many', 'rush')!
+    expect([t.days, t.cases.many.done, learned(t), movesOf(t, 'many')]).toEqual([9, null, ['many'], ['look']])
+    expect(moveTown(t, 'many', 'deep')).toBeNull()
+  })
+  it('公園の相談を町の人と進めた時だけ、榊さんがカフェに来る', () => {
+    const town = deep(newTown(), 'park')!
+    expect(guestsOf({ ...newLater(), town })).toContain('sakaki')
+    expect(guestsOf(newLater())).toHaveLength(3)
+    expect(act({ ...newLater(), town }, 'reply', { type: 'next' }, 2)!.to).toMatchObject({ step: 'guest', index: 3 })
+  })
+  it('相談がなかった頃の記録も、続きから遊べる', () => {
+    const old = (step: string) => parseSave(JSON.stringify({ ...newGame(), later: { ...newLater(), town: undefined }, scene: { type: 'later', step, index: 0 } }))!.later!.town
+    expect(old('week1')).toEqual(newTown())
+    expect(old('rules')).toBeNull()
+  })
+})
+
 describe('第3章 保護猫カフェ', () => {
   it('貼った約束で、店に出た猫の様子と、紹介の話が変わる', () => {
     const l: Later = { ...newLater(), rules: ['behind', 'toys', 'few'], floor: ['shiratama', 'maru'] }
@@ -57,6 +85,14 @@ describe('章のつながりと記録', () => {
     const { later: _, ...old } = { ...newGame(), day: 30, epilogue: true, opened: true, queue: [], scene: { type: 'album' as const } }
     const s = parseSave(JSON.stringify(old))!
     expect(step(s, { type: 'next' }).scene).toEqual({ type: 'later', step: 'spring', index: 0 })
+  })
+  it('第1章から家にいる猫も、カフェで紹介できる。前の記録にも一覧を足す', () => {
+    const s = parseSave(JSON.stringify({ ...newGame(), rescue: 'accept', places: { mugi: 'self', sumi: 'home', kohaku: 'formal' }, later: { ...newLater(), elders: undefined }, scene: { type: 'later', step: 'guest', index: 0 } }))!
+    expect(s.later!.elders).toEqual(['sumi', 'kiji'])
+    expect(step(s, { type: 'introduce', cat: 'mugi' })).toBe(s)
+    const t = step(s, { type: 'introduce', cat: 'sumi' })
+    expect(homes(t.later!).map((h) => h.cat)).toEqual(['sumi'])
+    expect(staying(t.later!)).not.toContain('sumi')
   })
   it('壊れた章の記録は読まない', () => {
     const s = { ...newGame(), later: newLater(), scene: { type: 'later', step: 'rooms', index: 0 } }

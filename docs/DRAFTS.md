@@ -562,6 +562,14 @@
 
 ## 第2章「保護施設」と第3章「保護猫カフェ」
 
+- ELDERS.mugi.name：むぎ
+- ELDERS.mugi.note：誰もいない部屋では、鳴いて人を探す。抱き上げると逃げる
+- ELDERS.sumi.name：すみ
+- ELDERS.sumi.note：背を向けて座ると、隣に来る。物音が苦手。病院に通っている
+- ELDERS.kohaku.name：こはく
+- ELDERS.kohaku.note：紐を見つけると止まらない。よく遊ぶ
+- ELDERS.kiji.name：キジトラ
+- ELDERS.kiji.note：人が見えなくなると鳴く。見える所にいれば眠る
 - FLOOR.azuki.rule：few
 - FLOOR.azuki.ok：人が少ない時だけ、棚の陰から出てきた。
 - FLOOR.azuki.no：人の足が増えると、棚の陰から出てこなかった。
@@ -579,6 +587,9 @@
 - FLOOR.maru.no：抱き上げられて、体をかたくした。
 - FLOOR.maru.rest：奥で休んだ。日が動くと、寝る場所も動いた。
 - FLOOR_FINE：閉店の後、猫たちは水を飲んで、いつもの寝床へ戻った。
+- GUESTS.sakaki.name：榊さん
+- GUESTS.sakaki.talk 1：「苦情を言いに行ったはずが、当番をしています」公園の話し合いにいた、榊さんだ。
+- GUESTS.sakaki.talk 2：「朝は庭、昼からは家にいます。にぎやかなのは、少し苦手でね」
 - GUESTS.yamaguchi.name：山口さん
 - GUESTS.yamaguchi.talk 1：「古い平屋に、ひとりです。昼は畑に出ています」
 - GUESTS.yamaguchi.talk 2：「縁側があって、そこがいちばん暖かいんです」
@@ -638,8 +649,13 @@
 - STORY.autumn.lines 4：看板を出した。保護猫カフェの開店だ。
 - STORY.finale：夕方、店の電話が鳴らない日があった。困っている猫が、一匹もいなかった日かもしれない。
 - STORY.finaleEmpty：猫のいない店で、お茶をいれた。いつか、この店が要らなくなる日のことを考えた。
-- STORY.waiting：{name}は、まだ店にいる。会いに来る人が、少しずつ増えている。
+- STORY.waiting：{names}は、まだ店にいる。会いに来る人が、少しずつ増えている。
 - STORY.next：明日も、戸を開ける。
+- TALKS.yamaguchi.mugi.later：「昼は、誰もいない部屋になってしまうな」畑の仕事が減る冬に、また話すことになった。
+- TALKS.yamaguchi.sumi.go：持病と通院のことを、先に話した。「病院は、畑の先です」山口さんが背を向けて座ると、すみが隣に来た。
+- TALKS.yamaguchi.sumi.after：山口さんの家のすみは、縁側で背中合わせに座っている。
+- TALKS.yamaguchi.kohaku.later：「縁側から、鳥を追って飛び出しそうだ」網を張ってから、もう一度会いに来ることになった。
+- TALKS.yamaguchi.kiji.later：「畑に出ると、見えなくなるからなあ」一緒にいられる時間を考えて、また来ることになった。
 - TALKS.yamaguchi.azuki.go：「うちは、ほかに誰もいませんよ」あずきは、差し出された手の匂いを長く嗅いだ。
 - TALKS.yamaguchi.azuki.after：山口さんの家のあずきは、畑から戻る足音を覚えた。
 - TALKS.yamaguchi.shiratama.go：「外に出たら、呼んでも聞こえないんですね」縁側に網を張り、戸を二重にすると決めてくれた。
@@ -647,6 +663,15 @@
 - TALKS.yamaguchi.hachi.later：「昼のあいだ、ひとりで鳴くのはかわいそうだ」畑の休みに、また会いに来ることになった。
 - TALKS.yamaguchi.maru.go：「段のない家です。私も、もう高い所は登りません」まるは、その横で寝てしまった。
 - TALKS.yamaguchi.maru.after：山口さんの家のまるは、縁側の日と一緒に、少しずつ動いている。
+- TALKS.ogawa.mugi.rule：lift
+- TALKS.ogawa.mugi.go：「だっこは、なし」子どもがしゃがむと、むぎのほうから頬を寄せた。家には、いつも誰かがいるという。
+- TALKS.ogawa.mugi.after：小川さんの家のむぎは、朝、子どもの部屋の前で待っている。
+- TALKS.ogawa.mugi.later：抱き上げられたむぎが、足を突っ張って逃げた。触り方を覚えに、また来ることになった。
+- TALKS.ogawa.sumi.later：子どもの声に、すみは棚の奥へ入った。「大きくなったら、また来るね」と、小さな声で言った。
+- TALKS.ogawa.kohaku.go：「うちの子と、同じ顔で遊んでる」紐は、遊ぶ時だけ箱から出すと決めた。
+- TALKS.ogawa.kohaku.after：小川さんの家では、こはくと先の猫が、廊下の端から端まで走っている。
+- TALKS.ogawa.kiji.go：「誰かは、いつも居間にいます」居間の見える所に寝床を置き、家の猫とは戸越しに始めるという。
+- TALKS.ogawa.kiji.after：小川さんの家のキジトラは、居間の真ん中で眠る。名前は、子どもがつけた。
 - TALKS.ogawa.azuki.later：「うちには猫がいるから……」子どもは、戸のガラス越しに小さく手を振った。また会いに来るという。
 - TALKS.ogawa.shiratama.rule：behind
 - TALKS.ogawa.shiratama.go：「前から、だよね」子どもが床に座って待つと、しらたまが来た。家の猫とは、部屋を分けて始める。
@@ -658,6 +683,13 @@
 - TALKS.ogawa.maru.go：「だっこはしないんだよ」子どもが教えてくれた。寝床は、一階の窓辺に置くという。
 - TALKS.ogawa.maru.after：小川さんの家のまるは、一階の窓辺で、宿題が終わるのを待っている。
 - TALKS.ogawa.maru.later：子どもが抱き上げようとして、まるが体をかたくした。触り方を覚えに、また来ることになった。
+- TALKS.hayashi.mugi.go：「昼は、ずっと隣にいます。寝ているだけですが」夜は、知り合いが一度、顔を見に来てくれるという。
+- TALKS.hayashi.mugi.after：林さんの家のむぎは、朝の玄関で待ち、昼は枕の半分を使っている。
+- TALKS.hayashi.sumi.go：持病と通院のことを、先に話した。「昼の病院なら、行けます」林さんが黙って座ると、すみが隣に来た。
+- TALKS.hayashi.sumi.after：林さんの家のすみは、足音で林さんが分かる。その時だけ、食事をやめない。
+- TALKS.hayashi.kohaku.go：「朝に帰ったら、まず遊びます」部屋の線を箱にしまって、写真を送ってくれた。
+- TALKS.hayashi.kohaku.after：林さんの家のこはくは、朝いちばんに羽根のおもちゃをくわえてくる。
+- TALKS.hayashi.kiji.later：「夜は、誰もいなくなるから」キジトラが眠るまで、林さんは隣にいた。勤めの変わる頃に、また来るという。
 - TALKS.hayashi.azuki.go：「静かなのが好きなら、気が合いそうです」あずきは、初めて自分から膝の横に座った。
 - TALKS.hayashi.azuki.after：林さんの家のあずきは、朝の帰りを玄関で待つ。それから、一緒に昼まで寝る。
 - TALKS.hayashi.shiratama.go：「呼び鈴が鳴っても、起きないんですね。私より上手だ」帰った時は、灯りで知らせることにした。
@@ -665,6 +697,22 @@
 - TALKS.hayashi.hachi.later：「夜、ひとりにしてしまうな」夜勤のない月に、もう一度来ることになった。
 - TALKS.hayashi.maru.go：「昼に日の当たる部屋があります。私は、寝てますけど」低い寝床を、窓の下に置くことにした。
 - TALKS.hayashi.maru.after：林さんの家のまるは、カーテンの端の、細い日なたで寝ている。
+- TALKS.sakaki.mugi.go：むぎは、榊さんの靴の匂いを長く嗅いだ。「どこの部屋へ行くにも、ついてくる気だな」
+- TALKS.sakaki.mugi.after：榊さんの家のむぎは、朝の庭仕事が終わるのを、窓の内側で待っている。
+- TALKS.sakaki.sumi.go：持病と通院のことを、先に話した。「急がなくていいなら、私に向いている」すみは、背中のほうから近づいた。
+- TALKS.sakaki.sumi.after：榊さんの家のすみは、薬の時間になると、自分から棚を降りてくる。
+- TALKS.sakaki.kohaku.later：「庭の紐に、ぜんぶ飛びつきそうだ」しまう場所を考えてから、もう一度会いに来ることになった。
+- TALKS.sakaki.kiji.go：「庭からも、窓が見える」鳴いたら手を振るよ、と榊さんは言った。
+- TALKS.sakaki.kiji.after：榊さんの家のキジトラは、窓越しに庭へ鳴く。榊さんは、そのたびに手を振る。
+- TALKS.sakaki.azuki.go：「うちも、ひとりだ」あずきは壁から背を離して、椅子の下まで来た。
+- TALKS.sakaki.azuki.after：榊さんの家のあずきは、手からごはんを食べる。榊さん以外の手は、まだ考え中だ。
+- TALKS.sakaki.shiratama.rule：behind
+- TALKS.sakaki.shiratama.go：「前から、だね」榊さんは床に座って待った。庭へ出る戸には、もう一枚柵を付けるという。
+- TALKS.sakaki.shiratama.after：榊さんは、しらたまの見える所で新聞を読む。ページの影で、起きるそうだ。
+- TALKS.sakaki.shiratama.later：戸を開けた榊さんに気づかず、しらたまが跳び上がった。知らせ方を覚えに、また来ることになった。
+- TALKS.sakaki.hachi.later：「元気でいいが、私が先に疲れそうだ」次は、はちの眠そうな時間に来るという。
+- TALKS.sakaki.maru.go：「庭のよく見える床がある」まるは、榊さんの足元で、もう目を閉じていた。
+- TALKS.sakaki.maru.after：榊さんの家のまるは、庭の見える床で、日と一緒に動いている。
 - TOOLS.cloth.name：仕切りの布を掛ける
 - TOOLS.cloth.note：同じ部屋でも、ほかの猫が見えなくなる
 - TOOLS.knock.name：床をたたいてから近づく
@@ -690,6 +738,92 @@
 - WEEK.maru.hachi：うとうとするたび、はちにしっぽを取られている。
 - WEEK_ALL：四匹とも、それぞれの寝床で眠っている。夜の見回りが、短くなった。
 - WEEK_LEFT：気になる様子は、世話の記録に書いた。朝と夕方に、少し長くそばにいることにした。
+
+## 町の相談と、決まりのメモ
+
+- CASES.many.title：増えていく家
+- CASES.many.call：「あの家、猫が十匹以上いる。匂いもする。なんとかして」近所の人からの電話だった。
+- CASES.many.look：高田さんを訪ねて、話を聞く
+- CASES.many.found 1：戸が少しだけ開いた。「取り上げに来たんだろう」高田さんは、どの猫も名前で呼んだ。
+- CASES.many.found 2：仕事をなくしてから、病院に連れていけずに増えたという。相談できる人は、いなかった。
+- CASES.many.law.title：猫には、持ち主がいる
+- CASES.many.law.text：法律では、猫も持ち主の権利で守られている。心配からでも、同意なしに連れ出せば、盗みになりかねない。引き取るには、本人が手放すと決めて、書面を交わす。
+- CASES.many.rush.label：夜のうちに、猫を連れ出す
+- CASES.many.rush.text：友人が、車の鍵を取り上げた。「気持ちは分かる。でも、盗みになるかもしれない。それに、もう二度と戸を開けてもらえなくなるよ」
+- CASES.many.light.label：三匹だけ、書面を交わして引き取る
+- CASES.many.light.text：「この子たちなら」高田さんが三匹を選んだ。三匹とも、その週に預かり先が決まった。
+- CASES.many.deep.label：福祉の窓口の人と、一緒に通う
+- CASES.many.deep.text：三度目で、戸が大きく開いた。手術から始め、残す三匹は高田さんが選んだ。ほかの猫は、書面を交わして預かり先へ行った。
+- CASES.many.ally：福祉の窓口の人
+- CASES.many.helper：park
+- CASES.many.help：自治会の人が、高田さんと顔なじみだった
+- CASES.many.after.deep：高田さんの家は、三匹のまま。窓が開いて、猫の声が通りに聞こえる。
+- CASES.many.after.light：高田さんの家で、また子猫が生まれた。三匹減って、五匹増えた。
+- CASES.many.after.left：高田さんの家の戸は、閉まったままだ。春には、猫がまた増えていた。
+- CASES.park.title：公園のごはん
+- CASES.park.call：「餌をやる人を、やめさせて」榊さんは、庭のごみと夜の声に困っているという。
+- CASES.park.look：朝と夜の公園に立ってみる
+- CASES.park.found 1：餌をやっていた人が言った。「減らしたいのは、私も同じなんです」
+- CASES.park.found 2：猫は六匹。手術の済んだ印のある耳は、ひとつもなかった。
+- CASES.park.law.title：外の猫と、町の約束
+- CASES.park.law.text：飼い主のいない猫も、傷つければ罪になる。一方で、餌だけやって増えれば、近くの人の暮らしが困る。地域猫の活動は、手術をして、ごはんの時間と片づけを決め、町の人の理解をもらいながら進める。
+- CASES.park.rush.label：六匹とも、今日捕まえて連れて帰る
+- CASES.park.rush.text：施設の部屋は、もういっぱいだった。それに、誰かの飼い猫が混じっているかもしれない。空のかごを、積んだまま持ち帰った。
+- CASES.park.light.label：餌をやる人に、片づけを頼む
+- CASES.park.light.text：次の朝から、皿は片づくようになった。榊さんの庭のごみも、少し減った。
+- CASES.park.deep.label：自治会で話し合い、手術を進める
+- CASES.park.deep.text：榊さんは、腕を組んだまま最後までいた。六匹の手術と、ごはんの当番が決まった。
+- CASES.park.ally：自治会の人
+- CASES.park.helper：lost
+- CASES.park.help：窓口の人が、手術の助成を教えてくれた
+- CASES.park.after.deep：公園の猫は、六匹のまま。耳の先に、桜の花びらの形の印がある。当番表には、榊さんの名前が増えた。
+- CASES.park.after.light：公園の皿は、片づいている。でも、猫は十一匹になった。
+- CASES.park.after.left：公園に「餌やり禁止」の紙が貼られた。ごはんは、もっと暗い場所へ移った。
+- CASES.lease.title：引っ越しの前に
+- CASES.lease.call：「引っ越し先で、猫が飼えないかもしれなくて」森さんは、二年前に猫を迎えた人だ。
+- CASES.lease.look：契約書を、一緒に読む
+- CASES.lease.found 1：「動物は、相談のうえ」と書いてある。禁止とは、書いていなかった。
+- CASES.lease.found 2：森さんは、来月から収入が減る。今の部屋には、もう住めない。
+- CASES.lease.law.title：住まいの約束と、猫
+- CASES.lease.law.text：黙って飼うと、契約の約束を破ることになり、あとで人も猫も住む所をなくしかねない。外に放すのは、捨てることになり、罪に問われる。先に大家さんと話して、書面に残す。
+- CASES.lease.rush.label：黙って連れていくよう勧める
+- CASES.lease.rush.text：森さんは首を振った。「見つかったら、この子の行く所がなくなります」言ってから、自分でもそう思った。
+- CASES.lease.light.label：落ち着くまでの、預かり先を探す
+- CASES.lease.light.text：三か月の約束で、預かり先が見つかった。森さんは、週末ごとに会いに行く。
+- CASES.lease.deep.label：大家さんとの話し合いに、同席する
+- CASES.lease.deep.text：壁に爪とぎの板を張ること。手術の証明を渡すこと。大家さんは「それなら」と、書面に判を押した。
+- CASES.lease.ally：大家さん
+- CASES.lease.helper：many
+- CASES.lease.help：福祉の窓口の人が、住まいの相談先を知っていた
+- CASES.lease.after.deep：森さんは、猫と一緒に引っ越した。大家さんは、次の部屋の紙に「猫、相談できます」と書いた。
+- CASES.lease.after.light：森さんの猫は、まだ預かり先にいる。帰れる部屋を、一緒に探している。
+- CASES.lease.after.left：森さんは、遠い実家に猫を預けたという。電話の声は、小さかった。
+- CASES.lost.title：首輪の跡
+- CASES.lost.call：「物置に、三日前から猫がいるの。首に、首輪の跡がある」あの近所の人からだった。
+- CASES.lost.look：病院で、マイクロチップを読んでもらう
+- CASES.lost.found 1：チップが入っていた。でも、登録された電話は、もう使われていなかった。
+- CASES.lost.found 2：首輪の跡のほかに、けがはない。毛は、よく手入れされていた。
+- CASES.lost.law.title：迷い猫は、誰かの猫かもしれない
+- CASES.lost.law.text：拾った猫を、すぐ自分の猫にはできない。警察や、町の動物愛護の窓口に届ける。どちらが受け持つかは、町で少し違う。マイクロチップは、引っ越しや譲渡のたびに登録を直して、初めて役に立つ。
+- CASES.lost.rush.label：施設の猫として、新しい家を探す
+- CASES.lost.rush.text：写真を載せる前に、獣医さんが止めた。「この子、誰かが探しているかもしれませんよ」
+- CASES.lost.light.label：警察と窓口に届けて、待つ
+- CASES.lost.light.text：届けは受け付けられた。猫は、近所の人が預かってくれている。
+- CASES.lost.deep.label：窓口の人と、前の住所の町まで探す
+- CASES.lost.deep.text：届けを出し、貼り紙をした。二つ隣の駅から、電話が鳴った。「十日、探していました」引っ越しの日に、荷物の間から出てしまったという。
+- CASES.lost.ally：動物愛護の窓口の人
+- CASES.lost.after.deep：迷い猫は、元の家の窓辺にいる。チップの登録も、新しい住所に直した。
+- CASES.lost.after.light：迷い猫の飼い主は、まだ見つからない。近所の人が、仮の名前で呼んでいる。
+- CASES.lost.after.left：物置の猫は、いつの間にかいなくなった。家に帰れたのかは、分からない。
+- LAW_NOTE：このゲームのための短いまとめ。細かい決まりは町で違うので、困った時は、町の動物愛護の窓口や警察、弁護士に相談を。
+- REAL.title：現実の町では
+- REAL.lines 1：2024年度に、全国の自治体が引き取った猫は22,010匹。新しい家へ譲渡された猫は16,854匹。（環境省の統計）
+- REAL.lines 2：猫は室内で飼う。手術をする。マイクロチップの登録を、今の住所にしておく。それだけで、鳴らずに済む電話がある。
+- TOWN.open：施設ができると、電話が増えた。ぜんぶには、手が回らないかもしれない。
+- TOWN.hint：ひとつの相談で会った人が、別の相談を助けてくれることがある。
+- TOWN.left：今回は、動けなかった。
+- TOWN.finaleQuiet：夕方、店の電話が鳴らない日があった。町の誰かが、先に気づいてくれたのだと思う。
+- TOWN.finaleBusy：夕方、また電話が鳴った。ひとりでは足りない。だから、店の扉を開けておく。
 
 ## 店に置く物
 
