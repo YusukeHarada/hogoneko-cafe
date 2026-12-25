@@ -99,6 +99,10 @@ dialog::backdrop { background: rgb(24 36 32 / .6); }
 .cards button { padding: .625rem .875rem; min-height: 2.75rem; }
 .cards button[aria-pressed=true] { border: 2px solid var(--main); background: #dcebe3; padding: calc(.625rem - 1px) calc(.875rem - 1px); }
 .cards button[aria-pressed=true]::before { content: "選んだ札"; display: block; font-size: .875rem; font-weight: 600; color: var(--main); }
+.goods { display: flex; flex-wrap: wrap; gap: .5rem; }
+.goods button { width: auto; min-height: 2.75rem; margin: 0; padding: .375rem .875rem; }
+.goods button[aria-pressed=true] { background: var(--main); border-color: var(--main); color: #fff; }
+.cell { opacity: .6; }
 .tabs { display: flex; gap: .5rem; margin: 0 0 1rem; }
 .tabs button { margin: 0; text-align: center; padding: .5rem; min-height: 2.75rem; }
 .tabs button[aria-pressed=true] { background: var(--main); border-color: var(--main); color: #fff; font-weight: 600; }

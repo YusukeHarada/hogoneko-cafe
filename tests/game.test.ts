@@ -293,6 +293,16 @@ describe('個別の場面', () => {
     const s = play({}, (x) => x.scene?.type === 'rescue')
     expect(step(s, { type: 'rescue', choice: 'accept' })).toBe(s)
   })
+  it('模様替えは、届いた物だけ動かせて、先にある物とは入れ替わる', () => {
+    const s = { ...newGame(), scene: null, queue: [] } as GameState
+    const t = step(s, { type: 'decorate', item: 'box', cell: s.decor.tower })
+    expect([t.decor.box, t.decor.tower]).toEqual([s.decor.tower, s.decor.box])
+    expect({ ...t, decor: s.decor }).toEqual(s)
+    expect(step(s, { type: 'decorate', item: 'counter', cell: 2 })).toBe(s)
+    expect(step(s, { type: 'decorate', item: 'box', cell: 12 })).toBe(s)
+    const { decor: _, ...old } = s
+    expect(parseSave(JSON.stringify(old))?.decor).toEqual(s.decor)
+  })
   it('壊れた保存は読まない', () => {
     for (const raw of [null, '', '{', 'null', '1', '{}', '{"version":3,"day":3}', '{"version":2}']) expect(parseSave(raw)).toBeNull()
     const g = newGame()

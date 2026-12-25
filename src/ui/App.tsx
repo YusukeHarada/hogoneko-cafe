@@ -65,7 +65,8 @@ export function App() {
 
   return (
     <div className="game">
-      {free && <World s={shown} view={view} free={free} ready={ready} selected={atHome ? spot : null} onSelect={atHome ? setSpot : undefined} />}
+      {free && <World s={shown} view={view} free={free} ready={ready} selected={atHome ? spot : null} onSelect={atHome ? setSpot : undefined}
+        onPlace={(item, cell) => { act({ type: 'decorate', item, cell }); setSpot({ kind: 'decor', held: null, last: item }) }} />}
       {game && <Hud s={game} />}
       {game && !game.epilogue && <div key={game.day} className="dayturn" aria-hidden="true"><span>{game.day}日目</span></div>}
       <main className="panel" ref={main} tabIndex={-1}>

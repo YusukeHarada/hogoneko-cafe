@@ -3,6 +3,7 @@ import { APPLICANTS } from '../data/applicants.ts'
 import { CATS } from '../data/cats.ts'
 import { MONEY } from '../data/money.ts'
 import { DAYS } from '../data/schedule.ts'
+import { arrived, FURNITURE } from '../data/furniture.ts'
 import { SHOP_STAGES } from '../data/texts.ts'
 import type { ApplicantId, CatId } from '../data/types.ts'
 import { canNight, canSelfAdopt, cardText, heldApplicants, knownCards, money, nextEventDay } from '../game/engine.ts'
@@ -56,10 +57,24 @@ function HousePanel({ s, act, id }: PanelProps & { id: ApplicantId }) {
   )
 }
 
-const ShopPanel = ({ s }: { s: GameState }) => (
+type DecorSpot = Extract<Spot, { kind: 'decor' }>
+function DecorPanel({ s, spot, setSpot }: { s: GameState; spot: DecorSpot; setSpot: (s: Spot) => void }) {
+  const last = spot.last && FURNITURE[spot.last]
+  return (
+    <>
+      <h1>模様替え</h1>
+      <p aria-live="polite">{spot.held ? `${FURNITURE[spot.held].name}を、どこに置く？ 白いマスか、入れ替えたい物に触れる。`
+        : last ? (last.fan && s.places[last.fan] === 'home' ? last.visit : `${last.name}を置いた。`) : '動かしたい物に触れる。'}</p>
+      <div className="goods">{arrived(s.day).map((f) => <button key={f} aria-pressed={spot.held === f} onClick={() => setSpot({ ...spot, held: spot.held === f ? null : f })}>{FURNITURE[f].name}</button>)}</div>
+    </>
+  )
+}
+
+const ShopPanel = ({ s, setSpot }: { s: GameState; setSpot: (s: Spot) => void }) => (
   <>
     <h1>店の予定地</h1>
     <p>{SHOP_STAGES[shopStage(s.day)].text}</p>
+    <button onClick={() => setSpot({ kind: 'decor', held: null, last: null })}><Icon name="home" />模様替えをする</button>
     <p>月末の支払いの後に{MONEY.goal}万円が残れば、開店できる。</p>
     <p className="note">今の貯金は{money(s)}万円。</p>
   </>
@@ -73,8 +88,8 @@ export function Home({ s, act, spot, setSpot, openBook, openPlans, toTitle }: Pa
       <h2 className="visually-hidden">家</h2>
       <div aria-live="polite">
         {spot ? (
-          <Sheet key={JSON.stringify(spot)} close={() => setSpot(null)}>
-            {spot.kind === 'cat' ? <CatPanel s={s} act={act} id={spot.id} /> : spot.kind === 'house' ? <HousePanel s={s} act={act} id={spot.id} /> : <ShopPanel s={s} />}
+          <Sheet key={spot.kind + ('id' in spot ? spot.id : '')} close={() => setSpot(null)}>
+            {spot.kind === 'cat' ? <CatPanel s={s} act={act} id={spot.id} /> : spot.kind === 'house' ? <HousePanel s={s} act={act} id={spot.id} /> : spot.kind === 'decor' ? <DecorPanel s={s} spot={spot} setSpot={setSpot} /> : <ShopPanel s={s} setSpot={setSpot} />}
           </Sheet>
         ) : (
           <>

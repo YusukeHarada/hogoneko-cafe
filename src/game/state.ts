@@ -1,4 +1,5 @@
 import type { ApplicantId, CardId, CareAct, CatId, ItemId, RescueChoice, TopicId } from '../data/types.ts'
+import type { Decor, FurnitureId } from '../data/furniture.ts'
 import type { CatPlaces } from './rules.ts'
 
 export interface Trial {
@@ -86,6 +87,8 @@ export interface GameState {
   rescue: RescueChoice | null
   selfAnswers: number[] | null
   opened: boolean | null
+  /** 店の物の置き場所。結果には関係しない */
+  decor: Decor
 }
 
 export type Action =
@@ -103,6 +106,7 @@ export type Action =
   | { type: 'advice'; kind: 'watch' | 'condition' | 'vet' | 'pickup' }
   | { type: 'retest'; yes: boolean }
   | { type: 'rescue'; choice: RescueChoice }
+  | { type: 'decorate'; item: FurnitureId; cell: number }
   | { type: 'advanceDay' }
   | { type: 'night'; cat: CatId }
   | { type: 'reply'; applicant: ApplicantId }

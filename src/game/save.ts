@@ -1,3 +1,4 @@
+import { CELLS, defaultDecor, FURNITURE_IDS } from '../data/furniture.ts'
 import type { GameState, Scene } from './state.ts'
 
 const KEY = 'hogineko-cafe:v3'
@@ -10,6 +11,13 @@ const SCENES: Record<Scene['type'], true> = {
 const PLACES = ['home', 'trial', 'formal', 'foster', 'self']
 const isScene = (x: Scene | null | undefined): boolean => !!x && Object.hasOwn(SCENES, x.type)
 
+/** 置き場所のない前の記録や、重なった置き場所は、初めの並びに戻す */
+function decorOf(s: GameState): GameState['decor'] {
+  const cells = FURNITURE_IDS.map((f) => s.decor?.[f])
+  const ok = cells.every((c) => Number.isInteger(c) && c >= 0 && c < CELLS) && new Set(cells).size === cells.length
+  return ok ? s.decor : defaultDecor()
+}
+
 /** 壊れたデータは null にして、最初から始められるようにする */
 export function parseSave(raw: string | null): GameState | null {
   if (!raw) return null
@@ -21,7 +29,7 @@ export function parseSave(raw: string | null): GameState | null {
       && s.queue.every(isScene)
       && ['mugi', 'sumi', 'kohaku'].every((c) => PLACES.includes(s.places?.[c as 'mugi']))
       && ['miura', 'saeki', 'mizuno', 'noda', 'kataoka'].every((a) => ['asked', 'pairs'].every((k) => Array.isArray(s.interviews?.[a as 'miura']?.[k as 'asked'])))
-    return ok ? s : null
+    return ok ? { ...s, decor: decorOf(s) } : null
   } catch {
     return null
   }

@@ -2,6 +2,7 @@
 import { writeFileSync } from 'node:fs'
 import { APPLICANT_IDS, APPLICANTS, CHECKED, TOPICS } from '../src/data/applicants.ts'
 import { CARE_LABELS, CAT_IDS, CATS } from '../src/data/cats.ts'
+import { FURNITURE } from '../src/data/furniture.ts'
 import { MATCHES } from '../src/data/matches.ts'
 import { MOMENTS } from '../src/data/moments.ts'
 import * as texts from '../src/data/texts.ts'
@@ -59,4 +60,6 @@ const walk = (label: string, v: unknown): void => {
   else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(`${label}.${k}`, x)
 }
 for (const [k, v] of Object.entries(texts)) if (!['ITEM_IDS', 'TITLE'].includes(k)) walk(k, v)
+out.push('', '## 店に置く物', '')
+for (const f of Object.values(FURNITURE)) { line('名前', f.name); line('　猫が来た時', f.visit) }
 writeFileSync(new URL('../docs/DRAFTS.md', import.meta.url), out.join('\n') + '\n')

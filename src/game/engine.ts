@@ -1,3 +1,4 @@
+import { arrived, CELLS, defaultDecor, FURNITURE_IDS } from '../data/furniture.ts'
 import { APPLICANT_IDS, APPLICANTS } from '../data/applicants.ts'
 import { CARE_LABELS, CAT_IDS, CATS } from '../data/cats.ts'
 import { MATCHES } from '../data/matches.ts'
@@ -115,7 +116,7 @@ export function newGame(): GameState {
     version: 3, day: 0, epilogue: false, ledger: [], scene: null, queue: [],
     places: { mugi: 'home', sumi: 'home', kohaku: 'home' },
     sumiKnown: false, clues: [], trials: [], interviews,
-    nightsLeft: LIMITS.nights, lastNight: 0, rescue: null, selfAnswers: null, opened: null,
+    nightsLeft: LIMITS.nights, lastNight: 0, rescue: null, selfAnswers: null, opened: null, decor: defaultDecor(),
   }, 1)
 }
 
@@ -347,6 +348,12 @@ function reopen(s: GameState, applicant: ApplicantId, via: 'home' | 'deadline'):
 }
 
 function stepHome(s: GameState, a: Action): GameState {
+  if (a.type === 'decorate') {
+    if (!arrived(s.day).includes(a.item) || !Number.isInteger(a.cell) || a.cell < 0 || a.cell >= CELLS || s.decor[a.item] === a.cell) return s
+    // 先に物があれば、場所を入れ替える
+    const other = FURNITURE_IDS.find((f) => s.decor[f] === a.cell)
+    return { ...s, decor: { ...s.decor, ...(other ? { [other]: s.decor[a.item] } : {}), [a.item]: a.cell } }
+  }
   switch (a.type) {
     case 'advanceDay': return enterDay(s, nextEventDay(s)!)
     case 'night':

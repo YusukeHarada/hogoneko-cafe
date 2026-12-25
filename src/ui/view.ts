@@ -1,5 +1,6 @@
 import { APPLICANTS } from '../data/applicants.ts'
 import { CAT_IDS } from '../data/cats.ts'
+import { arrived, cellAt, CELLS, FURNITURE, type FurnitureId } from '../data/furniture.ts'
 import { MUTTERS, SHOP_STAGES } from '../data/texts.ts'
 import { MOMENTS } from '../data/moments.ts'
 import { FAMILIAR, FAMILIAR_REACTIONS, HABIT_REACTIONS, type Reaction } from '../data/reactions.ts'
@@ -11,7 +12,7 @@ import type { GameState, Trial } from '../game/state.ts'
 /** 地面の座標 (x, y) と高さ z を、斜め上から見た画面の座標にする */
 export const iso = (x: number, y: number, z = 0): [number, number] => [(x - y) * 0.866, (x + y) * 0.5 - z]
 
-export type Spot = { kind: 'cat'; id: CatId } | { kind: 'house'; id: ApplicantId } | { kind: 'shop' }
+export type Spot = { kind: 'cat'; id: CatId } | { kind: 'house'; id: ApplicantId } | { kind: 'shop' } | { kind: 'decor'; held: FurnitureId | null; last: FurnitureId | null }
 export type PersonId = 'miura1' | 'miura2' | 'miura3' | 'saeki' | 'mizuno' | 'noda1' | 'noda2' | 'kataoka1' | 'kataoka2' | 'neighbor' | 'friend' | 'guest1' | 'guest2'
 export type MarkIcon = 'letter' | 'phone' | 'coin' | 'home' | 'cloud'
 
@@ -90,6 +91,13 @@ export function viewOf(s: GameState, ui: { title?: boolean; spot?: Spot | null; 
   const feature = (cat: CatId, r: Reaction, stamp = '') => put(cat, r, PROPS[r.prop], stamp)
   const resting = (except: CatId[] = []) => home.filter((c) => !except.includes(c)).map((c) => put(c, still('relaxed'), REST[c]))
   const idle = (roam: boolean) => home.map((c): PlacedCat => ({ ...put(c, still(c === 'sumi' ? 'relaxed' : 'normal'), IDLE[c]), roam: roam && c !== 'sumi' }))
+  // お気に入りの物がある所へ、猫が来る
+  const visit = (f: FurnitureId, c: PlacedCat): PlacedCat => {
+    const [x, y] = cellAt(s.decor[f])
+    return { ...c, at: [x, y + 1, f === 'tower' ? 31 : f === 'cushion' ? 3 : 2], mood: f === 'cushion' ? 'normal' : 'relaxed', roam: false, size: f === 'box' ? 0.27 : 0.3 }
+  }
+  const favorite = (c: CatId) => arrived(s.day).find((f) => FURNITURE[f].fan === c)
+  const free = Array.from({ length: CELLS }, (_, i) => i).filter((i) => !Object.values(s.decor).includes(i))
   const inside = (a: ApplicantId, cats: CatId[], r: Reaction): PlacedCat[] => cats.map((c, i) => {
     const { x, y, base: z } = LOTS[a]
     const shift = (i - (cats.length - 1) / 2) * 24
@@ -106,11 +114,13 @@ export function viewOf(s: GameState, ui: { title?: boolean; spot?: Spot | null; 
   if (ui.title) return { ...base, box: OVERVIEW, cats: idle(true) }
 
   if (!scene) {
-    const v: View = { ...base, box: OVERVIEW, cats: idle(true), labels: true }
+    const cats = idle(true).map((c) => { const f = favorite(c.cat); return f && (s.day + CAT_IDS.indexOf(c.cat)) % 2 === 0 ? visit(f, c) : c })
+    const v: View = { ...base, box: OVERVIEW, cats, labels: true }
     const spot = ui.spot
     if (!spot) return v
+    if (spot.kind === 'decor') return { ...v, box: SHOP, labels: false, cats: idle(false).map((c) => (spot.last && spot.held === null && favorite(c.cat) === spot.last ? visit(spot.last, c) : c)) }
     if (spot.kind === 'shop') return { ...v, box: SHOP, labels: false }
-    if (spot.kind === 'cat') return { ...v, box: cam(iso(...IDLE[spot.id]), 190, 130, 16), labels: false }
+    if (spot.kind === 'cat') return { ...v, box: cam(iso(...(cats.find((c) => c.cat === spot.id)?.at ?? IDLE[spot.id])), 190, 130, 16), labels: false }
     const { trial } = houseStatus(s, spot.id)
     return trial ? { ...v, ...atHouse(spot.id, trial.cats, still('normal')), cats: [...v.cats, ...inside(spot.id, trial.cats, still('normal'))] }
       : { ...v, box: cam(above(spot.id, 0), 170, 140, 20), labels: false }
@@ -182,8 +192,8 @@ export function viewOf(s: GameState, ui: { title?: boolean; spot?: Spot | null; 
     }
 
     case 'ending': return s.opened
-      ? { ...base, box: SHOP, people: [{ who: 'guest1', at: [81, 153], talk: false }, { who: 'guest2', at: [130, 157], talk: false }], says: [{ text: MUTTERS.guest, at: iso(81, 153, 70) }],
-        cats: idle(false).map((c) => (c.cat === 'mugi' && s.places.mugi === 'home' ? { ...c, at: [160, 134, 0] } : c)) }
+      ? { ...base, box: SHOP, people: [{ who: 'guest1', at: cellAt(free[0]), talk: false }, { who: 'guest2', at: cellAt(free[1]), talk: false }], says: [{ text: MUTTERS.guest, at: iso(...cellAt(free[0]), 70) }],
+        cats: idle(false).map((c) => (c.cat === 'mugi' && s.places.mugi === 'home' ? { ...c, at: [...cellAt(free[3]), 0] } : c)) }
       : { ...base, time: 'evening', cats: idle(false) }
     case 'album': return { ...base, box: OVERVIEW, time: 'night', labels: true, cats: home.map((c) => put(c, still('asleep'), REST[c])) }
     default: return { ...base, cats: resting() }
