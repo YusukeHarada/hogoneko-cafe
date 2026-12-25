@@ -1,0 +1,41 @@
+"""描いた絵の余白を切り、軽くして public/art に置く。置く場所の一覧は src/ui/art.json"""
+import sys, os, json
+sys.path.insert(0, os.path.dirname(__file__))
+from PIL import Image
+from props import JOBS
+from people import P
+from cats import COATS
+
+src = sys.argv[1]
+root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+out = f'{root}/public/art'
+os.makedirs(out, exist_ok=True)
+boxes = {n: (j[0], j[1], j[2], j[3]) for n, j in JOBS.items()}
+boxes |= {f'p-{w}': (12, -36, 84, 98) for w in P}
+boxes |= {f'{c}-{m}': (0, -45, 260, 210) for c in COATS for m in ('normal', 'blink', 'relaxed', 'wary', 'asleep', 'normaltail', 'relaxedtail')}
+table, total = {}, 0
+for name, (cx, cy, w, h) in boxes.items():
+    f = f'{src}/{name}.png'
+    if not os.path.exists(f):
+        print('まだない:', name)
+        continue
+    im = Image.open(f).convert('RGBA')
+    k = im.width / w
+    solid = name in ('ground', 'far')
+    a = im.getchannel('A').point(lambda v: max(0, v - 10) * 255 // 245)
+    im.putalpha(a)
+    l, t, r, b = (0, 0, im.width, im.height) if solid else a.getbbox()
+    if name == 'ground':      # ふちを、遠くの絵へなじませる
+        import numpy as np
+        n = 70
+        X = np.minimum(np.arange(im.width), np.arange(im.width)[::-1])
+        Y = np.minimum(np.arange(im.height), np.arange(im.height)[::-1])
+        q = np.clip(np.minimum(X[None], Y[:, None]) / n, 0, 1)
+        im.putalpha(Image.fromarray((q * 255).astype('uint8')))
+    if name == 'far':
+        im = im.convert('RGB')
+    im.crop((l, t, r, b)).save(f'{out}/{name}.webp', quality=78 if solid else 84, alpha_quality=80, method=6)
+    total += os.path.getsize(f'{out}/{name}.webp')
+    table[name] = [round(v, 2) for v in (cx - w / 2 + l / k, cy - h / 2 + t / k, (r - l) / k, (b - t) / k)]
+json.dump(table, open(f'{root}/src/ui/art.json', 'w'), separators=(',', ':'))
+print(len(table), '枚', round(total / 1e6, 2), 'MB')
