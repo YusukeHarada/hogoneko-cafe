@@ -1,12 +1,14 @@
+import { NEWCOMER_IDS, ROOM_IDS, RULE_IDS, TOOL_IDS } from '../src/data/chapters.ts'
+import { finaleLines, ready, staying } from '../src/game/chapters.ts'
 import { describe, expect, it } from 'vitest'
 import { CAT_IDS } from '../src/data/cats.ts'
 import type { ApplicantId, CatId, TopicId } from '../src/data/types.ts'
 import { APPLICANT_IDS, TOPIC_IDS } from '../src/data/applicants.ts'
 import { MATCHES } from '../src/data/matches.ts'
 import { MOMENTS } from '../src/data/moments.ts'
-import { canNight, canRetest, canSelfAdopt, currentMoment, foundConcerns, knownCards, pairResult, heldApplicants, homeCats, money, newGame, offeredConditions, reportView, step, trialRemaining } from '../src/game/engine.ts'
+import { canNight, canRetest, canSelfAdopt, currentMoment, foundConcerns, knownCards, pairResult, heldApplicants, homeCats, money, newGame, offeredConditions, reportView, rescueChoices, step, trialRemaining } from '../src/game/engine.ts'
 import { endingLines, letterFor, letterTargets } from '../src/game/letters.ts'
-import { hasRoom, moneyAtDay30 } from '../src/game/rules.ts'
+import { moneyAtDay30 } from '../src/game/rules.ts'
 import { parseSave } from '../src/game/save.ts'
 import type { Action, GameState } from '../src/game/state.ts'
 
@@ -49,7 +51,21 @@ function options(s: GameState): Action[] {
     case 'report': return sc.n === 2 ? next : reportView(s, sc).advice.map((kind) => ({ type: 'advice', kind }))
     case 'deadline': return [{ type: 'reply', applicant: sc.applicant }, { type: 'lapse' }]
     case 'retest': return [{ type: 'retest', yes: true }, { type: 'retest', yes: false }]
-    case 'rescue': return (hasRoom(s.places) ? ['accept', 'wait', 'foster'] as const : ['wait', 'foster'] as const).map((choice) => ({ type: 'rescue', choice }))
+    case 'tabby': return [0, 1].map((index) => ({ type: 'tabby', index }))
+    case 'rescue': return rescueChoices(s).map((choice) => ({ type: 'rescue', choice }))
+    case 'later': {
+      const l = s.later!
+      const go: Action[] = ready(l, sc.step) ? next : []
+      switch (sc.step) {
+        case 'rooms': return [...go, ...NEWCOMER_IDS.flatMap((cat) => ROOM_IDS.filter((r) => r !== l.rooms[cat]).map((room): Action => ({ type: 'room', cat, room })))]
+        case 'adjust': return [...go, ...TOOL_IDS.filter((t) => l.tools.length < 2 || l.tools.includes(t)).map((tool): Action => ({ type: 'tool', tool }))]
+        case 'rules': return [...go, ...RULE_IDS.filter((r) => l.rules.length < 3 || l.rules.includes(r)).map((rule): Action => ({ type: 'rule', rule }))]
+        case 'floor': return [...go, ...NEWCOMER_IDS.filter((c) => l.floor.length < 3 || l.floor.includes(c)).map((cat): Action => ({ type: 'floor', cat }))]
+        case 'open': return [...go, ...(l.rules.length === 3 ? RULE_IDS.filter((r) => !l.rules.includes(r)) : []).map((rule): Action => ({ type: 'rule', rule }))]
+        case 'guest': return [...staying(l), 'none' as const].map((cat) => ({ type: 'introduce', cat }))
+        default: return next
+      }
+    }
     case 'self': return [0, 1, 2].map((index) => ({ type: 'selfAnswer', index }))
     default: return next
   }
@@ -69,7 +85,7 @@ function play(script: {
   retest?: boolean
   selfAdopt?: CatId
   item?: 'blanket' | 'scratcher' | 'box'
-}, until: (s: GameState) => boolean = (s) => s.scene?.type === 'album') {
+}, until: (s: GameState) => boolean = (s) => s.scene?.type === 'ending') {
   let s = newGame()
   for (let i = 0; i < 500 && !until(s); i++) {
     const sc = s.scene
@@ -144,9 +160,10 @@ describe('通しで遊ぶ', () => {
         expect(l.body + l.reflection).not.toMatch(/undefined|null/)
         if (l.trial.status === 'formal') expect(trialRemaining(s, l.trial).count).toBeLessThanOrEqual(1)
       }
+      expect(finaleLines(s.later!).join('')).not.toMatch(/undefined|\{/)
       expect(endingLines(s).join('')).not.toMatch(/undefined/)
     }
-    expect([...seen].sort()).toEqual(['cat', 'deadline', 'ending', 'formal', 'home', 'interview', 'intro', 'letters', 'neighbor', 'notice', 'payment', 'report', 'rescue', 'retest', 'return', 'self', 'sendoff', 'surgery'])
+    expect([...seen].sort()).toEqual(['cat', 'deadline', 'ending', 'formal', 'home', 'interview', 'intro', 'later', 'letters', 'neighbor', 'notice', 'payment', 'preview', 'report', 'rescue', 'retest', 'return', 'self', 'sendoff', 'surgery', 'tabby'])
     expect(late).toBeGreaterThan(0)
   }, 60000)
 
@@ -334,6 +351,20 @@ describe('個別の場面', () => {
     expect([two.places.kohaku, two.places.mugi]).toEqual(['foster', 'foster'])
     const sick = play({ decide: { mizuno: foster('sumi') } }, (x) => x.scene?.type === 'report')
     expect(step(sick, { type: 'advice', kind: 'vet' }).sumiKnown).toBe(true)
+  })
+  it('保護依頼では、返事を待ってもらっている家にも声をかけられ、その後が結びに残る', () => {
+    const until = (x: GameState) => x.scene?.type === 'rescue'
+    expect(rescueChoices(play({}, until))).toEqual(['wait', 'foster'])
+    const s = play({ decide: { noda: { type: 'hold' }, kataoka: { type: 'hold' } } }, until)
+    expect(rescueChoices(s)).toEqual(['noda', 'kataoka', 'wait', 'foster'])
+    let t = step(s, { type: 'rescue', choice: 'noda' })
+    expect([t.interviews.noda.status, t.interviews.kataoka.status, money(t) - money(s)]).toEqual(['done', 'held', -2])
+    while (t.scene?.type !== 'tabby') t = step(t, options(t)[0])
+    expect(t.day).toBe(24)
+    t = step(t, { type: 'tabby', index: 0 })
+    expect(endingLines({ ...t, opened: true }).at(-1)).toContain('柱の爪跡')
+    while (t.scene?.type !== 'preview') t = step(t, options(t)[0])
+    expect(t.day).toBe(27)
   })
   it('壊れた保存は読まない', () => {
     for (const raw of [null, '', '{', 'null', '1', '{}', '{"version":3,"day":3}', '{"version":2}']) expect(parseSave(raw)).toBeNull()

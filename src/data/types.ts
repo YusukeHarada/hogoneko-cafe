@@ -5,7 +5,8 @@ export type CareAct = 'wait' | 'reach' | 'watch'
 /** 考える時に使う猫の札。癖3つと書類 */
 export type CardId = CareAct | 'paper'
 export type ItemId = 'blanket' | 'scratcher' | 'box'
-export type RescueChoice = 'accept' | 'wait' | 'foster'
+/** 保護依頼への答え。noda と kataoka は、返事を待ってもらっている家に声をかけた時 */
+export type RescueChoice = 'accept' | 'wait' | 'foster' | 'noda' | 'kataoka'
 
 export interface Concern {
   topic: TopicId

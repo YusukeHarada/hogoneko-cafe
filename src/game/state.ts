@@ -1,3 +1,4 @@
+import type { Later, LaterAction, LaterScene } from './chapters.ts'
 import type { ApplicantId, CardId, CareAct, CatId, ItemId, RescueChoice, TopicId } from '../data/types.ts'
 import type { Decor, FurnitureId } from '../data/furniture.ts'
 import type { CatPlaces } from './rules.ts'
@@ -62,12 +63,15 @@ export type Scene =
   | { type: 'neighbor' }
   | { type: 'surgery' }
   | { type: 'rescue' }
+  | { type: 'tabby' }
+  | { type: 'preview' }
   | { type: 'payment' }
   | { type: 'self'; cat: CatId; answers: number[] }
   | { type: 'notice'; title: string; lines: string[] }
   | { type: 'letters'; index: number }
   | { type: 'ending' }
   | { type: 'album' }
+  | LaterScene
 
 export interface GameState {
   version: 3
@@ -85,10 +89,14 @@ export interface GameState {
   nightsLeft: number
   lastNight: number
   rescue: RescueChoice | null
+  /** キジトラの知らせへの返し */
+  tabby: number | null
   selfAnswers: number[] | null
   opened: boolean | null
   /** 店の物の置き場所。結果には関係しない */
   decor: Decor
+  /** 第2章から後。始まるまでは null */
+  later: Later | null
 }
 
 export type Action =
@@ -106,6 +114,8 @@ export type Action =
   | { type: 'advice'; kind: 'watch' | 'condition' | 'vet' | 'pickup' }
   | { type: 'retest'; yes: boolean }
   | { type: 'rescue'; choice: RescueChoice }
+  | { type: 'tabby'; index: number }
+  | Exclude<LaterAction, { type: 'next' }>
   | { type: 'decorate'; item: FurnitureId; cell: number }
   | { type: 'advanceDay' }
   | { type: 'night'; cat: CatId }

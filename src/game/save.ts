@@ -1,15 +1,16 @@
 import { CELLS, defaultDecor, FURNITURE_IDS } from '../data/furniture.ts'
+import { validLater, validScene } from './chapters.ts'
 import type { GameState, Scene } from './state.ts'
 
 const KEY = 'hogineko-cafe:v3'
 
 const SCENES: Record<Scene['type'], true> = {
   intro: true, cat: true, interview: true, sendoff: true, report: true, formal: true, return: true, deadline: true,
-  retest: true, neighbor: true, surgery: true, rescue: true, payment: true, self: true, notice: true,
-  letters: true, ending: true, album: true,
+  retest: true, neighbor: true, surgery: true, rescue: true, tabby: true, preview: true, payment: true, self: true, notice: true,
+  letters: true, ending: true, album: true, later: true,
 }
 const PLACES = ['home', 'trial', 'formal', 'foster', 'self']
-const isScene = (x: Scene | null | undefined): boolean => !!x && Object.hasOwn(SCENES, x.type)
+const isScene = (x: Scene | null | undefined): boolean => !!x && Object.hasOwn(SCENES, x.type) && (x.type !== 'later' || validScene(x))
 
 /** 置き場所のない前の記録や、重なった置き場所は、初めの並びに戻す */
 function decorOf(s: GameState): GameState['decor'] {
@@ -27,9 +28,10 @@ export function parseSave(raw: string | null): GameState | null {
       && (s.scene === null || isScene(s.scene))
       && [s.ledger, s.queue, s.clues, s.trials].every(Array.isArray)
       && s.queue.every(isScene)
+      && (s.later == null ? s.scene?.type !== 'later' : validLater(s.later))
       && ['mugi', 'sumi', 'kohaku'].every((c) => PLACES.includes(s.places?.[c as 'mugi']))
       && ['miura', 'saeki', 'mizuno', 'noda', 'kataoka'].every((a) => ['asked', 'pairs'].every((k) => Array.isArray(s.interviews?.[a as 'miura']?.[k as 'asked'])))
-    return ok ? { ...s, decor: decorOf(s) } : null
+    return ok ? { ...s, decor: decorOf(s), tabby: s.tabby ?? null, later: s.later ?? null } : null
   } catch {
     return null
   }

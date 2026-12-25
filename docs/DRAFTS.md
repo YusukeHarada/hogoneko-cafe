@@ -404,12 +404,12 @@
 - DECLINE_REASONS 2.path：準備の相談にはいつでも乗ると伝えた。
 - DECLINE_REASONS 3.reason：今、紹介できる猫がいない
 - DECLINE_REASONS 3.path：近くの保護団体の連絡先を渡した。
-- ENDING.opened 1：看板を出した。
-- ENDING.opened 2：保護猫カフェは、小さく開店した。
-- ENDING.delayed 1：開店は、次の季節に延びた。
+- ENDING.opened 1：戸の横に、表札を出した。
+- ENDING.opened 2：小さな保護施設ができた。
+- ENDING.delayed 1：施設づくりは、次の季節に延びた。
 - ENDING.delayed 2：通帳を閉じて、窓を開けた。準備は続いている。
-- ENDING.mugiOpened：最初の一匹は、むぎだ。扉の前に座って、最初の客を待っていた。
-- ENDING.mugiDelayed：店の最初の一匹は、むぎになりそうだ。まだ客のいない店の床を、点検するように歩いている。
+- ENDING.mugiOpened：最初の一匹は、むぎだ。戸の前に座って、次に来る猫を待っていた。
+- ENDING.mugiDelayed：施設の最初の一匹は、むぎになりそうだ。まだ誰もいない部屋の床を、点検するように歩いている。
 - ENDING.sumi：夕方、あの近所の人がまた来た。「黒い子は、どう？」すみは棚の上から、その人をじっと見ていた。
 - ENDING.kohaku：こはくは少し大きくなった。走る音も、少し重くなった。合う家を、まだ一緒に探している。
 - ENDING.self.mugi：夜、家に帰る。むぎが玄関で待っている。手を洗いに行くと、扉の前でまた待っている。
@@ -418,17 +418,19 @@
 - ENDING.rescue.accept：空き家から来たキジトラは、新しい寝床にも慣れた。名前は、まだ考えている。
 - ENDING.rescue.wait：待ってもらったキジトラは、今もあの人が毎日見に行っている。次に空く場所は、もう決めてある。
 - ENDING.rescue.foster：キジトラは、預かり先で元気にしている。写真の写りは、いつもぶれている。
+- ENDING.rescue.noda：野田さんの家のキジトラは、縁側の窓辺でよく鳴く。返事をする声が、二つある。
+- ENDING.rescue.kataoka：片岡さんの家のキジトラは、ふすま越しに先住猫と鳴き交わしている。
 - FORMAL_NOTE：正式譲渡の書類に、名前が並んだ。
 - FOSTER_REFLECTION：正式な譲渡ではなく、預かりとして託した。
 - INTRO 1 1：会社を辞めた。
 - INTRO 1 2：机の荷物は、紙袋ひとつに収まった。
-- INTRO 2 1：保護猫カフェを開きたい。
+- INTRO 2 1：いつか、保護猫カフェを開きたい。
 - INTRO 2 2：猫と、暮らす家とが出会える店。
-- INTRO 2 3：開店には200万円が要る。貯金は230万円。
-- INTRO 3 1：店はまだない。
-- INTRO 3 2：家には、預かっている猫が三匹いる。
-- INTRO 3 3：茶トラのむぎ。黒猫のすみ。三毛のこはく。
-- INTRO 3 4：開店の準備をしながら、合う家を探す。
+- INTRO 2 3：まずは、自分の家でひとりで預かるところから始める。
+- INTRO 3 1：家には、猫が三匹いる。
+- INTRO 3 2：茶トラのむぎ。黒猫のすみ。三毛のこはく。
+- INTRO 3 3：合う家を探しながら、猫の部屋をもつ保護施設の準備をする。
+- INTRO 3 4：つくるには200万円が要る。貯金は230万円。
 - ITEMS.blanket.name：毛布
 - ITEMS.blanket.note：この家で使っていたもの。匂いがついている。
 - ITEMS.scratcher.name：爪とぎ
@@ -452,6 +454,13 @@
 - PAIRING.hard：整えられないと知ったうえで託すか、別の道を選ぶか。
 - PAPERS_LATER.sumi：手術済み。再検査を受け、病状と薬が分かっている
 - PAPERS_LATER.kohaku：検査、ワクチン、手術済み
+- PREVIEW.open：机を拭いて、半日だけ扉を開けてみた。近所の人が、三人来た。
+- PREVIEW.cat.mugi：お茶を飲む人の後ろを、むぎがついて歩いた。
+- PREVIEW.cat.sumi：すみは、離れた所から見ていた。誰も、手を伸ばさずにいてくれた。
+- PREVIEW.cat.kohaku：鞄の紐に、こはくが飛びついた。持ち主が、いちばん笑っていた。
+- PREVIEW.kiji：奥でキジトラが鳴くと、みんなの声が少し小さくなった。
+- PREVIEW.none：猫はいない。壁の写真を見て、「この子は、どこへ行ったの」と聞かれた。送り出した家の話を、ひとつずつした。
+- PREVIEW.close：「お店みたいね」と言われた。「次は、いつ？」と聞かれた。
 - REPORT.notEating：それと、昨日から、ごはんに口をつけていないんです。
 - REPORT.notEatingSafe：水は飲んでいて、呼ぶと耳がこちらを向きます。
 - REPORT.notEatingNote：隠れるのは、慣れる途中の様子。でも、食べないのは別だ。早めに診てもらったほうがいい。
@@ -467,31 +476,36 @@
 - REPORT.homeAgain：合う家の手がかりが増えた。
 - RESCUE.call 1：保護依頼の電話が鳴った。
 - RESCUE.call 2：「取り壊す空き家に、猫が一匹いるんです。キジトラで、人が近づくと鳴くんです」
+- RESCUE.call 3：「離れると、もっと鳴くんですけどね」
 - RESCUE.room：この家には、あと一匹ぶんの場所がある。
 - RESCUE.full：この家で守れるのは三匹まで。トライアル中の猫が戻る場所も、空けておきたい。今は、いっぱいだ。
 - RESCUE.labels.accept：受け入れる
 - RESCUE.labels.wait：待ってもらう
 - RESCUE.labels.foster：預かり先を一緒に探す
+- RESCUE.labels.noda：野田さん夫婦に声をかける
+- RESCUE.labels.kataoka：片岡さん夫婦に声をかける
 - RESCUE.results.accept：「今日、迎えに行きます」部屋の隅に、新しい寝床を用意した。
 - RESCUE.results.wait：今いる猫を守るために、待ってもらうことにした。電話の人は、それまで毎日様子を見に行くと言ってくれた。
 - RESCUE.results.foster：電話の人と一緒に、心当たりを順にあたった。三軒目で、預かれるという人が見つかった。
+- RESCUE.results.noda：「空き家で鳴いている子ですか。……家の中に声がするのは、いいものです」病院で診てもらってから、まずは預かりとして送り届けた。
+- RESCUE.results.kataoka：「うちの子に、聞いてみます」少し間があった。「押し入れから、返事がありました」病院で診てもらってから、まずは預かりとして送り届けた。
 - RETEST.ask 1：すみの再検査をどうするか、病院から確認の電話があった。
 - RETEST.ask 2：受ければ、病状と必要な薬がはっきりする。
 - RETEST.yes：すみをキャリーに入れて、病院へ行った。病状が分かり、薬の飲ませ方も教わった。帰り道、すみは一度だけ鳴いた。
 - RETEST.no：今は見合わせることにした。書類の「再検査待ち」は、そのままになった。
 - SELF_DONE：友人は、申込書のいちばん下に「確かに聞きました」と書いた。
 - SELF_QUESTIONS 1.question：留守の時は、どうするの
-- SELF_QUESTIONS 1.answers 1.text：店と家を行き来して、なるべく空けない
+- SELF_QUESTIONS 1.answers 1.text：施設と家を行き来して、なるべく空けない
 - SELF_QUESTIONS 1.answers 1.reply：「忙しくなっても、そう言えるといいね」
 - SELF_QUESTIONS 1.answers 2.text：長く空ける日は、人に頼む
 - SELF_QUESTIONS 1.answers 2.reply：「じゃあ、私の番号も書いといて」
 - SELF_QUESTIONS 1.answers 3.text：まだ、うまく想像できていない
 - SELF_QUESTIONS 1.answers 3.reply：「うん。聞かれると、困る質問だよね」
 - SELF_QUESTIONS 2.question：お金は、大丈夫なの
-- SELF_QUESTIONS 2.answers 1.text：店の分とは、別に取っておく
+- SELF_QUESTIONS 2.answers 1.text：施設の分とは、別に取っておく
 - SELF_QUESTIONS 2.answers 1.reply：「混ざると、分からなくなるもんね」
-- SELF_QUESTIONS 2.answers 2.text：開店が延びても、かまわない
-- SELF_QUESTIONS 2.answers 2.reply：「そっか。店は、逃げないしね」
+- SELF_QUESTIONS 2.answers 2.text：施設が延びても、かまわない
+- SELF_QUESTIONS 2.answers 2.reply：「そっか。場所は、逃げないしね」
 - SELF_QUESTIONS 2.answers 3.text：正直、不安はある
 - SELF_QUESTIONS 2.answers 3.reply：「不安がないって言われるより、安心するよ」
 - SELF_QUESTIONS 3.question：もしもの時は、誰に頼むの
@@ -505,11 +519,177 @@
 - SHOP_STAGES 1.text：猫の物だけ、先に運びこんだ。
 - SHOP_STAGES 2.text：壁に棚が付いて、本棚と鉢植えが届いた。
 - SHOP_STAGES 3.text：カウンターが届いた。
-- SHOP_STAGES 4.text：机が届いた。あとは、開店の日を待つだけだ。
+- SHOP_STAGES 4.text：机が届いた。あとは、部屋を開く日を待つだけだ。
 - SURGERY.home：こはくの不妊手術の日。夕方、迎えに行くと、まだ眠そうな顔をしていた。
 - SURGERY.away：こはくの不妊手術の日。一度こちらへ戻り、手術を受けた。落ち着いたのを確かめて、また家へ送り届けた。
 - SURGERY.self：こはくの不妊手術の日。夕方、一緒に帰った。今夜は走らないように、紐は全部しまった。
-- TAGLINE：猫を、合う家へ送り出す30日。
+- TABBY.accept.news：空き家から来たキジトラは、寝床の端で丸くなっている。離れると鳴いて、戻ると黙る。
+- TABBY.accept.replies 1.label：となりで本を読む
+- TABBY.accept.replies 1.text：ページをめくるたび、片目が開く。夜には、鳴かずに眠っていた。
+- TABBY.accept.replies 1.after：本を開くと、膝の横に来る。
+- TABBY.accept.replies 2.label：少しずつ、離れる時間を延ばす
+- TABBY.accept.replies 2.text：一分、三分、五分。戻るたびに、前足をそろえて待っていた。
+- TABBY.accept.replies 2.after：出かける時は、もう鳴かない。窓から見ている。
+- TABBY.wait.news：電話の人から、写真が届いた。空き家の窓に、キジトラの耳だけが写っている。
+- TABBY.wait.replies 1.label：毛布を届けに行く
+- TABBY.wait.replies 1.text：毛布を置いて、少し離れた。振り向くと、もう上に乗っていた。
+- TABBY.wait.replies 1.after：届けた毛布が、寝床になっている。
+- TABBY.wait.replies 2.label：取り壊しを待てないか、一緒に頼む
+- TABBY.wait.replies 2.text：電話の人と二人で頭を下げた。春まで待ってもらえることになった。
+- TABBY.wait.replies 2.after：空き家の取り壊しは、春まで延びた。
+- TABBY.foster.news：預かり先から、写真が届いた。鳴いている途中らしく、口だけがぶれている。
+- TABBY.foster.replies 1.label：鳴く時の様子を、詳しく聞く
+- TABBY.foster.replies 1.text：人が見えなくなった時だけ、だという。姿の見える場所に寝床を移してもらった。
+- TABBY.foster.replies 1.after：寝床は今も、人の見える場所にある。
+- TABBY.foster.replies 2.label：写真を、壁に貼る
+- TABBY.foster.replies 2.text：大きく開いた口が、壁の真ん中に来た。見るたびに、少し笑ってしまう。
+- TABBY.foster.replies 2.after：壁の写真は、三枚に増えた。
+- TABBY.noda.news：「離れると鳴くものですから、交代で隣に座っております」電話の向こうで、本当に鳴いていた。
+- TABBY.noda.replies 1.label：柱の様子を聞く
+- TABBY.noda.replies 1.text：「前の猫の爪跡の上に、新しいのが重なりましてね」声が、少し弾んでいた。
+- TABBY.noda.replies 1.after：柱の爪跡は、数えるのをやめたそうだ。
+- TABBY.noda.replies 2.label：疲れていないか聞く
+- TABBY.noda.replies 2.text：「昼寝が増えました。猫も入れて、三人で」
+- TABBY.noda.replies 2.after：昼寝の時間は、いつの間にか三時に決まった。
+- TABBY.kataoka.news：「よく鳴くので、うちの子が、ふすまの向こうで聞き耳を立てています」
+- TABBY.kataoka.replies 1.label：部屋を分けたまま、声で慣れてもらう
+- TABBY.kataoka.replies 1.text：「そうします。まずは、ふすま一枚ぶんですね」
+- TABBY.kataoka.replies 1.after：ふすまは、夜だけ少し開けてあるそうだ。
+- TABBY.kataoka.replies 2.label：匂いのついた布を、交換してもらう
+- TABBY.kataoka.replies 2.text：「うちの子、布の上で寝てしまいました」折り返しの電話は、小さな声だった。
+- TABBY.kataoka.replies 2.after：交換した布は、どちらのものか、もう分からない。
+- TAGLINE：ひとりの部屋から、保護猫カフェまで。
+
+## 第2章「保護施設」と第3章「保護猫カフェ」
+
+- FLOOR.azuki.rule：few
+- FLOOR.azuki.ok：人が少ない時だけ、棚の陰から出てきた。
+- FLOOR.azuki.no：人の足が増えると、棚の陰から出てこなかった。
+- FLOOR.azuki.rest：奥で休んだ。戸のガラス越しに、名前を聞いた人がいた。
+- FLOOR.shiratama.rule：behind
+- FLOOR.shiratama.ok：みんなが前から手を出した。しらたまは、その匂いをゆっくり確かめた。
+- FLOOR.shiratama.no：後ろから背中を触られて、机の下へ飛びこんだ。
+- FLOOR.shiratama.rest：奥で休んだ。写真の前で、長く立っている人がいた。
+- FLOOR.hachi.rule：toys
+- FLOOR.hachi.ok：順番に遊んでもらって、三人目の途中で眠った。
+- FLOOR.hachi.no：鞄の紐も袖口も、おもちゃにしてしまった。
+- FLOOR.hachi.rest：奥で休んだ。戸の下から、前足だけが出ていた。
+- FLOOR.maru.rule：lift
+- FLOOR.maru.ok：日の当たる席で寝ていた。隣の人は、本を一冊読み終えた。
+- FLOOR.maru.no：抱き上げられて、体をかたくした。
+- FLOOR.maru.rest：奥で休んだ。日が動くと、寝る場所も動いた。
+- FLOOR_FINE：閉店の後、猫たちは水を飲んで、いつもの寝床へ戻った。
+- GUESTS.yamaguchi.name：山口さん
+- GUESTS.yamaguchi.talk 1：「古い平屋に、ひとりです。昼は畑に出ています」
+- GUESTS.yamaguchi.talk 2：「縁側があって、そこがいちばん暖かいんです」
+- GUESTS.ogawa.name：小川さん親子
+- GUESTS.ogawa.talk 1：「家に、二歳の猫がいます。遊び相手を探しているみたいで」
+- GUESTS.ogawa.talk 2：子どもは、壁の約束を声に出して読んでいた。「寝る部屋は二階だよ」
+- GUESTS.hayashi.name：林さん
+- GUESTS.hayashi.talk 1：「夜勤なので、昼は寝ていて、夜は家を空けます」
+- GUESTS.hayashi.talk 2：「静かな部屋です。呼び鈴も、切ってあるくらいで」
+- NEWCOMERS.azuki.name：あずき
+- NEWCOMERS.azuki.look：サビ猫。八歳くらい
+- NEWCOMERS.azuki.came：多くの猫と暮らしていた家から来た。
+- NEWCOMERS.azuki.seen：ほかの猫の足音がすると、壁に背をつけて低く唸る。人とふたりになると、手からごはんを食べた。
+- NEWCOMERS.azuki.note：ほかの猫がいると、壁に背をつける。人とふたりだと食べる
+- NEWCOMERS.shiratama.name：しらたま
+- NEWCOMERS.shiratama.look：白猫。三歳くらい
+- NEWCOMERS.shiratama.came：駐車場で、車が近づいても動かなかったという。
+- NEWCOMERS.shiratama.seen：戸を閉める音には振り向かない。床を軽くたたくと、顔を上げた。後ろから近づくと、跳び上がる。
+- NEWCOMERS.shiratama.note：音に振り向かない。後ろから来られると驚く
+- NEWCOMERS.hachi.name：はち
+- NEWCOMERS.hachi.look：白黒のハチワレ。一歳になる前
+- NEWCOMERS.hachi.came：物置で、きょうだいと一緒に見つかった。
+- NEWCOMERS.hachi.seen：人が部屋を出ると、戸の前で鳴く。ほかの猫のしっぽを見ると、追いかけずにいられない。
+- NEWCOMERS.hachi.note：ひとりになると鳴く。しっぽを追いかける
+- NEWCOMERS.maru.name：まる
+- NEWCOMERS.maru.look：茶と白のぶち。十歳をこえている
+- NEWCOMERS.maru.came：飼い主が施設に入り、一緒に行けなかった。
+- NEWCOMERS.maru.seen：棚の上を見上げて、登らずに座る。日の当たる床が動くと、寝る場所も動く。
+- NEWCOMERS.maru.note：高い所を見上げて、登らない。日の当たる床で寝る
+- NOT_TODAY：今日は、猫の話だけをした。「また来ます」と言って、写真を一枚撮っていった。
+- QUIET_LINE：声が小さいと、寝息まで聞こえた。
+- ROOMS.sunny.name：日当たりの部屋
+- ROOMS.sunny.note：窓があり、昼まで床に日が当たる。人はあまり通らない
+- ROOMS.wide.name：広い部屋
+- ROOMS.wide.note：寝床は高い棚の上。世話の人がよく通る
+- ROOMS.small.name：奥の小部屋
+- ROOMS.small.note：一匹だけの部屋。静かで、日は入らない
+- RULES.lift：抱き上げない
+- RULES.behind：後ろから触らない
+- RULES.quiet：小さな声で話す
+- RULES.few：一度に入るのは四人まで
+- RULES.toys：おもちゃは、店の人と一緒に
+- STORY.spring.title：保護施設
+- STORY.spring.lines 1：ひとりで預かれる数には、限りがあった。
+- STORY.spring.lines 2：家の中に、人の暮らす場所と分けて、猫の部屋を三つつくった。
+- STORY.spring.lines 3：十匹をこえるかもしれない。役所に相談して、届けを出した。
+- STORY.springLate：季節がひとつ過ぎて、準備が整った。
+- STORY.stay：先に来た猫たちは、棚の上から見ている。
+- STORY.bridge.title：会える場所がない
+- STORY.bridge.lines 1：施設の戸は、いつも閉まっている。猫が逃げないように。
+- STORY.bridge.lines 2：「中の子に、会えますか」戸の外で、そう聞かれることが増えた。
+- STORY.bridge.lines 3：写真だけでは、あの寝顔は伝わらない。
+- STORY.autumn.title：保護猫カフェ
+- STORY.autumn.lines 1：猫を見せる店には、登録が要る。動物の仕事をしてきた友人が、責任者になってくれた。
+- STORY.autumn.lines 2：お茶を出すための許可も取った。台所と猫の部屋は、戸で分けた。
+- STORY.autumn.lines 3：猫が休む奥の部屋は、そのまま残した。
+- STORY.autumn.lines 4：看板を出した。保護猫カフェの開店だ。
+- STORY.finale：夕方、店の電話が鳴らない日があった。困っている猫が、一匹もいなかった日かもしれない。
+- STORY.finaleEmpty：猫のいない店で、お茶をいれた。いつか、この店が要らなくなる日のことを考えた。
+- STORY.waiting：{name}は、まだ店にいる。会いに来る人が、少しずつ増えている。
+- STORY.next：明日も、戸を開ける。
+- TALKS.yamaguchi.azuki.go：「うちは、ほかに誰もいませんよ」あずきは、差し出された手の匂いを長く嗅いだ。
+- TALKS.yamaguchi.azuki.after：山口さんの家のあずきは、畑から戻る足音を覚えた。
+- TALKS.yamaguchi.shiratama.go：「外に出たら、呼んでも聞こえないんですね」縁側に網を張り、戸を二重にすると決めてくれた。
+- TALKS.yamaguchi.shiratama.after：山口さんは、床を二回たたいてから部屋に入る。しらたまは、もう待っている。
+- TALKS.yamaguchi.hachi.later：「昼のあいだ、ひとりで鳴くのはかわいそうだ」畑の休みに、また会いに来ることになった。
+- TALKS.yamaguchi.maru.go：「段のない家です。私も、もう高い所は登りません」まるは、その横で寝てしまった。
+- TALKS.yamaguchi.maru.after：山口さんの家のまるは、縁側の日と一緒に、少しずつ動いている。
+- TALKS.ogawa.azuki.later：「うちには猫がいるから……」子どもは、戸のガラス越しに小さく手を振った。また会いに来るという。
+- TALKS.ogawa.shiratama.rule：behind
+- TALKS.ogawa.shiratama.go：「前から、だよね」子どもが床に座って待つと、しらたまが来た。家の猫とは、部屋を分けて始める。
+- TALKS.ogawa.shiratama.after：小川さんの家では、誰もが前から近づく。家の猫まで、そうしている。
+- TALKS.ogawa.shiratama.later：子どもが後ろから手を伸ばして、しらたまが驚いた。近づき方を覚えに、また来ることになった。
+- TALKS.ogawa.hachi.go：「しっぽ、取られちゃうね」家の猫とは、戸越しの挨拶から始めることにした。
+- TALKS.ogawa.hachi.after：小川さんの家では、二匹が順番に追いかけている。夜は、折り重なって寝る。
+- TALKS.ogawa.maru.rule：lift
+- TALKS.ogawa.maru.go：「だっこはしないんだよ」子どもが教えてくれた。寝床は、一階の窓辺に置くという。
+- TALKS.ogawa.maru.after：小川さんの家のまるは、一階の窓辺で、宿題が終わるのを待っている。
+- TALKS.ogawa.maru.later：子どもが抱き上げようとして、まるが体をかたくした。触り方を覚えに、また来ることになった。
+- TALKS.hayashi.azuki.go：「静かなのが好きなら、気が合いそうです」あずきは、初めて自分から膝の横に座った。
+- TALKS.hayashi.azuki.after：林さんの家のあずきは、朝の帰りを玄関で待つ。それから、一緒に昼まで寝る。
+- TALKS.hayashi.shiratama.go：「呼び鈴が鳴っても、起きないんですね。私より上手だ」帰った時は、灯りで知らせることにした。
+- TALKS.hayashi.shiratama.after：林さんが灯りを二回つけると、しらたまが廊下の奥から歩いてくる。
+- TALKS.hayashi.hachi.later：「夜、ひとりにしてしまうな」夜勤のない月に、もう一度来ることになった。
+- TALKS.hayashi.maru.go：「昼に日の当たる部屋があります。私は、寝てますけど」低い寝床を、窓の下に置くことにした。
+- TALKS.hayashi.maru.after：林さんの家のまるは、カーテンの端の、細い日なたで寝ている。
+- TOOLS.cloth.name：仕切りの布を掛ける
+- TOOLS.cloth.note：同じ部屋でも、ほかの猫が見えなくなる
+- TOOLS.knock.name：床をたたいてから近づく
+- TOOLS.knock.note：世話をする人みんなの約束にする
+- TOOLS.step.name：棚に踏み台を付ける
+- TOOLS.step.note：低い段をつないで、上まで歩けるようにする
+- TOOLS.play.name：夕方に遊ぶ係を決める
+- TOOLS.play.note：一日一回、疲れるまで付き合う
+- WEEK.azuki.alone：ひとりの部屋で、ごはんを残さず食べた。
+- WEEK.azuki.cloth：仕切りの布の向こうで、足を伸ばして寝ていた。
+- WEEK.azuki.trouble：壁に背をつけたまま、夜も起きている。ほかの猫の姿が気になるようだ。
+- WEEK.shiratama.fine：戸の見える場所を選んで、丸くなっている。
+- WEEK.shiratama.knock：床をたたくと、もう先に顔を上げて待っている。
+- WEEK.shiratama.passing：世話の人が後ろを通るたび、跳び上がる。
+- WEEK.shiratama.hachi：後ろから来るはちに、何度も驚いている。
+- WEEK.hachi.together：同じ部屋の猫が動くと、うれしそうについていく。
+- WEEK.hachi.play：夕方にたくさん遊んで、朝まで眠った。
+- WEEK.hachi.trouble：夜じゅう、戸の前で鳴いていた。
+- WEEK.maru.sunny：日の当たる床で、日と一緒に少しずつ動いていた。
+- WEEK.maru.step：踏み台を一段ずつ登って、棚の上で寝ていた。
+- WEEK.maru.high：高い棚を見上げて、下に座っている。
+- WEEK.maru.dark：戸の前に座っている。日の当たる床を探しているようだ。
+- WEEK.maru.hachi：うとうとするたび、はちにしっぽを取られている。
+- WEEK_ALL：四匹とも、それぞれの寝床で眠っている。夜の見回りが、短くなった。
+- WEEK_LEFT：気になる様子は、世話の記録に書いた。朝と夕方に、少し長くそばにいることにした。
 
 ## 店に置く物
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { APPLICANTS } from '../data/applicants.ts'
 import { CARE_LABELS, CAT_IDS, CATS } from '../data/cats.ts'
+import { NEWCOMER_IDS, NEWCOMERS } from '../data/chapters.ts'
 import { MONEY } from '../data/money.ts'
 import { PAPERS_LATER } from '../data/texts.ts'
 import type { CatId } from '../data/types.ts'
@@ -41,6 +42,13 @@ export function ClueBook({ s, close }: { s: GameState; close: () => void }) {
           </section>
         )
       })}
+      {s.later && NEWCOMER_IDS.map((id) => (
+        <section key={id}>
+          <div className="cathead"><CatPortrait cat={id} mood="normal" /><h3>{NEWCOMERS[id].name}</h3></div>
+          <p className="note">{NEWCOMERS[id].look}</p>
+          <p>{NEWCOMERS[id].seen}</p>
+        </section>
+      ))}
       <button className="primary" onClick={() => ref.current?.close()}>閉じる</button>
     </dialog>
   )

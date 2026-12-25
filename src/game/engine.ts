@@ -6,9 +6,10 @@ import { MOMENTS } from '../data/moments.ts'
 import { MONEY } from '../data/money.ts'
 import { DAYS, LIMITS, RETEST_DAY, SCHEDULE } from '../data/schedule.ts'
 import {
-  DECLINE_REASONS, INTRO, REPORT, RESCUE, RETEST, SELF_DONE, SELF_QUESTIONS,
+  DECLINE_REASONS, INTRO, REPORT, RESCUE, RETEST, SELF_DONE, SELF_QUESTIONS, TABBY,
 } from '../data/texts.ts'
-import type { ApplicantId, CardId, CareAct, CatId, Concern, TopicId } from '../data/types.ts'
+import type { ApplicantId, CardId, CareAct, CatId, Concern, RescueChoice, TopicId } from '../data/types.ts'
+import { newLater, stepLater, type LaterAction } from './chapters.ts'
 import { letterTargets } from './letters.ts'
 import {
   canOpen, conditionAvailable, hasRoom, keepCost, outcomeOf, remainingConcerns, revealedConcern,
@@ -116,7 +117,7 @@ export function newGame(): GameState {
     version: 3, day: 0, epilogue: false, ledger: [], scene: null, queue: [],
     places: { mugi: 'home', sumi: 'home', kohaku: 'home' },
     sumiKnown: false, clues: [], trials: [], interviews,
-    nightsLeft: LIMITS.nights, lastNight: 0, rescue: null, selfAnswers: null, opened: null, decor: defaultDecor(),
+    nightsLeft: LIMITS.nights, lastNight: 0, rescue: null, tabby: null, selfAnswers: null, opened: null, decor: defaultDecor(), later: null,
   }, 1)
 }
 
@@ -192,6 +193,7 @@ function proceed(s: GameState): GameState {
     ] } }
   }
   if (head.type === 'retest' && (s.sumiKnown || !['home', 'foster'].includes(s.places.sumi))) return proceed(t)
+  if (head.type === 'tabby' && s.rescue === null) return proceed(t)
   if (head.type === 'interview') {
     return { ...t, scene: head, interviews: { ...s.interviews, [head.applicant]: { ...s.interviews[head.applicant], status: 'open' } } }
   }
@@ -307,9 +309,16 @@ export function step(s: GameState, a: Action): GameState {
       return a.type === 'next' ? proceed(pay(s, 'こはくの手術', MONEY.surgery)) : s
 
     case 'rescue': {
-      if (a.type !== 'rescue' || (a.choice === 'accept' && !hasRoom(s.places))) return s
-      const next = a.choice === 'accept' ? pay(s, '新しい猫の受け入れ', MONEY.rescue) : s
+      if (a.type !== 'rescue' || !rescueChoices(s).includes(a.choice)) return s
+      const asked = a.choice === 'noda' || a.choice === 'kataoka' ? a.choice : null
+      let next = a.choice === 'accept' ? pay(s, '新しい猫の受け入れ', MONEY.rescue) : asked ? pay(s, 'キジトラの受診', MONEY.rescue) : s
+      if (asked) next = setInterview(next, asked, { status: 'done' })
       return notice({ ...next, rescue: a.choice }, '保護依頼の電話', [RESCUE.results[a.choice]])
+    }
+
+    case 'tabby': {
+      const reply = s.rescue && a.type === 'tabby' ? TABBY[s.rescue].replies[a.index] : undefined
+      return reply && a.type === 'tabby' ? notice({ ...s, tabby: a.index }, 'キジトラのその後', [reply.text]) : s
     }
 
     case 'payment': {
@@ -330,6 +339,7 @@ export function step(s: GameState, a: Action): GameState {
     }
 
     case 'neighbor':
+    case 'preview':
     case 'notice':
       return a.type === 'next' ? proceed(s) : s
 
@@ -337,10 +347,22 @@ export function step(s: GameState, a: Action): GameState {
       if (a.type !== 'next') return s
       return scene.index + 1 < letterTargets(s).length
         ? { ...s, scene: { type: 'letters', index: scene.index + 1 } } : { ...s, scene: { type: 'ending' } }
-    case 'ending': return a.type === 'next' ? { ...s, scene: { type: 'album' } } : s
-    case 'album': return s
+    // 前の記録は第1章の後の「記録」で終わっているので、そこからも続けられる
+    case 'ending':
+    case 'album':
+      return a.type === 'next' && s.later === null ? { ...s, later: newLater(), scene: { type: 'later', step: 'spring', index: 0 } } : s
+    case 'later': {
+      const r = s.later && stepLater(s.later, scene, a as LaterAction)
+      return r ? { ...s, later: r.later, scene: r.to === 'end' ? { type: 'album' } : r.to } : s
+    }
   }
 }
+
+/** 保護依頼への答え。返事を待ってもらっている家があれば、声をかけられる */
+export const rescueChoices = (s: GameState): RescueChoice[] => [
+  ...(['noda', 'kataoka'] as const).filter((a) => s.interviews[a].status === 'held'),
+  ...(hasRoom(s.places) ? ['accept' as const] : []), 'wait', 'foster',
+]
 
 function lapse(s: GameState, applicant: ApplicantId): GameState {
   return notice(setInterview(s, applicant, { status: 'done' }), `${APPLICANTS[applicant].name}からの連絡`, [APPLICANTS[applicant].lapse])
