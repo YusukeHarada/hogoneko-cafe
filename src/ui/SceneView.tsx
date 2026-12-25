@@ -1,0 +1,250 @@
+import { APPLICANTS } from '../data/applicants.ts'
+import { CARE_LABELS, CATS } from '../data/cats.ts'
+import { MATCHES } from '../data/matches.ts'
+import { MONEY } from '../data/money.ts'
+import { LIMITS } from '../data/schedule.ts'
+import {
+  FORMAL_NOTE, INTRO, ITEM_IDS, ITEMS, NEIGHBOR, REPORT, RESCUE, RETEST, SELF_QUESTIONS, SELF_START, SURGERY,
+} from '../data/texts.ts'
+import type { CareAct, RescueChoice } from '../data/types.ts'
+import { clueText, money, reportView, trialById, trialRemaining, type ReportScene } from '../game/engine.ts'
+import { endingLines, letterFor, letterTargets, placedTrial } from '../game/letters.ts'
+import { canOpen, hasRoom, keepCost } from '../game/rules.ts'
+import type { Action, GameState, Scene } from '../game/state.ts'
+import { InterviewView } from './InterviewView.tsx'
+
+interface Props { s: GameState; act: (a: Action) => void; restart: () => void }
+
+const Lines = ({ lines }: { lines: string[] }) => <>{lines.map((l, i) => <p key={i}>{l}</p>)}</>
+const names = (cats: (keyof typeof CATS)[]) => cats.map((c) => CATS[c].name).join('と')
+
+export function SceneView({ s, act, restart }: Props) {
+  const scene = s.scene!
+  const next = (label = '続ける') => <button className="primary" onClick={() => act({ type: 'next' })}>{label}</button>
+
+  switch (scene.type) {
+    case 'intro': return <><Lines lines={INTRO[scene.page]} />{next(scene.page + 1 < INTRO.length ? '続ける' : '猫の様子を見る')}</>
+    case 'notice': return <><h1>{scene.title}</h1><Lines lines={scene.lines} />{next()}</>
+    case 'neighbor': return <><h1>夕方の客</h1><Lines lines={NEIGHBOR} />{next()}</>
+    case 'cat': return <CatView scene={scene} act={act} />
+    case 'interview': return <InterviewView s={s} scene={scene} act={act} />
+
+    case 'sendoff': return (
+      <>
+        <h1>{CATS[scene.cat].name}に持たせる品</h1>
+        <p>{scene.mode === 'foster' ? APPLICANTS[scene.applicant].foster : APPLICANTS[scene.applicant].accept}</p>
+        <p>キャリーに、ひとつだけ入れる。</p>
+        {ITEM_IDS.map((i) => <button key={i} onClick={() => act({ type: 'item', item: i })}>{ITEMS[i].name}<small>{ITEMS[i].note}</small></button>)}
+        <button className="link" onClick={() => act({ type: 'back' })}>判断に戻る</button>
+      </>
+    )
+
+    case 'report': return <ReportView s={s} scene={scene} act={act} />
+
+    case 'formal': {
+      const t = trialById(s, scene.trial)
+      return (
+        <>
+          <h1>{names(t.cats)}の正式譲渡</h1>
+          <p>{FORMAL_NOTE}</p>
+          <p>{APPLICANTS[t.applicant].formal}</p>
+          <p className="note">費用負担の受け取り：+{t.cats.length * MONEY.formal}万円</p>
+          {next()}
+        </>
+      )
+    }
+
+    case 'return': {
+      const t = trialById(s, scene.trial)
+      const rest = trialRemaining(s, t).concerns
+      return (
+        <>
+          <h1>{names(t.cats)}が帰ってきた</h1>
+          {rest.map((c) => <p key={c.topic}>「{c.report}」</p>)}
+          <p>話し合って、一度こちらへ戻ることになった。{CATS[t.cats[0]].name}は寝床の匂いをかいで、ごはんを食べた。</p>
+          <p>{APPLICANTS[t.applicant].returning}</p>
+          <div className="box">
+            <p>{REPORT.homeAgain}</p>
+            <ul>{rest.map((c) => <li key={c.topic}>{clueText(t.applicant, t.cats[0], c.topic)}</li>)}</ul>
+          </div>
+          {next()}
+        </>
+      )
+    }
+
+    case 'deadline': return (
+      <>
+        <h1>{APPLICANTS[scene.applicant].name}への返事</h1>
+        <p>待ってもらえるのは、今日まで。</p>
+        <button className="primary" onClick={() => act({ type: 'reply', applicant: scene.applicant })}>返事をする</button>
+        <button onClick={() => act({ type: 'lapse' })}>返事をしないまま過ごす</button>
+      </>
+    )
+
+    case 'retest': return (
+      <>
+        <h1>すみの再検査</h1>
+        <Lines lines={RETEST.ask} />
+        <button onClick={() => act({ type: 'retest', yes: true })}>再検査を受ける<small>薬と合わせて{-MONEY.retest}万円</small></button>
+        <button onClick={() => act({ type: 'retest', yes: false })}>今は見合わせる</button>
+      </>
+    )
+
+    case 'surgery': {
+      const p = s.places.kohaku
+      return <><h1>こはくの手術</h1><p>{SURGERY[p === 'home' || p === 'self' ? p : 'away']}</p><p className="note">手術：{MONEY.surgery}万円</p>{next()}</>
+    }
+
+    case 'rescue': {
+      const room = hasRoom(s.places)
+      const choices: RescueChoice[] = room ? ['accept', 'wait', 'foster'] : ['wait', 'foster']
+      return (
+        <>
+          <h1>保護依頼の電話</h1>
+          <Lines lines={RESCUE.call} />
+          <p>{room ? RESCUE.room : RESCUE.full}</p>
+          {choices.map((c) => <button key={c} onClick={() => act({ type: 'rescue', choice: c })}>{RESCUE.labels[c]}{c === 'accept' && <small>支度に{-MONEY.rescue}万円</small>}</button>)}
+        </>
+      )
+    }
+
+    case 'payment': {
+      const keep = keepCost(s.places)
+      const after = money(s) + MONEY.living + keep
+      return (
+        <>
+          <h1>月末の支払い</h1>
+          <dl className="ledger">
+            <dt>今の貯金</dt><dd>{money(s)}万円</dd>
+            <dt>生活費と家賃</dt><dd>{MONEY.living}万円</dd>
+            {keep !== 0 && <><dt>家と預かり先の猫</dt><dd>{keep}万円</dd></>}
+            <dt>支払いの後</dt><dd><strong>{after}万円</strong></dd>
+          </dl>
+          <p>{canOpen(after) ? `開店に必要な${MONEY.goal}万円が、手元に残る。` : `開店に必要な${MONEY.goal}万円には、少し足りない。開店は、次の季節に延ばすことにした。`}</p>
+          {next()}
+        </>
+      )
+    }
+
+    case 'self': {
+      const n = scene.answers.length
+      const q = SELF_QUESTIONS[n]
+      return (
+        <>
+          <h1>{CATS[scene.cat].name}を引き取る</h1>
+          <p>{n === 0 ? SELF_START : SELF_QUESTIONS[n - 1].answers[scene.answers[n - 1]].reply}</p>
+          <p>「{q.question}」</p>
+          {q.answers.map((a, i) => <button key={i} onClick={() => act({ type: 'selfAnswer', index: i })}>{a.text}</button>)}
+          {n === 0 && <button className="link" onClick={() => act({ type: 'back' })}>やめておく</button>}
+        </>
+      )
+    }
+
+    case 'letters': {
+      const all = letterTargets(s)
+      const l = letterFor(s, all[scene.index])
+      return (
+        <>
+          <h1>{CATS[l.cat].name}のお便り</h1>
+          <p className="note">{APPLICANTS[l.trial.applicant].name}から（{scene.index + 1}/{all.length}通）</p>
+          <blockquote>{l.body}</blockquote>
+          <p>振り返り：{l.reflection}</p>
+          {next()}
+        </>
+      )
+    }
+
+    case 'ending': return <><h1>{s.opened ? '開店' : '次の季節へ'}</h1><Lines lines={endingLines(s)} />{next('送り出した記録を見る')}</>
+    case 'album': return <Album s={s} restart={restart} />
+    default: throw new Error('知らない場面')
+  }
+}
+
+function CatView({ scene, act }: { scene: Extract<Scene, { type: 'cat' }>; act: (a: Action) => void }) {
+  const cat = CATS[scene.cat]
+  const left = LIMITS.carePicks - scene.picks.length
+  return (
+    <>
+      <h1>{scene.night ? `夜、${cat.name}と過ごす` : `${cat.name}と過ごす`}</h1>
+      <p className="note">{cat.look}</p>
+      <p>{cat.opening}</p>
+      <div aria-live="polite">
+        {scene.picks.map((p, i) => (
+          <div key={i} className="box">
+            <small>{CARE_LABELS[p.act]}</small>
+            <p>{p.again ? cat.again[p.act] : cat.scenes[p.act]}</p>
+            {!p.again && <p><strong>{(p.withoutMugi && cat.habitWithoutMugi?.[p.act]) || cat.habits[p.act]}。</strong></p>}
+          </div>
+        ))}
+      </div>
+      {left > 0 ? (
+        <>
+          <p className="note">あと{left}回</p>
+          {(Object.keys(CARE_LABELS) as CareAct[]).map((a) => <button key={a} onClick={() => act({ type: 'care', act: a })}>{CARE_LABELS[a]}</button>)}
+        </>
+      ) : <button className="primary" onClick={() => act({ type: 'next' })}>続ける</button>}
+    </>
+  )
+}
+
+function ReportView({ s, scene, act }: { s: GameState; scene: ReportScene; act: (a: Action) => void }) {
+  const { trial, concern, addable, advice } = reportView(s, scene)
+  const cat = CATS[trial.cats[0]]
+  const settled = scene.n === 2 ? cat.day7 : cat.day3
+  const labels = { vet: '受診を勧める', watch: 'このまま見守る', condition: '条件を足す', pickup: '迎えに行く' }
+  const known = scene.n === 2 && concern !== null && trial.revealed.includes(concern.topic)
+  return (
+    <>
+      <h1>{APPLICANTS[trial.applicant].name}からの知らせ</h1>
+      <p className="note">{names(trial.cats)}のトライアル、{scene.n === 1 ? 3 : 7}日後</p>
+      {scene.stage === 'afterVet' ? (
+        <p>{trial.cats[0] === 'sumi' && s.ledger.some((l) => l.day === s.day && l.amount === MONEY.retest) ? REPORT.vetSumi : REPORT.vetFine}</p>
+      ) : (
+        <>
+          <p>「{settled}{scene.notEating ? REPORT.notEatingSafe : cat.safe}」</p>
+          {trial.cats.length > 1 && <p>「{REPORT.pairDay3}」</p>}
+          {concern && !known && <p>「{concern.report}」</p>}
+          {known && <p>「前にお話しした{concern.label}のことは、まだ試しているところです。」</p>}
+          {scene.notEating && <><p>「{REPORT.notEating}」</p><p>{REPORT.notEatingNote}</p></>}
+          {scene.n === 1 && !scene.notEating && !concern && <p>{REPORT.hidingNote}</p>}
+        </>
+      )}
+      {scene.n === 2 ? <button className="primary" onClick={() => act({ type: 'next' })}>続ける</button> : advice.map((k) => (
+        <button key={k} className={scene.notEating && k === 'vet' ? 'primary' : ''} onClick={() => act({ type: 'advice', kind: k })}>
+          {labels[k]}{k === 'condition' && <small>{addable!.condition}</small>}
+        </button>
+      ))}
+    </>
+  )
+}
+
+function Album({ s, restart }: { s: GameState; restart: () => void }) {
+  const cats = letterTargets(s)
+  const back = s.trials.filter((t) => t.status === 'returned')
+  return (
+    <>
+      <h1>送り出した記録</h1>
+      {cats.length === 0 && <p>今回は、三匹とも手元で過ごした。合う家を、まだ探している。</p>}
+      {cats.map((c) => {
+        const t = placedTrial(s, c)!
+        const conds = MATCHES[t.applicant][t.cats[0]].concerns.filter((x) => t.conditions.includes(x.topic))
+        return (
+          <section key={c} className="box">
+            <h2>{CATS[c].name}</h2>
+            <p>{t.startDay}日目、{APPLICANTS[t.applicant].name}の家へ{t.status === 'foster' && '（預かり）'}</p>
+            <p>持たせた品：{ITEMS[t.item].name}</p>
+            {conds.length > 0 && <p>整えたこと：{conds.map((x) => x.condition).join('、')}</p>}
+            <p>{letterFor(s, c).reflection}</p>
+          </section>
+        )
+      })}
+      {back.length > 0 && (
+        <section>
+          <h2>増えた手がかり</h2>
+          <ul>{s.clues.filter((c) => c.kind === 'home').map((c) => c.kind === 'home' && <li key={c.applicant + c.cat + c.topic}>{clueText(c.applicant, c.cat, c.topic)}</li>)}</ul>
+        </section>
+      )}
+      <button className="primary" onClick={restart}>もう一度遊ぶ</button>
+    </>
+  )
+}
