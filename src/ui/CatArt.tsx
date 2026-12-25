@@ -5,8 +5,8 @@ import { MOOD_LABELS, type Gesture, type Mood } from '../data/reactions.ts'
 import type { CatId } from '../data/types.ts'
 import { Art } from './Art.tsx'
 
-/** kiji は、保護依頼の電話のキジトラ */
-export type Look = CatId | 'kiji' | 'sora' | Newcomer
+/** kiji は、保護依頼の電話のキジトラ。chacha と gin は、遊んでくれた人の家の二匹 */
+export type Look = CatId | 'kiji' | 'sora' | 'chacha' | 'gin' | Newcomer
 
 /** 絵の猫の大きさを、箱庭の寸法に合わせる */
 const FIT = 0.82

@@ -10,6 +10,7 @@ import { guestsOf, homes, inRoom, isCafe, isElder, openDay, staying, talk, week 
 import type { ApplicantId, CatId } from '../data/types.ts'
 import { currentMoment, reportView, trialById, trialRemaining, type CatScene } from '../game/engine.ts'
 import { letterFor, letterTargets } from '../game/letters.ts'
+import type { Look } from './CatArt.tsx'
 import type { GameState, Trial } from '../game/state.ts'
 
 /** 地面の座標 (x, y) と高さ z を、斜め上から見た画面の座標にする */
@@ -20,7 +21,7 @@ export type PersonId = 'miura1' | 'miura2' | 'miura3' | 'saeki' | 'mizuno' | 'no
 export type MarkIcon = 'letter' | 'phone' | 'coin' | 'home' | 'cloud'
 
 export interface PlacedCat extends Reaction { cat: CatId; at: [number, number, number]; size: number; stamp: string; roam: boolean }
-export interface PlacedNew { cat: Resident; at: [number, number, number]; mood: Reaction['mood']; size: number }
+export interface PlacedNew { cat: Look; at: [number, number, number]; mood: Reaction['mood']; size: number }
 export interface PlacedPerson { who: PersonId; at: [number, number]; talk: boolean }
 export interface View {
   /** 見せたい範囲：中心と幅と高さ */
@@ -125,7 +126,8 @@ export function viewOf(s: GameState, ui: { title?: boolean; spot?: Spot | null; 
   const above = (a: ApplicantId, h: number): [number, number] => iso(LOTS[a].x + HOUSE / 2, LOTS[a].y + HOUSE / 2, LOTS[a].base + h)
 
   const scene = s.scene
-  if (ui.title) return { ...base, box: OVERVIEW, cats: idle(true) }
+  // 表紙には、遊んでくれた人の家の二匹もいる
+  if (ui.title) return { ...base, box: OVERVIEW, cats: idle(true), newcomers: [{ cat: 'gin', at: [126, 30, 0], mood: 'normal', size: 0.3 }, { cat: 'chacha', at: [156, 66, 2], mood: 'relaxed', size: 0.3 }] }
 
   if (!scene) {
     const cats = idle(true).map((c) => { const f = favorite(c.cat); return f && (s.day + CAT_IDS.indexOf(c.cat)) % 2 === 0 ? visit(f, c) : c })

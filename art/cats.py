@@ -14,6 +14,9 @@ COATS = {
     'azuki': dict(base='#3d2e29', dark='#c07a3d', light='#6b4d3b', eye='#e0b548', nose='#6e4d47', tortie=1),
     'shiratama': dict(base='#fffaf3', dark='#efe6da', light='#ffffff', eye='#6cb4d8', nose='#efa29a'),
     'hachi': dict(base='#2d2b32', dark='#201e24', light='#ffffff', eye='#a9bf4e', nose='#dd8d88', tuxedo=1, size=0.9),
+    # 遊んでくれた人の家の二匹。写真の柄を写した
+    'chacha': dict(base='#a08259', dark='#2a201a', light='#f6efe4', warm='#b58a55', eye='#96aa58', nose='#b5644c', stripes=1, real=1, ears=1.12, eyes=.86, collar='#d8402f'),
+    'gin': dict(base='#a9a298', dark='#322d2b', light='#ece5da', warm='#cdbfab', eye='#b9bd4c', nose='#bb6a45', stripes=1, real=1, ears=1.08, eyes=.9, plump=1, toes='#4a4340'),
     'maru': dict(base='#fff6e8', dark='#dd9348', light='#ffffff', eye='#c39237', nose='#df8b7e', patch='#dd9348'),
 }
 
@@ -30,7 +33,7 @@ def smooth(x, a, b):
 
 
 # 形は、f=前、r=右、u=上。体の高さが約 1.3
-def cat_parts(mood):
+def cat_parts(mood, ears=1.0, plump=0):
     H = []  # 頭（頭の中心を原点にして作る）
     head = lambda f, k, n: H.append((f, k, n))
     head(ell((0, 0, 0), (.285, .335, .27)), .02, 'head')
@@ -42,11 +45,13 @@ def cat_parts(mood):
     head(ell((.262, 0, -.035), (.05, .042, .05)), .08, 'bridge')
     flat = mood == 'wary'
     for s in (1, -1):
-        tip = (-.09, s * .41, .20) if flat else (-.035, s * .275, .405)
+        tip = (-.09, s * .41, .20) if flat else (-.035, s * (.275 + (ears - 1) * .3), .405 + (ears - 1) * .45)
         base = (-.02, s * .195, .13)
         head(cone(base, tip, .155, .022, squash=(.40, 1, 1)), .06, 'ear')
     B = []
     add = lambda f, k, n: B.append((f, k, n))
+    if plump and mood != 'asleep':
+        add(ell((-.21, 0, .34) if mood in ('normal', 'blink') else (-.32, 0, .33), (.41, .43, .35)), .05, 'body')
     if mood in ('normal', 'blink'):
         center, tiltv, yaw = np.array([.17, 0, 1.03]), -27, 0
         add(ell((-.20, 0, .30), (.37, .37, .31)), .05, 'body')
@@ -111,7 +116,7 @@ def cat_parts(mood):
 
 def build(coat, mood, part='all', detail=.014, hairs=150000):
     c = COATS[coat]
-    parts, center, R, tailP = cat_parts(mood)
+    parts, center, R, tailP = cat_parts(mood, c.get('ears', 1), c.get('plump', 0))
     v, faces, n, near = blend(parts, detail, floor=0.0)
     names = np.array([p[2] for p in parts])
     base, dark, light = C(c['base']), C(c['dark']), C(c['light'])
@@ -137,6 +142,27 @@ def build(coat, mood, part='all', detail=.014, hairs=150000):
             back = smooth(-q[:, 0], .02, .10) * smooth(np.sin(q[:, 0] * 36), .1, .6)
             chk = smooth(side, .20, .24) * smooth(np.sin((q[:, 2] + side * .25) * 46), .35, .8) * (q[:, 2] < .06)
             w = np.where(inhead & (nm != 'ear'), np.clip(brow + back * .8 + chk * .8, 0, 1) * .85, w)
+            if c.get('real'):
+                # 縞は細く途切れ、毛の一本ずつにも濃淡がある
+                warm = C(c['warm'])
+                front = smooth(p[:, 0], .0, .16) * ~inhead * (nm != 'tail')
+                col = mix(col, warm, np.maximum(front * .7, np.where(nm == 'thigh', .35, 0)))
+                col = mix(col, warm, np.where(inhead & (nm != 'ear'), smooth(q[:, 0], .16, .26) * smooth(.12 - side, 0, .06) * .75, 0))
+                broken = smooth(noise(p, 7, 6) + .45, 0, .5)
+                lines = smooth(np.sin((p[:, 0] * .9 + p[:, 2] * .3 + wob * 1.6) * 36), .0, .55) * top * broken * .95
+                ridge = smooth(.07 - np.abs(p[:, 1]), 0, .05) * smooth(p[:, 2], .45, .6) * .6
+                w = np.where(inhead | (nm == 'tail') | leg | (nm == 'paw'), w, np.maximum(lines, ridge) * (1 - front))
+                neck = smooth(np.sin((p[:, 2] - p[:, 1] ** 2 * 1.3 + p[:, 0] * .25 + wob * .4) * 33), .35, .8) * front * smooth(p[:, 2], .34, .44) * .8
+                w = np.where(inhead | (nm == 'tail') | leg | (nm == 'paw'), w, np.maximum(w, neck))
+                w = np.where(leg, smooth(np.sin(p[:, 2] * 44 + wob * 20), .25, .75) * .85, w)
+                M = smooth(-np.cos((q[:, 1] + noise(q, 9, 1) * .008) * 74), .1, .65) * smooth(q[:, 2], .085, .13) * (side < .16) * (q[:, 0] > -.2)
+                ex, ez = side - .195, q[:, 2] - .020
+                eyeline = smooth(.016 - np.abs(ez + ex * .30), 0, .010) * (ex > -.01) * (ex < .17)
+                cheek = smooth(.014 - np.abs(ez + .085 + ex * .1), 0, .010) * (ex > .01) * (ex < .15)
+                w = np.where(inhead & (nm != 'ear'), np.clip(M + eyeline + cheek * .8 + back * .5, 0, 1) * .92, w)
+                w = np.where((nm == 'ear') & (q[:, 0] < .02), smooth(q[:, 2], .24, .42) * .8, w)
+                tick = np.random.default_rng(len(p)).random(len(p))
+                w = np.clip(np.where(nm == 'muzzle', w, w + (tick < .27) * .5 - (tick > .93) * .25), 0, 1)
             col = mix(col, dark, np.clip(w, 0, 1))
         if c.get('patch'):
             pt = C(c['patch'])
@@ -157,6 +183,15 @@ def build(coat, mood, part='all', detail=.014, hairs=150000):
             col = mix(col, light, np.where(inhead & (nm != 'ear'), blaze, 0))
             col = mix(col, light, np.where(np.isin(nm, ['chest', 'paw']), 1.0, 0))
             col = mix(col, light, np.where(nm == 'leg', smooth(.30 - p[:, 2], -.02, .02), 0))
+        elif c.get('real'):
+            chin = inhead * smooth(-q[:, 2] - side * .10, .070, .100) * smooth(.118 - side, 0, .035) * smooth(q[:, 0], .15, .22)
+            col = mix(col, light, chin * .95)
+            rim = np.abs(np.hypot(side - .130, (q[:, 2] - .012) * 1.05) - .108)
+            col = mix(col, light, np.where(inhead & (nm != 'ear') & (q[:, 0] > .1), smooth(.022 - rim, 0, .022) * .16, 0))
+            dots = smooth(np.sin(side * 150) * np.sin(q[:, 2] * 120), .55, .8) * (side > .05)
+            col = mix(col, dark, np.where(nm == 'muzzle', dots * .5, 0))
+            if c.get('toes'):
+                col = mix(col, C(c['toes']), np.where(nm == 'paw', .85, 0))
         elif coat not in ('sumi', 'azuki'):
             m = smooth(-q[:, 2] + (q[:, 0] - .2) * .5, .035, .085) * (q[:, 0] > .1) * (side < .17)
             col = mix(col, light, np.where(inhead, m, 0))
@@ -171,7 +206,7 @@ def build(coat, mood, part='all', detail=.014, hairs=150000):
         off = np.abs((side - .195 - tz[0] * h) * tz[1] - (q[:, 2] - .13 - tz[1] * h) * tz[0]) / np.linalg.norm(tz)
         rad = .155 - .133 * h
         inner = (nm == 'ear') * smooth(q[:, 0] + .02 + .015 * h, .08 * rad, .22 * rad) * smooth(.66 * rad - off, -.012, .012) * smooth(.93 - h, 0, .08)
-        col = mix(col, C(c['nose']) * .55 + .45 * C('#ffd9cc') if coat not in ('sumi', 'azuki') else C('#7a5a58'), inner * .85)
+        col = mix(col, C(c['nose']) * .55 + .45 * (C('#cdb7a6') if c.get('real') else C('#ffd9cc')) if coat not in ('sumi', 'azuki') else C('#7a5a58'), inner * (.6 if c.get('real') else .85))
         return col
 
     skin = color_of(v, near)
@@ -180,7 +215,7 @@ def build(coat, mood, part='all', detail=.014, hairs=150000):
     eyes = [np.array([.262, s * .130, .012]) for s in (1, -1)]
     mask = np.ones(len(v))
     for e in eyes:
-        mask *= np.linalg.norm((q - e) / [1, 1, 1], axis=1) > (.088 if mood in ('normal', 'wary') else .046)
+        mask *= np.linalg.norm((q - e) / [1, 1, 1], axis=1) > (.088 * c.get('eyes', 1) if mood in ('normal', 'wary') else .046)
     mask *= np.linalg.norm(q - [.318, 0, -.048], axis=1) > .03
 
     def flow(p, part):
@@ -215,7 +250,7 @@ def build(coat, mood, part='all', detail=.014, hairs=150000):
     at = lambda q: np.array(q) @ R.T + center
     line = mat('#2a1c18', .5)
     if mood in ('normal', 'wary'):
-        big = 1.12 if mood == 'wary' else 1.0
+        big = (1.12 if mood == 'wary' else 1.0) * c.get('eyes', 1)
         iris, black = mat(c['eye'], .12, coat=1.0), mat('#0c090a', .08, coat=1.0)
         rim = mat('#1d1513' if coat not in ('shiratama', 'kohaku', 'maru') else '#5a433b', .6)
         shine = mat('#ffffff', .3, emit=2.0)
@@ -225,7 +260,7 @@ def build(coat, mood, part='all', detail=.014, hairs=150000):
             ball(at(e - [.010, 0, 0]), (.074 * big, .089 * big, .089 * big), rim, Re)
             ball(at(e), (.076 * big, .078 * big, .078 * big), iris, Re)
             d = Re @ np.array([.034, 0, 0])
-            ball(at(e) + d, (.047 * big, (.043 if mood == 'normal' else .056) * big, .062 * big), black, Re)
+            ball(at(e) + d, (.047 * big, (.043 * (.72 if c.get('real') else 1) if mood == 'normal' else .056) * big, .062 * big), black, Re)
             ball(at(e) + Re @ np.array([.074 * big, -.022, .030]), (.012, .018, .018), shine, Re, 10)
             ball(at(e) + Re @ np.array([.077 * big, .020, -.024]), (.007, .009, .009), shine, Re, 10)
     else:
@@ -239,6 +274,14 @@ def build(coat, mood, part='all', detail=.014, hairs=150000):
                 x = .285 * math.sqrt(max(0, 1 - (y / .335) ** 2 - (z / .27) ** 2)) + .054
                 pts.append(at([x, y, z]))
             wire(pts, .0125, lid)
+    if c.get('collar') and mood in ('normal', 'blink'):
+        a, b, rr = (.085, 0, .735), -16, .292
+        Rn = rot('y', b)
+        ring = [np.array(a) + Rn @ np.array([rr * math.cos(t), rr * math.sin(t), 0]) for t in np.linspace(0, 2 * math.pi, 40)]
+        band = mat(c['collar'], .55, sheen=.3)
+        for h in (-.014, 0, .014):
+            wire([q + Rn @ np.array([0, 0, h]) for q in ring], .016, band)
+        ball(np.array(a) + Rn @ np.array([rr + .03, 0, -.04]), (.032, .032, .032), mat('#e9c25a', .25, metal=.8))
     ball(at([.322, 0, -.046]), (.020, .030, .019), mat(c['nose'], .35, coat=.4), R)
     mouth = mat('#5b3a34' if coat not in ('sumi', 'azuki') else '#120e10', .7)
     for s in (1, -1):
