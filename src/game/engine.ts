@@ -4,7 +4,7 @@ import { CARE_LABELS, CAT_IDS, CATS } from '../data/cats.ts'
 import { MATCHES } from '../data/matches.ts'
 import { MOMENTS } from '../data/moments.ts'
 import { MONEY } from '../data/money.ts'
-import { DAYS, LIMITS, SCHEDULE } from '../data/schedule.ts'
+import { DAYS, LIMITS, RETEST_DAY, SCHEDULE } from '../data/schedule.ts'
 import {
   DECLINE_REASONS, INTRO, REPORT, RESCUE, RETEST, SELF_DONE, SELF_QUESTIONS,
 } from '../data/texts.ts'
@@ -347,6 +347,10 @@ function reopen(s: GameState, applicant: ApplicantId, via: 'home' | 'deadline'):
   return { ...next, scene: { type: 'interview', applicant, step: 'decide', via } }
 }
 
+/** 8日目に見合わせても、すみが家にいれば後から受けられる */
+export const canRetest = (s: GameState): boolean =>
+  s.scene === null && !s.sumiKnown && s.day >= RETEST_DAY && s.places.sumi === 'home'
+
 function stepHome(s: GameState, a: Action): GameState {
   if (a.type === 'decorate') {
     if (!arrived(s.day).includes(a.item) || !Number.isInteger(a.cell) || a.cell < 0 || a.cell >= CELLS || s.decor[a.item] === a.cell) return s
@@ -362,6 +366,7 @@ function stepHome(s: GameState, a: Action): GameState {
     case 'reply':
       if (s.interviews[a.applicant].status !== 'held') return s
       return reopen(s, a.applicant, 'home')
+    case 'retest': return a.yes && canRetest(s) ? notice(learnSumi(s), 'すみの再検査', [RETEST.yes]) : s
     case 'startSelf':
       if (!canSelfAdopt(s) || s.places[a.cat] !== 'home') return s
       return { ...s, scene: { type: 'self', cat: a.cat, answers: [] } }

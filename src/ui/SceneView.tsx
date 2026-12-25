@@ -93,7 +93,7 @@ export function SceneView({ s, act, restart, imagine }: Props) {
         <h1>すみの再検査</h1>
         <Lines lines={RETEST.ask} />
         <button onClick={() => act({ type: 'retest', yes: true })}>再検査を受ける<small>薬と合わせて{-MONEY.retest}万円</small></button>
-        <button onClick={() => act({ type: 'retest', yes: false })}>今は見合わせる</button>
+        <button onClick={() => act({ type: 'retest', yes: false })}>今は見合わせる<small>後から、家ですみに触れて受けることもできる</small></button>
       </>
     )
 

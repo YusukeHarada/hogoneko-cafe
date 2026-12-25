@@ -4,7 +4,7 @@ import type { ApplicantId, CatId, TopicId } from '../src/data/types.ts'
 import { APPLICANT_IDS, TOPIC_IDS } from '../src/data/applicants.ts'
 import { MATCHES } from '../src/data/matches.ts'
 import { MOMENTS } from '../src/data/moments.ts'
-import { canNight, canSelfAdopt, currentMoment, foundConcerns, knownCards, pairResult, heldApplicants, homeCats, money, newGame, offeredConditions, reportView, step, trialRemaining } from '../src/game/engine.ts'
+import { canNight, canRetest, canSelfAdopt, currentMoment, foundConcerns, knownCards, pairResult, heldApplicants, homeCats, money, newGame, offeredConditions, reportView, step, trialRemaining } from '../src/game/engine.ts'
 import { endingLines, letterFor, letterTargets } from '../src/game/letters.ts'
 import { hasRoom, moneyAtDay30 } from '../src/game/rules.ts'
 import { parseSave } from '../src/game/save.ts'
@@ -18,6 +18,7 @@ function options(s: GameState): Action[] {
     { type: 'advanceDay' },
     ...(canNight(s) ? homeCats(s).map((cat): Action => ({ type: 'night', cat })) : []),
     ...heldApplicants(s).map((applicant): Action => ({ type: 'reply', applicant })),
+    ...(canRetest(s) ? [{ type: 'retest', yes: true } as Action] : []),
     ...(canSelfAdopt(s) ? homeCats(s).map((cat): Action => ({ type: 'startSelf', cat })) : []),
   ]
   switch (sc.type) {
@@ -302,6 +303,17 @@ describe('個別の場面', () => {
     expect(step(s, { type: 'decorate', item: 'box', cell: 12 })).toBe(s)
     const { decor: _, ...old } = s
     expect(parseSave(JSON.stringify(old))?.decor).toEqual(s.decor)
+  })
+  it('すみの再検査は、見合わせた後でも、家にいる間は一度だけ受けられる', () => {
+    const home = { ...newGame(), scene: null, queue: [] } as GameState
+    expect(step(home, { type: 'retest', yes: true })).toBe(home)
+    const s = { ...home, day: 10 }
+    expect(canRetest({ ...s, places: { ...s.places, sumi: 'trial' } })).toBe(false)
+    const t = step(s, { type: 'retest', yes: true })
+    expect([t.sumiKnown, money(t) - money(s), t.scene?.type]).toEqual([true, -10, 'notice'])
+    const back = step(t, { type: 'next' })
+    expect(back.scene).toBeNull()
+    expect(canRetest(back)).toBe(false)
   })
   it('壊れた保存は読まない', () => {
     for (const raw of [null, '', '{', 'null', '1', '{}', '{"version":3,"day":3}', '{"version":2}']) expect(parseSave(raw)).toBeNull()
