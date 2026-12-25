@@ -1,3 +1,5 @@
+import { ARRANGE, REDO } from '../data/rooms.ts'
+import { fixOf, place, settledBy } from './arrange.ts'
 import { arrived, CELLS, defaultDecor, FURNITURE_IDS } from '../data/furniture.ts'
 import { APPLICANT_IDS, APPLICANTS } from '../data/applicants.ts'
 import { CARE_LABELS, CAT_IDS, CATS } from '../data/cats.ts'
@@ -76,9 +78,12 @@ export const foundConcerns = (s: GameState, applicant: ApplicantId, cat: CatId):
   MATCHES[applicant][cat].concerns.filter((c) =>
     s.interviews[applicant].pairs.some((p) => p.result === 'hit' && p.cat === cat && p.topic === c.topic))
 
+/** 家に行って、物の置き方で整える心配ごとのうち、気づいているもの */
+export const foundFixes = (s: GameState, applicant: ApplicantId, cat: CatId): Concern[] => foundConcerns(s, applicant, cat).filter((c) => fixOf(applicant, cat, c.topic))
+
 /** 面談で選べる条件。自分で気づいた心配ごとに対応するものだけ */
 export function offeredConditions(s: GameState, applicant: ApplicantId, cat: CatId): { concern: Concern; available: boolean }[] {
-  return foundConcerns(s, applicant, cat).filter((c) => c.condition !== null)
+  return foundConcerns(s, applicant, cat).filter((c) => c.condition !== null && !fixOf(applicant, cat, c.topic))
     .map((concern) => ({ concern, available: conditionAvailable(concern, s.places) }))
 }
 
@@ -268,16 +273,16 @@ export function step(s: GameState, a: Action): GameState {
       const foster = scene.mode === 'foster'
       const trial: Trial = {
         id: s.trials.length, mode: scene.mode, applicant: scene.applicant, cats, conditions: scene.conditions,
-        addedLater: null, item: a.item, startDay: s.day, revealed: [], status: foster ? 'foster' : 'active',
+        addedLater: null, item: a.item, startDay: s.day, revealed: [], status: foster ? 'foster' : 'active', layout: null,
       }
       let next = setPlaces({ ...s, trials: [...s.trials, trial] }, cats, foster ? 'foster' : 'trial')
       next = setInterview(next, scene.applicant, { status: 'done' })
       const names = cats.map((c) => CATS[c].name).join('と')
-      return notice(next, `${names}を送り出す`, [
-        `キャリーの戸を閉める前に、${names}の名前を呼んだ。`,
-        foster ? `${names}は、預かり先へ出かけていった。` : `${names}のトライアルが始まった。`,
-      ])
+      if (!foster) return { ...next, scene: { type: 'arrange', trial: trial.id, step: 'place', part: 0, tries: 0, layout: {}, visit: false, vet: false } }
+      return notice(next, `${names}を送り出す`, [`キャリーの戸を閉める前に、${names}の名前を呼んだ。`, `${names}は、預かり先へ出かけていった。`])
     }
+
+    case 'arrange': return stepArrange(s, scene, a)
 
     case 'report': return stepReport(s, scene, a)
 
@@ -443,6 +448,29 @@ function stepInterview(s: GameState, scene: Extract<Scene, { type: 'interview' }
   }
 }
 
+/** 荷物を置く、一日を見守る、一度だけ置き直す */
+function stepArrange(s: GameState, scene: Extract<Scene, { type: 'arrange' }>, a: Action): GameState {
+  const t = trialById(s, scene.trial)
+  if (scene.step === 'place') {
+    if (a.type === 'next') return { ...s, scene: { ...scene, step: 'day', part: 0 } }
+    const layout = a.type === 'put' ? place(scene.layout, a.goods, a.spot) : null
+    return layout ? { ...s, scene: { ...scene, layout } } : s
+  }
+  const last = scene.part === 2
+  if (a.type === 'redo') return last && scene.tries < REDO ? { ...s, scene: { ...scene, step: 'place', part: 0, tries: scene.tries + 1 } } : s
+  if (a.type !== 'next') return s
+  if (!last) return { ...s, scene: { ...scene, part: scene.part + 1 } }
+  // 約束してもらったことと、置き方で整ったことを合わせる
+  const settled = settledBy(t.applicant, t.cats[0], scene.layout)
+  const promised = t.conditions.filter((c) => (scene.visit && t.layout === null) || !fixOf(t.applicant, t.cats[0], c))
+  const added = scene.visit ? settled.find((c) => !t.conditions.includes(c)) ?? null : null
+  const next = patchTrial(s, t.id, { layout: scene.layout, conditions: [...new Set([...promised, ...settled])], addedLater: added ?? t.addedLater })
+  const names = t.cats.map((c) => CATS[c].name).join('と')
+  const fill = (x: string) => x.replace('{name}', names)
+  return scene.visit ? notice(next, `${APPLICANTS[t.applicant].name}の家で`, [REPORT.condition, ...(scene.vet ? [REPORT.vetByApplicant] : [])])
+    : notice(next, `${names}を送り出す`, [fill(ARRANGE.leave), fill(ARRANGE.start)])
+}
+
 function stepReport(s: GameState, scene: ReportScene, a: Action): GameState {
   const { trial, concern, addable, advice } = reportView(s, scene)
   const revealed = addTopic(trial.revealed, concern?.topic)
@@ -458,6 +486,10 @@ function stepReport(s: GameState, scene: ReportScene, a: Action): GameState {
       return { ...(scene.notEating ? learnSumi(seen) : seen), scene: { ...scene, stage: 'afterVet', notEating: false } }
     case 'condition': {
       const c = addable!
+      if (fixOf(trial.applicant, trial.cats[0], c.topic)) {
+        const visited: GameState = { ...(scene.notEating ? learnSumi(seen) : seen), nightsLeft: s.nightsLeft - 1, lastNight: s.day }
+        return { ...visited, scene: { type: 'arrange', trial: trial.id, step: 'place', part: 0, tries: 0, layout: trial.layout ?? {}, visit: true, vet: scene.notEating } }
+      }
       const cats = c.pairWith ? [...trial.cats, c.pairWith] : trial.cats
       let next: GameState = { ...seen, nightsLeft: s.nightsLeft - 1, lastNight: s.day }
       next = patchTrial(next, trial.id, { conditions: [...trial.conditions, c.topic], addedLater: c.topic, cats })

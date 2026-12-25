@@ -10,6 +10,8 @@ import { guestsOf, homes, inRoom, isCafe, isElder, openDay, staying, talk, week 
 import type { ApplicantId, CatId } from '../data/types.ts'
 import { currentMoment, reportView, trialById, trialRemaining, type CatScene } from '../game/engine.ts'
 import { letterFor, letterTargets } from '../game/letters.ts'
+import { goodsAt, dayOf, nestOf } from '../game/arrange.ts'
+import { type GoodsId, type Layout, type SpotId } from '../data/rooms.ts'
 import type { Look } from './CatArt.tsx'
 import type { GameState, Trial } from '../game/state.ts'
 
@@ -39,6 +41,9 @@ export interface View {
   kiji: { at: P3; mood: Reaction['mood']; size: number } | null
   /** 屋根を外して中を見せる家 */
   open: ApplicantId | null
+  /** 開いている家に置いてある物。placing は、置く場所を選べる時 */
+  goods: Layout
+  placing: boolean
   time: 'day' | 'evening' | 'night'
   mark: { icon: MarkIcon; at: [number, number] } | null
   /** 頭の上の吹き出し。言葉か、思い浮かべている猫 */
@@ -60,6 +65,11 @@ export const LOTS: Record<ApplicantId, { x: number; y: number; base: number }> =
 const FAMILY: Record<ApplicantId, PersonId[]> = {
   miura: ['miura1', 'miura2', 'miura3'], saeki: ['saeki'], mizuno: ['mizuno'], noda: ['noda1', 'noda2'], kataoka: ['kataoka1', 'kataoka2'],
 }
+
+/** 家の中の、物を置く所 */
+export const SPOT_AT: Record<SpotId, [number, number]> = { door: [48, 14], path: [47, 41], rug: [29, 38], window: [9, 29], corner: [12, 10] }
+/** 物に乗る、入る、そばに座る時の、猫のずれ */
+const ON: Record<GoodsId, [number, number, number]> = { fence: [-14, 2, 0], den: [3, 11, 0], bed: [0, 1, 2], tower: [0, 0, 20], bowl: [-6, 7, 0] }
 
 const SIZE = 0.34
 type P3 = [number, number, number]
@@ -101,7 +111,7 @@ export function houseStatus(s: GameState, a: ApplicantId): { text: string; trial
 export function viewOf(s: GameState, ui: { title?: boolean; spot?: Spot | null; imagined?: CatId | null } = {}): View {
   const home = CAT_IDS.filter((c) => s.places[c] === 'home' || s.places[c] === 'self')
   const tabbyHome = s.rescue === 'noda' || s.rescue === 'kataoka' ? s.rescue : null
-  const base: View = { newcomers: [], strays: [], rooms: false, cafe: false, kiji: s.rescue === 'accept' ? { at: [42, 62, 0], mood: s.tabby === null ? 'wary' : 'relaxed', size: 0.3 } : null, box: LIVING, cats: [], people: [], open: null, time: 'day', mark: null, says: [], labels: false, dream: false, carrier: false }
+  const base: View = { newcomers: [], strays: [], rooms: false, cafe: false, kiji: s.rescue === 'accept' ? { at: [42, 62, 0], mood: s.tabby === null ? 'wary' : 'relaxed', size: 0.3 } : null, box: LIVING, cats: [], people: [], open: null, goods: {}, placing: false, time: 'day', mark: null, says: [], labels: false, dream: false, carrier: false }
   const put = (cat: CatId, r: Reaction, at: P3, stamp = '', size = SIZE): PlacedCat => ({ cat, ...r, at, size, stamp, roam: false })
   const feature = (cat: CatId, r: Reaction, stamp = '') => put(cat, r, PROPS[r.prop], stamp)
   const resting = (except: CatId[] = []) => home.filter((c) => !except.includes(c)).map((c) => put(c, still('relaxed'), REST[c]))
@@ -113,16 +123,23 @@ export function viewOf(s: GameState, ui: { title?: boolean; spot?: Spot | null; 
   }
   const favorite = (c: CatId) => arrived(s.day).find((f) => FURNITURE[f].fan === c)
   const free = Array.from({ length: CELLS }, (_, i) => i).filter((i) => !Object.values(s.decor).includes(i))
-  const inside = (a: ApplicantId, cats: CatId[], r: Reaction): PlacedCat[] => cats.map((c, i) => {
+  const layoutOf = (a: ApplicantId): Layout => s.trials.find((t) => t.applicant === a && t.status !== 'returned')?.layout ?? {}
+  const inside = (a: ApplicantId, cats: CatId[], r: Reaction, on?: { spot: SpotId; goods: GoodsId | null } | null): PlacedCat[] => cats.map((c, i) => {
     const { x, y, base: z } = LOTS[a]
-    const shift = (i - (cats.length - 1) / 2) * 24
-    return put(c, r, [x + 31 + shift, y + 31 - shift, z], '', 0.26)
+    const shift = (i - (cats.length - 1) / 2) * 20
+    const layout = layoutOf(a)
+    // 気に入った所があればそこに、なければ空いている所にいる
+    const nest = on === undefined ? nestOf(a, c, layout) : on
+    const [gx, gy] = nest ? SPOT_AT[nest.spot] : Object.keys(layout).length ? SPOT_AT[(['rug', 'path', 'window'] as const).find((q) => !goodsAt(layout, q)) ?? 'rug'] : [31, 31]
+    // 柵のそばでは、部屋の内側に座る
+    const [ox, oy, oz] = !nest?.goods ? [0, 0, 0] : nest.goods === 'fence' && (nest.spot === 'window' || nest.spot === 'corner') ? [14, 2, 0] : ON[nest.goods]
+    return put(c, r, [x + gx + ox + shift, y + gy + oy - shift, z + (cats.length > 1 && nest?.goods === 'tower' && i > 0 ? 0 : oz)], '', 0.26)
   })
   const visitors = (a: ApplicantId, talk: boolean): PlacedPerson[] => {
     const spots: [number, number][] = [[98, 30], [144, 36], [122, 68]]
     return FAMILY[a].map((who, i) => ({ who, at: spots[i], talk: talk && i === 0 }))
   }
-  const atHouse = (a: ApplicantId, cats: CatId[], r: Reaction): View => ({ ...base, box: houseCam(a), open: a, cats: [...idle(false), ...inside(a, cats, r)], ...(tabbyHome === a ? { kiji: { at: [LOTS[a].x + 31, LOTS[a].y + 31, LOTS[a].base], mood: 'normal' as const, size: 0.26 } } : {}) })
+  const atHouse = (a: ApplicantId, cats: CatId[], r: Reaction): View => ({ ...base, box: houseCam(a), open: a, goods: layoutOf(a), cats: [...idle(false), ...inside(a, cats, r)], ...(tabbyHome === a ? { kiji: { at: [LOTS[a].x + 31, LOTS[a].y + 31, LOTS[a].base], mood: 'normal' as const, size: 0.26 } } : {}) })
   const above = (a: ApplicantId, h: number): [number, number] => iso(LOTS[a].x + HOUSE / 2, LOTS[a].y + HOUSE / 2, LOTS[a].base + h)
 
   const scene = s.scene
@@ -174,6 +191,20 @@ export function viewOf(s: GameState, ui: { title?: boolean; spot?: Spot | null; 
     }
 
     case 'sendoff': return { ...base, people: visitors(scene.applicant, false), carrier: true, cats: [...resting([scene.cat]), put(scene.cat, still('normal'), [72, 58, 0])] }
+
+    case 'arrange': {
+      const t = trialById(s, scene.trial)
+      const a = t.applicant
+      const v = { ...atHouse(a, [], still('normal')), goods: scene.layout, placing: scene.step === 'place' }
+      const { x, y, base: z } = LOTS[a]
+      if (scene.step === 'place') {
+        // 置く間、猫はキャリーのそばで見ている
+        return { ...v, cats: [...idle(false), ...t.cats.map((c, i) => put(c, still('wary'), [x + 52 + i * 12, y + 60 - i * 26, i ? 0 : z], '', 0.24))] }
+      }
+      const m = dayOf(a, t.cats[0], scene.layout)[scene.part]
+      const mood: Reaction['mood'] = !m.calm ? 'wary' : m.part === 'night' && m.goods ? 'asleep' : m.part === 'morning' ? 'normal' : 'relaxed'
+      return { ...v, time: m.part === 'night' ? 'night' : 'day', cats: [...idle(false), ...inside(a, t.cats, still(mood), m.spot ? { spot: m.spot, goods: m.goods } : { spot: (['rug', 'path', 'window'] as const).find((q) => !goodsAt(scene.layout, q)) ?? 'rug', goods: null })] }
+    }
 
     case 'report': {
       const { trial, concern } = reportView(s, scene)

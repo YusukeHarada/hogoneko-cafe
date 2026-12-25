@@ -4,6 +4,8 @@ import { canMove, movesOf } from '../src/game/town.ts'
 import { finaleLines, ready, staying } from '../src/game/chapters.ts'
 import { describe, expect, it } from 'vitest'
 import { CAT_IDS } from '../src/data/cats.ts'
+import { GOODS_IDS, SPOT_IDS, type Layout } from '../src/data/rooms.ts'
+import { dayOf, fixOf, place, settledBy } from '../src/game/arrange.ts'
 import type { ApplicantId, CatId, TopicId } from '../src/data/types.ts'
 import { APPLICANT_IDS, TOPIC_IDS } from '../src/data/applicants.ts'
 import { MATCHES } from '../src/data/matches.ts'
@@ -50,6 +52,8 @@ function options(s: GameState): Action[] {
       ]
     }
     case 'sendoff': return (['blanket', 'scratcher', 'box'] as const).map((item) => ({ type: 'item', item }))
+    case 'arrange': return sc.step === 'day' ? [...next, ...(sc.part === 2 && sc.tries === 0 ? [{ type: 'redo' } as Action] : [])]
+      : [...next, ...(Object.keys(sc.layout).length > 1 ? [] : GOODS_IDS.flatMap((goods) => [...SPOT_IDS, null].map((spot): Action => ({ type: 'put', goods, spot }))).filter((a) => step(s, a) !== s))]
     case 'report': return sc.n === 2 ? next : reportView(s, sc).advice.map((kind) => ({ type: 'advice', kind }))
     case 'deadline': return [{ type: 'reply', applicant: sc.applicant }, { type: 'lapse' }]
     case 'retest': return [{ type: 'retest', yes: true }, { type: 'retest', yes: false }]
@@ -109,11 +113,19 @@ function play(script: {
           if (c && card) a = { type: 'pair', cat: plan.cat, card, topic: c.topic }
         }
       }
-      if (sc.step === 'decide') a = script.decide?.[sc.applicant] ?? { type: 'decline', reason: 0 }
+      const say = script.decide?.[sc.applicant] ?? { type: 'decline', reason: 0 }
+      // 物で整えることは、面談ではなく、相手の家で置く
+      if (sc.step === 'decide') a = say.type === 'propose' ? { ...say, conditions: say.conditions.filter((t) => !fixOf(sc.applicant, say.cat, t)) } : say
     }
     if (sc?.type === 'cat' && sc.showing === 'cue') {
       const m = currentMoment(s, sc)
       a = m === null ? { type: 'next' } : { type: 'care', act: MOMENTS[sc.cat][m].right }
+    }
+    if (sc?.type === 'arrange' && sc.step === 'place') {
+      const t = s.trials[sc.trial], plan = script.decide?.[t.applicant]
+      const want = sc.visit ? t.revealed : plan?.type === 'propose' ? plan.conditions : []
+      const f = want.map((x) => fixOf(t.applicant, t.cats[0], x)).find((x) => x && !(sc.layout[x.goods] && x.at.includes(sc.layout[x.goods]!)))
+      a = f ? { type: 'put', goods: f.goods, spot: f.at[0] } : { type: 'next' }
     }
     if (sc?.type === 'sendoff') a = { type: 'item', item: script.item ?? 'blanket' }
     if (sc?.type === 'report' && sc.n === 1) a = script.advice && options(s).some((o) => JSON.stringify(o) === JSON.stringify(script.advice)) ? script.advice : { type: 'advice', kind: sc.notEating ? 'vet' : 'watch' }
@@ -167,7 +179,7 @@ describe('通しで遊ぶ', () => {
       expect(finaleLines(s.later!).join('')).not.toMatch(/undefined|\{/)
       expect(endingLines(s).join('')).not.toMatch(/undefined/)
     }
-    expect([...seen].sort()).toEqual(['cat', 'deadline', 'ending', 'formal', 'home', 'interview', 'intro', 'later', 'letters', 'neighbor', 'notice', 'payment', 'preview', 'report', 'rescue', 'retest', 'return', 'self', 'sendoff', 'surgery', 'tabby'])
+    expect([...seen].sort()).toEqual(['arrange', 'cat', 'deadline', 'ending', 'formal', 'home', 'interview', 'intro', 'later', 'letters', 'neighbor', 'notice', 'payment', 'preview', 'report', 'rescue', 'retest', 'return', 'self', 'sendoff', 'surgery', 'tabby'])
     expect(late).toBeGreaterThan(0)
   }, 60000)
 
@@ -376,5 +388,59 @@ describe('個別の場面', () => {
     expect(parseSave(JSON.stringify(g))).toEqual(g)
     expect(parseSave(JSON.stringify({ ...g, scene: { type: 'x' } }))).toBeNull()
     expect(parseSave(JSON.stringify({ ...g, places: { ...g.places, mugi: 'x' } }))).toBeNull()
+  })
+})
+
+/** 荷物を三つまで置く、すべての置き方 */
+const layouts: Layout[] = [{}, ...GOODS_IDS.flatMap((g) => SPOT_IDS.map((q): Layout => ({ [g]: q })))]
+for (let n = 0; n < 2; n++) for (const l of [...layouts]) for (const g of GOODS_IDS) for (const q of SPOT_IDS) {
+  if (Object.keys(l).length === n + 1 && !(g in l) && !Object.values(l).includes(q) && GOODS_IDS.indexOf(g) > Math.max(...Object.keys(l).map((k) => GOODS_IDS.indexOf(k as 'bed')))) layouts.push({ ...l, [g]: q })
+}
+
+describe('家を整える', () => {
+  const pairs = APPLICANT_IDS.flatMap((a) => CAT_IDS.map((c) => [a, c] as const))
+  it('どの家でも、整う置き方は二通り以上あり、どんな置き方でもよいわけではない', () => {
+    expect(new Set(layouts.map((l) => JSON.stringify(l))).size).toBe(layouts.length)
+    for (const [a, c] of pairs) {
+      const all = MATCHES[a][c].concerns.filter((x) => fixOf(a, c, x.topic))
+      if (all.length === 0) continue
+      const good = layouts.filter((l) => settledBy(a, c, l).length === all.length)
+      expect(good.length, `${a} ${c}`).toBeGreaterThan(20)
+      expect(good.length / layouts.length, `${a} ${c}`).toBeLessThan(0.3)
+    }
+  })
+  it('物で整うのは、整えられる心配ごとだけ。約束で整うものとは重ならない', () => {
+    for (const [a, c] of pairs) for (const x of MATCHES[a][c].concerns) if (fixOf(a, c, x.topic)) { expect(x.condition).not.toBeNull(); expect(x.pairWith).toBeUndefined() }
+  })
+  it('どの置き方でも、朝昼夜の様子が必ず出る', () => {
+    for (const [a, c] of pairs) for (const l of layouts) {
+      const d = dayOf(a, c, l)
+      expect(d.map((m) => m.part)).toEqual(['morning', 'noon', 'night'])
+      for (const m of d) { expect(m.text.length, `${a} ${c} ${m.part}`).toBeGreaterThan(8); expect(m.text).not.toMatch(/\{|undefined/) }
+    }
+  })
+  it('荷物は三つまで。物のある所に置くと入れ替わる', () => {
+    const l: Layout = { fence: 'door', bed: 'rug', den: 'corner' }
+    expect(place(l, 'tower', 'window')).toBeNull()
+    expect(place(l, 'tower', 'rug')).toEqual({ fence: 'door', den: 'corner', tower: 'rug' })
+    expect(place(l, 'bed', 'corner')).toEqual({ fence: 'door', bed: 'corner', den: 'rug' })
+    expect(place(l, 'bed', null)).toEqual({ fence: 'door', den: 'corner' })
+  })
+  it('置き直せるのは一度だけ。整った置き方で、心配ごとが消える', () => {
+    let s = play({ decide: { miura: trial('mugi') } }, (x) => x.scene?.type === 'arrange')
+    const go = (a: Action) => { const n = step(s, a); expect(n).not.toBe(s); s = n }
+    const watchDay = () => { for (let i = 0; i < 3; i++) if (!(s.scene?.type === 'arrange' && s.scene.step === 'day' && s.scene.part === 2)) go({ type: 'next' }) }
+    watchDay(); go({ type: 'redo' }); go({ type: 'put', goods: 'fence', spot: 'path' }); watchDay()
+    expect(step(s, { type: 'redo' })).toBe(s)
+    expect(parseSave(JSON.stringify(s))).toEqual(s)
+    go({ type: 'next' })
+    expect(s.trials[0].conditions).toEqual(['home'])
+    expect(s.trials[0].layout).toEqual({ fence: 'path' })
+    expect(trialRemaining(s, s.trials[0]).concerns.map((c) => c.topic)).toEqual(['contact'])
+  })
+  it('整える遊びがなかった頃の記録も、続きから遊べる', () => {
+    const s = play({ decide: { miura: trial('mugi') } }, (x) => x.scene?.type === 'report')
+    const old = JSON.parse(JSON.stringify(s)); delete old.trials[0].layout
+    expect(parseSave(JSON.stringify(old))!.trials[0].layout).toBeNull()
   })
 })

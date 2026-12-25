@@ -21,6 +21,7 @@ export const ITEMS: Record<ItemId, { name: string; note: string }> = {
 export const PAIRING = {
   none: 'この二つは、ぶつからなさそうだ。',
   near: 'この話は、どこか引っかかる。でも、選んだ癖とは別のことのようだ。',
+  place: 'これは、家に行って、物の置き方で整えられそうだ。',
   hard: '整えられないと知ったうえで託すか、別の道を選ぶか。',
 }
 

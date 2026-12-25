@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { TAGLINE, TITLE } from '../data/texts.ts'
+import type { GoodsId } from '../data/rooms.ts'
 import type { CatId } from '../data/types.ts'
 import { newGame, step } from '../game/engine.ts'
 import { clearGame, loadGame, saveGame } from '../game/save.ts'
@@ -23,6 +24,8 @@ export function App() {
   const [dialog, setDialog] = useState<'book' | 'plans' | null>(null)
   const [spot, setSpot] = useState<Spot | null>(null)
   const [imagined, setImagined] = useState<CatId | null>(null)
+  /** 相手の家で、手に持っている荷物 */
+  const [held, setHeld] = useState<GoodsId | null>(null)
   const main = useRef<HTMLElement>(null)
   const [free, setFree] = useState<Free | null>(null)
   const [ready, setReady] = useState(false)
@@ -50,8 +53,8 @@ export function App() {
   const sc = game?.scene
   const place = !game ? 'title' : `${game.day}:${sc ? sc.type + ('step' in sc ? sc.step : '') + ('page' in sc ? sc.page : '')
     + ('index' in sc ? sc.index : '') + ('title' in sc ? sc.title : '') + ('stage' in sc ? sc.stage + sc.trial : '')
-    + (sc.type === 'self' ? sc.answers.length : '') : 'home'}`
-  useEffect(() => { main.current?.focus({ preventScroll: true }) }, [place])
+    + ('part' in sc ? `${sc.part}${sc.tries}` : '') + (sc.type === 'self' ? sc.answers.length : '') : 'home'}`
+  useEffect(() => { setHeld(null); main.current?.focus({ preventScroll: true }) }, [place])
 
   const start = () => { setConfirming(false); setGame(newGame()) }
   const act = (a: Action) => setGame((g) => (g ? step(g, a) : g))
@@ -65,7 +68,7 @@ export function App() {
 
   return (
     <div className="game">
-      {free && <World s={shown} view={view} free={free} ready={ready} selected={atHome ? spot : null} onSelect={atHome ? setSpot : undefined}
+      {free && <World held={held} onPut={(goods, at) => { act({ type: 'put', goods, spot: at }); setHeld(null) }} s={shown} view={view} free={free} ready={ready} selected={atHome ? spot : null} onSelect={atHome ? setSpot : undefined}
         onPlace={(item, cell) => { act({ type: 'decorate', item, cell }); setSpot({ kind: 'decor', held: null, last: item }) }} />}
       {game && <Hud s={game} />}
       {game && !game.epilogue && <div key={game.day} className="dayturn" aria-hidden="true"><span>{game.day}日目</span></div>}
@@ -91,7 +94,7 @@ export function App() {
           <>
             {saveFailed && <p className="warn">この環境では途中の記録を残せません。閉じると最初からになります。</p>}
             {game.scene
-              ? <Sheet key={place} openBook={game.scene.type === 'intro' ? undefined : () => setDialog('book')}><SceneView s={game} act={act} restart={restart} imagine={setImagined} /></Sheet>
+              ? <Sheet key={place} openBook={game.scene.type === 'intro' ? undefined : () => setDialog('book')}><SceneView s={game} act={act} restart={restart} imagine={setImagined} held={held} setHeld={setHeld} /></Sheet>
               : <Home s={game} act={act} spot={spot} setSpot={setSpot} openBook={() => setDialog('book')} openPlans={() => setDialog('plans')} toTitle={toTitle} />}
           </>
         )}

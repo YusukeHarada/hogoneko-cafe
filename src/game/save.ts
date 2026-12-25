@@ -1,12 +1,13 @@
 import { CELLS, defaultDecor, FURNITURE_IDS } from '../data/furniture.ts'
 import { eldersOf, LATER_STEPS, validLater, validScene, type Later } from './chapters.ts'
+import { validLayout } from './arrange.ts'
 import { newTown } from './town.ts'
 import type { GameState, Scene } from './state.ts'
 
 const KEY = 'hogineko-cafe:v3'
 
 const SCENES: Record<Scene['type'], true> = {
-  intro: true, cat: true, interview: true, sendoff: true, report: true, formal: true, return: true, deadline: true,
+  intro: true, cat: true, interview: true, sendoff: true, arrange: true, report: true, formal: true, return: true, deadline: true,
   retest: true, neighbor: true, surgery: true, rescue: true, tabby: true, preview: true, payment: true, self: true, notice: true,
   letters: true, ending: true, album: true, later: true,
 }
@@ -36,7 +37,8 @@ export function parseSave(raw: string | null): GameState | null {
       && s.queue.every((x) => isScene(x))
       && ['mugi', 'sumi', 'kohaku'].every((c) => PLACES.includes(s.places?.[c as 'mugi']))
       && ['miura', 'saeki', 'mizuno', 'noda', 'kataoka'].every((a) => ['asked', 'pairs'].every((k) => Array.isArray(s.interviews?.[a as 'miura']?.[k as 'asked'])))
-    return ok ? { ...s, decor: decorOf(s), tabby: s.tabby ?? null, later: s.later ?? null } : null
+    if (!ok || (s.scene?.type === 'arrange' && (!s.trials[s.scene.trial] || !validLayout(s.scene.layout) || ![0, 1, 2].includes(s.scene.part)))) return null
+    return { ...s, trials: s.trials.map((t) => ({ ...t, layout: validLayout(t.layout) ? t.layout : null })), decor: decorOf(s), tabby: s.tabby ?? null, later: s.later ?? null }
   } catch {
     return null
   }

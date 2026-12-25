@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEve
 import { APPLICANT_IDS, APPLICANTS } from '../data/applicants.ts'
 import { CATS } from '../data/cats.ts'
 import { arrived, cellAt, CELLS, FURNITURE, type FurnitureId } from '../data/furniture.ts'
+import { GOODS, GOODS_IDS, ROOMS_OF, SPOT_IDS, type GoodsId, type SpotId } from '../data/rooms.ts'
 import { MOOD_LABELS } from '../data/reactions.ts'
 import { MUTTERS } from '../data/texts.ts'
 import type { ApplicantId } from '../data/types.ts'
@@ -10,7 +11,7 @@ import { Art, preloadArt } from './Art.tsx'
 import { CatFigure, Head, type Look } from './CatArt.tsx'
 import { IconPath } from './Icon.tsx'
 import { Person } from './Person.tsx'
-import { HOUSE, houseStatus, iso, LOTS, shopStage, type PlacedCat, type PlacedNew, type Spot, type View } from './view.ts'
+import { HOUSE, houseStatus, iso, LOTS, shopStage, SPOT_AT, type PlacedCat, type PlacedNew, type Spot, type View } from './view.ts'
 
 type P3 = [number, number, number]
 const d = (points: P3[]) => points.map(([x, y, z]) => iso(x, y, z).map((n) => n.toFixed(1)).join(' ')).join(' ')
@@ -85,7 +86,7 @@ function Furniture({ id, x, y, opened }: { id: FurnitureId; x: number; y: number
 
 export interface Free { left: number; top: number; right: number; bottom: number }
 
-export function World({ s, view, free, ready, selected = null, onSelect, onPlace }: { onPlace?: (item: FurnitureId, cell: number) => void; s: GameState; view: View; free: Free; ready: boolean; selected?: Spot | null; onSelect?: (spot: Spot | null) => void }) {
+export function World({ held = null, onPut, s, view, free, ready, selected = null, onSelect, onPlace }: { held?: GoodsId | null; onPut?: (goods: GoodsId, spot: SpotId) => void; onPlace?: (item: FurnitureId, cell: number) => void; s: GameState; view: View; free: Free; ready: boolean; selected?: Spot | null; onSelect?: (spot: Spot | null) => void }) {
   const [cx, cy, w, h] = view.box
   // 家では、指で動かしたり広げたりして街を見て回れる
   const [look, setLook] = useState({ x: 0, y: 0, k: 1 })
@@ -131,6 +132,16 @@ export function World({ s, view, free, ready, selected = null, onSelect, onPlace
   const inHome = view.cats.filter((c) => c.at[0] > -20 && c.at[0] < W && c.at[1] > -20 && c.at[1] < W)
   const away = view.cats.filter((c) => !inHome.includes(c))
   const actor = (c: PlacedCat) => <CatActor key={c.cat} c={c} name={CATS[c.cat].name} selected={is({ kind: 'cat', id: c.cat })} onSelect={pick({ kind: 'cat', id: c.cat })} />
+  /** 屋根を外した家の中。物と猫を、奥から順に描く */
+  const indoors = (far: boolean) => {
+    const cats = away.filter((c) => behind([c.at[0], c.at[1]]) === far).map((c) => ({ key: c.cat as string, depth: c.at[0] + c.at[1], node: actor(c) }))
+    if (!view.open) return cats.map((c) => c.node)
+    const { x, y, base } = LOTS[view.open]
+    if (behind([x, y]) !== far) return cats.map((c) => c.node)
+    const things = GOODS_IDS.flatMap((g) => { const at = view.goods[g]; if (!at) return []; const [a, b] = SPOT_AT[at]; return [{ key: g as string, depth: x + a + y + b - .5, node: <g key={g} pointerEvents="none"><At x={x + a} y={y + b} z={base}><Art name={`g-${g}`} /></At></g> }] })
+    const cells = view.placing && held ? SPOT_IDS.map((q) => { const [a, b] = SPOT_AT[q]; return <Hit key={q} label={`${ROOMS_OF[view.open!].spots[q].name}に、${GOODS[held].name}を置く`} selected={false} onSelect={() => onPut?.(held, q)}><g className="cell"><Flat x={x + a - 8.5} y={y + b - 8.5} w={17} h={17} z={base + .5} fill="#fff" /></g></Hit> }) : []
+    return [...cells, ...[...things, ...cats].sort((a, b) => a.depth - b.depth).map((q) => q.node)]
+  }
   const inYard = (at: [number, number]) => at[0] > -20 && at[0] < W && at[1] > -20 && at[1] < W
   /** 自分の家より奥か。奥の人と猫は、家の壁より先に描く */
   const behind = (at: [number, number]) => !inYard(at) && (at[0] <= -20 || at[1] <= -20)
@@ -180,7 +191,7 @@ export function World({ s, view, free, ready, selected = null, onSelect, onPlace
         {house('saeki')}{house('miura')}
         {view.strays.length === 0 && <g className="walker"><Person who="neighbor" talk={false} /></g>}
         {house('noda')}
-        {strays(true)}{away.filter((c) => behind([c.at[0], c.at[1]])).map(actor)}{kijiAway && kijiBehind && kiji}{people('behind')}
+        {strays(true)}{indoors(true)}{kijiAway && kijiBehind && kiji}{people('behind')}
         <HomeBack s={s} />
         {low.map(actor)}<Art name="shelf" />{shelf.map(actor)}
         {view.carrier && <At x={90} y={100}><Art name="carrier" /></At>}
@@ -197,7 +208,7 @@ export function World({ s, view, free, ready, selected = null, onSelect, onPlace
         })}
         {house('mizuno')}{house('kataoka')}
         {strays(false)}
-        {away.filter((c) => !behind([c.at[0], c.at[1]])).map(actor)}{kijiAway && !kijiBehind && kiji}{people('front')}
+        {indoors(false)}{kijiAway && !kijiBehind && kiji}{people('front')}
         <rect className="tint" x="-3000" y="-3000" width="6000" height="6000" />
         {view.time === 'night' && <g className="lights">{lights.map(([x, y], i) => <ellipse key={i} cx={x} cy={y} rx={i === lights.length - 1 ? 120 : 34} ry={i === lights.length - 1 ? 74 : 26} fill={`url(#${glow})`} />)}{!view.labels && lit && <At x={lit.at[0]} y={lit.at[1]} z={lit.at[2] + 18}><ellipse rx="56" ry="42" fill={`url(#${glow})`} /></At>}</g>}
         <g className={view.labels && zoom > 0.8 ? 'labels' : 'labels off'} aria-hidden="true">

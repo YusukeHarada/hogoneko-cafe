@@ -451,6 +451,7 @@
 - NEIGHBOR 4：名前を聞きそびれた。
 - PAIRING.none：この二つは、ぶつからなさそうだ。
 - PAIRING.near：この話は、どこか引っかかる。でも、選んだ癖とは別のことのようだ。
+- PAIRING.place：これは、家に行って、物の置き方で整えられそうだ。
 - PAIRING.hard：整えられないと知ったうえで託すか、別の道を選ぶか。
 - PAPERS_LATER.sumi：手術済み。再検査を受け、病状と薬が分かっている
 - PAPERS_LATER.kohaku：検査、ワクチン、手術済み
@@ -824,6 +825,209 @@
 - TOWN.left：今回は、動けなかった。
 - TOWN.finaleQuiet：夕方、店の電話が鳴らない日があった。町の誰かが、先に気づいてくれたのだと思う。
 - TOWN.finaleBusy：夕方、また電話が鳴った。ひとりでは足りない。だから、店の扉を開けておく。
+
+## 相手の家を整える
+
+- ARRANGE.visit：夜の約束に、荷物を積んで訪ねた。{name}が、戸の開く音に顔を上げた。
+- ARRANGE.ask：荷物を三つまで選んで、置く。{name}が、どう過ごすかを考えて。
+- ARRANGE.parts.morning：朝
+- ARRANGE.parts.noon：昼
+- ARRANGE.parts.night：夜
+- ARRANGE.once：帰る前に、一度だけ置き直せる。
+- ARRANGE.leave：{name}の名前を呼んでから、戸を閉めた。
+- ARRANGE.start：{name}のトライアルが始まった。
+- ARRANGE.insight：気づいたこと
+- FIXES.miura.mugi.home.goods：fence
+- FIXES.miura.mugi.home.at 1：door
+- FIXES.miura.mugi.home.at 2：path
+- FIXES.miura.mugi.home.part：noon
+- FIXES.miura.mugi.home.where：door
+- FIXES.miura.mugi.home.no：「ただいま」の声と一緒に、玄関の戸が開いたままになった。むぎが、靴の間まで出てきていた。
+- FIXES.miura.mugi.home.ok：「ただいま」の声で、むぎが柵の手前まで迎えに出た。戸が閉まるまで、そこで座っていた。
+- FIXES.miura.kohaku.home.goods：fence
+- FIXES.miura.kohaku.home.at 1：door
+- FIXES.miura.kohaku.home.at 2：path
+- FIXES.miura.kohaku.home.part：noon
+- FIXES.miura.kohaku.home.where：door
+- FIXES.miura.kohaku.home.no：玄関の戸が開いたとたん、こはくが走った。靴の上で、やっと止まった。
+- FIXES.miura.kohaku.home.ok：玄関の戸が開いた。こはくは走ってきて、柵の前で急に止まった。
+- FIXES.miura.sumi.home.goods：fence
+- FIXES.miura.sumi.home.at 1：door
+- FIXES.miura.sumi.home.at 2：path
+- FIXES.miura.sumi.home.part：noon
+- FIXES.miura.sumi.home.where：door
+- FIXES.miura.sumi.home.no：大きな物音に驚いて、すみが玄関のほうへ走った。戸は、少し開いていた。
+- FIXES.miura.sumi.home.ok：大きな物音に、すみが走った。柵に気づいて、部屋の奥へ引き返した。
+- FIXES.mizuno.mugi.contact.goods：bed
+- FIXES.mizuno.mugi.contact.at 1：path
+- FIXES.mizuno.mugi.contact.at 2：rug
+- FIXES.mizuno.mugi.contact.part：noon
+- FIXES.mizuno.mugi.contact.where：path
+- FIXES.mizuno.mugi.contact.no：仕事部屋の戸が閉まった。むぎは戸の前に座って、短く何度も鳴いた。
+- FIXES.mizuno.mugi.contact.ok：戸は開いたままになった。むぎは寝床から、打鍵の音のするほうを見ていた。
+- FIXES.mizuno.kohaku.home.goods：tower
+- FIXES.mizuno.kohaku.home.at 1：window
+- FIXES.mizuno.kohaku.home.at 2：corner
+- FIXES.mizuno.kohaku.home.part：night
+- FIXES.mizuno.kohaku.home.where：window
+- FIXES.mizuno.kohaku.home.no：夜になって、こはくが走り出した。登る所を探して、カーテンにぶら下がった。
+- FIXES.mizuno.kohaku.home.ok：夜になって、こはくが走り出した。塔を登って降りて、三周したところで座った。
+- FIXES.mizuno.sumi.home.goods：den
+- FIXES.mizuno.sumi.home.at 1：window
+- FIXES.mizuno.sumi.home.at 2：corner
+- FIXES.mizuno.sumi.home.part：noon
+- FIXES.mizuno.sumi.home.where：corner
+- FIXES.mizuno.sumi.home.no：呼び鈴が鳴った。すみは部屋を一周して、洗濯機の裏に入ってしまった。
+- FIXES.mizuno.sumi.home.ok：呼び鈴が鳴った。すみは隠れ箱に入り、しばらくして、顔だけ出した。
+- FIXES.noda.mugi.home.goods：fence
+- FIXES.noda.mugi.home.at 1：window
+- FIXES.noda.mugi.home.at 2：path
+- FIXES.noda.mugi.home.part：noon
+- FIXES.noda.mugi.home.where：window
+- FIXES.noda.mugi.home.no：二人が、昔の癖で庭の戸を開けた。むぎも後ろをついて、敷居の手前まで来ていた。
+- FIXES.noda.mugi.home.ok：二人が庭の戸へ立つと、むぎもついてきた。柵の手前で座って、庭を眺めた。
+- FIXES.kataoka.mugi.household.goods：fence
+- FIXES.kataoka.mugi.household.at 1：path
+- FIXES.kataoka.mugi.household.at 2：corner
+- FIXES.kataoka.mugi.household.part：noon
+- FIXES.kataoka.mugi.household.where：corner
+- FIXES.kataoka.mugi.household.no：むぎが、押し入れの前まで歩いていった。中から、低い声がした。先の猫は、ごはんに出てこなかった。
+- FIXES.kataoka.mugi.household.ok：柵の向こうに、先の猫が少しだけ顔を出した。むぎは座って見ていた。どちらも、声は出さなかった。
+- FIXES.kataoka.sumi.household.goods：fence
+- FIXES.kataoka.sumi.household.at 1：path
+- FIXES.kataoka.sumi.household.at 2：corner
+- FIXES.kataoka.sumi.household.part：noon
+- FIXES.kataoka.sumi.household.where：path
+- FIXES.kataoka.sumi.household.no：廊下で、すみと先の猫が向き合った。どちらも、しばらく動けなかった。
+- FIXES.kataoka.sumi.household.ok：柵の向こうを、先の猫が通った。すみは耳だけ向けて、また毛づくろいをした。
+- FIXES.kataoka.sumi.home.goods：den
+- FIXES.kataoka.sumi.home.at 1：window
+- FIXES.kataoka.sumi.home.at 2：rug
+- FIXES.kataoka.sumi.home.part：night
+- FIXES.kataoka.sumi.home.where：rug
+- FIXES.kataoka.sumi.home.no：何もない部屋の隅で、すみは小さくなっていた。隠れる所を、探しているようだった。
+- FIXES.kataoka.sumi.home.ok：灯りを消すと、隠れ箱の中で、布を踏む音がした。それから、静かになった。
+- GOODS.fence.name：柵
+- GOODS.fence.note：通ってほしくない所を、ゆるく仕切る
+- GOODS.den.name：隠れ箱
+- GOODS.den.note：布を掛けた箱。中は暗い
+- GOODS.bed.name：寝床
+- GOODS.bed.note：ふちに、あごをのせられる
+- GOODS.tower.name：小さな塔
+- GOODS.tower.note：登って、降りられる
+- GOODS.bowl.name：ごはんの皿
+- GOODS.bowl.note：持っていかなければ、家の人が食卓のそばに置く
+- MEAL.mugi.calm：むぎは皿と人のいるほうを、かわるがわる見た。だれかがそばに座ると、食べ始めた。
+- MEAL.mugi.busy：むぎは、人のいる所でごはんを食べた。一口ごとに、顔を上げて、みんなを確かめている。
+- MEAL.sumi.calm：だれも通らないのを確かめて、すみが皿に近づいた。ゆっくり、半分ほど食べた。
+- MEAL.sumi.busy：すみが皿に近づいた時、だれかが後ろを通った。すみは顔を上げて、もう戻らなかった。
+- MEAL.kohaku.calm：こはくは、ごはんをあっという間に食べて、空の皿を前足で動かしている。
+- MEAL.kohaku.busy：こはくは食べながら、通る人の裾を目で追っている。半分残して、遊びに行った。
+- NEST.den：{where}の隠れ箱は、もう布が毛だらけです。夜は、たいていそこにいます。
+- NEST.bed：{where}の寝床は、ふちがへこみました。夜は、たいていそこにいます。
+- NEST.tower：{where}の塔は、てっぺんの布が薄くなりました。夜は、たいていそこにいます。
+- NOON.saeki.mugi：「平日の昼は、こうなります」佐伯さんと一緒に、一度外へ出てみた。戸の向こうで、むぎが鳴きながら歩く音がした。
+- NOON.saeki.kohaku：「平日の昼は、こうなります」佐伯さんと一緒に、一度外へ出てみた。中で、何かが落ちる音が続いた。
+- NOON.saeki.sumi：次の通院の日を、暦で探した。佐伯さんの指が、平日の上で止まった。すみは、その音のない時間に毛づくろいをしていた。
+- NOON.mizuno.kohaku：仕事部屋の戸の下から、前足が出てきた。右、左、また右。水野さんは一度だけ振り返って、画面に向き直った。
+- NOON.noda.kohaku：こはくは、昼まで一度も止まらなかった。相手をしていた二人は、こたつで目を閉じている。
+- NOON.noda.sumi：薬の袋を並べて、通院の道を地図で見た。すみは、二人の声の届く所で座っている。
+- NOON.kataoka.kohaku：こはくが、廊下の先を遊びに誘った。先の猫は、いちばん高い所へ上がって、降りてこなかった。
+- ROOMS_OF.miura.calm 1：corner
+- ROOMS_OF.miura.spots.door.name：玄関の前
+- ROOMS_OF.miura.spots.door.note：靴が三人ぶん並んでいる
+- ROOMS_OF.miura.spots.door.heard.topic：home
+- ROOMS_OF.miura.spots.door.heard.text：戸は、よく開けっぱなしになる
+- ROOMS_OF.miura.spots.path.name：玄関へ続く廊下
+- ROOMS_OF.miura.spots.path.note：子どもが、一日に何度も走る
+- ROOMS_OF.miura.spots.rug.name：居間の真ん中
+- ROOMS_OF.miura.spots.rug.note：家族がいつも集まる
+- ROOMS_OF.miura.spots.rug.heard.topic：household
+- ROOMS_OF.miura.spots.rug.heard.text：友だちも、よく来る
+- ROOMS_OF.miura.spots.window.name：窓辺
+- ROOMS_OF.miura.spots.window.note：日が入る。外の道を、子どもが通る
+- ROOMS_OF.miura.spots.corner.name：たんすの横
+- ROOMS_OF.miura.spots.corner.note：家の中では、いちばん静か
+- ROOMS_OF.saeki.calm 1：corner
+- ROOMS_OF.saeki.calm 2：window
+- ROOMS_OF.saeki.calm 3：rug
+- ROOMS_OF.saeki.spots.door.name：玄関の前
+- ROOMS_OF.saeki.spots.door.note：廊下の足音が聞こえる
+- ROOMS_OF.saeki.spots.path.name：台所の通り道
+- ROOMS_OF.saeki.spots.path.note：朝は、ここを急いで通る
+- ROOMS_OF.saeki.spots.rug.name：ソファの前
+- ROOMS_OF.saeki.spots.rug.note：帰ってから寝るまで、ここにいる
+- ROOMS_OF.saeki.spots.rug.heard.topic：absent
+- ROOMS_OF.saeki.spots.rug.heard.text：平日の昼は、だれもいない
+- ROOMS_OF.saeki.spots.window.name：窓辺
+- ROOMS_OF.saeki.spots.window.note：三階で、空がよく見える
+- ROOMS_OF.saeki.spots.window.heard.topic：home
+- ROOMS_OF.saeki.spots.window.heard.text：柵は、もう付けてある
+- ROOMS_OF.saeki.spots.corner.name：本棚の横
+- ROOMS_OF.saeki.spots.corner.note：壁に囲まれている
+- ROOMS_OF.mizuno.calm 1：corner
+- ROOMS_OF.mizuno.calm 2：window
+- ROOMS_OF.mizuno.spots.door.name：玄関の前
+- ROOMS_OF.mizuno.spots.door.note：荷物が届くと、呼び鈴が鳴る
+- ROOMS_OF.mizuno.spots.path.name：仕事部屋の戸口
+- ROOMS_OF.mizuno.spots.path.note：戸を閉めると、中の音だけが聞こえる
+- ROOMS_OF.mizuno.spots.path.heard.topic：contact
+- ROOMS_OF.mizuno.spots.path.heard.text：仕事中は、閉めるつもりだった
+- ROOMS_OF.mizuno.spots.rug.name：仕事机の足元
+- ROOMS_OF.mizuno.spots.rug.note：一日の大半、ここに座っている
+- ROOMS_OF.mizuno.spots.window.name：窓辺
+- ROOMS_OF.mizuno.spots.window.note：カーテンと、床だけの場所
+- ROOMS_OF.mizuno.spots.corner.name：本棚の横
+- ROOMS_OF.mizuno.spots.corner.note：壁に囲まれて、薄暗い
+- ROOMS_OF.noda.calm 1：corner
+- ROOMS_OF.noda.calm 2：rug
+- ROOMS_OF.noda.spots.door.name：玄関の前
+- ROOMS_OF.noda.spots.door.note：戸は重く、いつも鍵がかかっている
+- ROOMS_OF.noda.spots.path.name：庭へ続く廊下
+- ROOMS_OF.noda.spots.path.note：二人とも、朝いちばんに通る
+- ROOMS_OF.noda.spots.rug.name：こたつのそば
+- ROOMS_OF.noda.spots.rug.note：二人が、たいてい座っている
+- ROOMS_OF.noda.spots.window.name：庭へ出る戸の前
+- ROOMS_OF.noda.spots.window.note：日がよく入る
+- ROOMS_OF.noda.spots.window.heard.topic：home
+- ROOMS_OF.noda.spots.window.heard.text：前の猫は、ここから庭へ出ていた
+- ROOMS_OF.noda.spots.corner.name：たんすの横
+- ROOMS_OF.noda.spots.corner.note：ふだんは、だれも通らない
+- ROOMS_OF.kataoka.calm 1：window
+- ROOMS_OF.kataoka.calm 2：rug
+- ROOMS_OF.kataoka.spots.door.name：玄関の前
+- ROOMS_OF.kataoka.spots.door.note：来客があると、にぎやかになる
+- ROOMS_OF.kataoka.spots.path.name：先の猫の部屋へ続く廊下
+- ROOMS_OF.kataoka.spots.path.note：先の猫が、夜に水を飲みに通る
+- ROOMS_OF.kataoka.spots.path.heard.topic：household
+- ROOMS_OF.kataoka.spots.path.heard.text：来客のあとは、二日出てこない
+- ROOMS_OF.kataoka.spots.rug.name：空き部屋の真ん中
+- ROOMS_OF.kataoka.spots.rug.note：戸を閉めれば、静かな部屋
+- ROOMS_OF.kataoka.spots.rug.heard.topic：home
+- ROOMS_OF.kataoka.spots.rug.heard.text：家具は、まだない
+- ROOMS_OF.kataoka.spots.window.name：空き部屋の窓辺
+- ROOMS_OF.kataoka.spots.window.note：日なたが、ゆっくり動く
+- ROOMS_OF.kataoka.spots.corner.name：押し入れの前
+- ROOMS_OF.kataoka.spots.corner.note：先の猫が、中で寝ている
+- SLEEP.mugi.likes 1：bed
+- SLEEP.mugi.likes 2：tower
+- SLEEP.mugi.avoid：lonely
+- SLEEP.mugi.lines.bed：夜、むぎは{where}の寝床で丸くなった。人の声がすると、耳だけが動く。
+- SLEEP.mugi.lines.tower：夜、むぎは{where}の塔の上にいた。家の人が見える高さだ。
+- SLEEP.mugi.none：夜、むぎは寝床を決めずに、人の後ろをついて歩いた。最後は、脱いだ上着の上で眠った。
+- SLEEP.sumi.likes 1：den
+- SLEEP.sumi.likes 2：bed
+- SLEEP.sumi.avoid：noise
+- SLEEP.sumi.lines.den：夜、{where}の隠れ箱から、すみの寝息が聞こえた。
+- SLEEP.sumi.lines.bed：夜、すみは{where}の寝床にいた。背中は、壁につけている。
+- SLEEP.sumi.none：夜、すみは家具の裏にいた。目だけが、こちらを見ている。
+- SLEEP.kohaku.likes 1：tower
+- SLEEP.kohaku.likes 2：bed
+- SLEEP.kohaku.likes 3：den
+- SLEEP.kohaku.lines.tower：夜、こはくは{where}の塔のてっぺんで、前足を垂らして眠っていた。
+- SLEEP.kohaku.lines.bed：夜、こはくは{where}の寝床を何度も踏んで、急に眠った。
+- SLEEP.kohaku.lines.den：夜、こはくは{where}の隠れ箱に頭だけ入れて眠っていた。
+- SLEEP.kohaku.none：夜、こはくは走っていた床の真ん中で、そのまま眠った。
 
 ## 店に置く物
 
