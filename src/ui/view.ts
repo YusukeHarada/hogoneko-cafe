@@ -4,6 +4,8 @@ import { arrived, cellAt, CELLS, FURNITURE, type FurnitureId } from '../data/fur
 import { MUTTERS, SHOP_STAGES } from '../data/texts.ts'
 import { MOMENTS } from '../data/moments.ts'
 import { FAMILIAR, FAMILIAR_REACTIONS, HABIT_REACTIONS, type Reaction } from '../data/reactions.ts'
+import { GUEST_IDS, NEWCOMER_IDS, type Guest, type Newcomer, type Room } from '../data/chapters.ts'
+import { homes, inRoom, isCafe, openDay, staying, talk, week } from '../game/chapters.ts'
 import type { ApplicantId, CatId } from '../data/types.ts'
 import { currentMoment, reportView, trialById, trialRemaining, type CatScene } from '../game/engine.ts'
 import { letterFor, letterTargets } from '../game/letters.ts'
@@ -13,16 +15,22 @@ import type { GameState, Trial } from '../game/state.ts'
 export const iso = (x: number, y: number, z = 0): [number, number] => [(x - y) * 0.866, (x + y) * 0.5 - z]
 
 export type Spot = { kind: 'cat'; id: CatId } | { kind: 'house'; id: ApplicantId } | { kind: 'shop' } | { kind: 'decor'; held: FurnitureId | null; last: FurnitureId | null }
-export type PersonId = 'miura1' | 'miura2' | 'miura3' | 'saeki' | 'mizuno' | 'noda1' | 'noda2' | 'kataoka1' | 'kataoka2' | 'neighbor' | 'friend' | 'guest1' | 'guest2'
+export type PersonId = 'miura1' | 'miura2' | 'miura3' | 'saeki' | 'mizuno' | 'noda1' | 'noda2' | 'kataoka1' | 'kataoka2' | 'neighbor' | 'friend' | 'guest1' | 'guest2' | 'yamaguchi' | 'ogawa1' | 'ogawa2' | 'hayashi'
 export type MarkIcon = 'letter' | 'phone' | 'coin' | 'home' | 'cloud'
 
 export interface PlacedCat extends Reaction { cat: CatId; at: [number, number, number]; size: number; stamp: string; roam: boolean }
+export interface PlacedNew { cat: Newcomer; at: [number, number, number]; mood: Reaction['mood']; size: number }
 export interface PlacedPerson { who: PersonId; at: [number, number]; talk: boolean }
 export interface View {
   /** 見せたい範囲：中心と幅と高さ */
   box: [number, number, number, number]
   cats: PlacedCat[]
   people: PlacedPerson[]
+  /** 第2章から後に来た猫。部屋にいる猫と、店に出ている猫 */
+  newcomers: PlacedNew[]
+  /** 猫の部屋の仕切りを描くか */
+  rooms: boolean
+  cafe: boolean
   /** 保護依頼のキジトラ。店の猫ではないので、触れても何も起きない */
   kiji: { at: P3; mood: Reaction['mood']; size: number } | null
   /** 屋根を外して中を見せる家 */
@@ -89,7 +97,7 @@ export function houseStatus(s: GameState, a: ApplicantId): { text: string; trial
 export function viewOf(s: GameState, ui: { title?: boolean; spot?: Spot | null; imagined?: CatId | null } = {}): View {
   const home = CAT_IDS.filter((c) => s.places[c] === 'home' || s.places[c] === 'self')
   const tabbyHome = s.rescue === 'noda' || s.rescue === 'kataoka' ? s.rescue : null
-  const base: View = { kiji: s.rescue === 'accept' ? { at: [42, 62, 0], mood: s.tabby === null ? 'wary' : 'relaxed', size: 0.3 } : null, box: LIVING, cats: [], people: [], open: null, time: 'day', mark: null, says: [], labels: false, dream: false, carrier: false }
+  const base: View = { newcomers: [], rooms: false, cafe: false, kiji: s.rescue === 'accept' ? { at: [42, 62, 0], mood: s.tabby === null ? 'wary' : 'relaxed', size: 0.3 } : null, box: LIVING, cats: [], people: [], open: null, time: 'day', mark: null, says: [], labels: false, dream: false, carrier: false }
   const put = (cat: CatId, r: Reaction, at: P3, stamp = '', size = SIZE): PlacedCat => ({ cat, ...r, at, size, stamp, roam: false })
   const feature = (cat: CatId, r: Reaction, stamp = '') => put(cat, r, PROPS[r.prop], stamp)
   const resting = (except: CatId[] = []) => home.filter((c) => !except.includes(c)).map((c) => put(c, still('relaxed'), REST[c]))
@@ -129,6 +137,8 @@ export function viewOf(s: GameState, ui: { title?: boolean; spot?: Spot | null; 
     return trial ? { ...v, ...atHouse(spot.id, trial.cats, still('normal')), cats: [...v.cats, ...inside(spot.id, trial.cats, still('normal'))] }
       : { ...v, box: cam(above(spot.id, 0), 170, 140, 20), labels: false }
   }
+
+  if (scene.type === 'later' || (scene.type === 'album' && s.later)) return laterView(s, base, free, home, put)
 
   switch (scene.type) {
     case 'intro': return { ...base, box: scene.page === 0 ? [0, -20, 460, 420] : scene.page === 1 ? SHOP : LIVING, time: scene.page === 0 ? 'evening' : 'day', cats: idle(false) }
@@ -205,5 +215,53 @@ export function viewOf(s: GameState, ui: { title?: boolean; spot?: Spot | null; 
       : { ...base, time: 'evening', cats: idle(false) }
     case 'album': return { ...base, box: OVERVIEW, time: 'night', labels: true, cats: home.map((c) => put(c, still('asleep'), REST[c])) }
     default: return { ...base, cats: resting() }
+  }
+}
+
+const ROOM_SPOTS: Record<Room, P3[]> = { sunny: [[46, 50, 0], [46, 92, 0]], wide: [[88, 48, 0], [88, 92, 0]], small: [[143, 66, 0]] }
+const SHELF_SPOTS: P3[] = [[15, 24, 34], [15, 44, 34], [15, 64, 34], [15, 82, 34]]
+const GUEST_LOOKS: Record<Guest, PersonId[]> = { yamaguchi: ['yamaguchi'], ogawa: ['ogawa1', 'ogawa2'], hayashi: ['hayashi'] }
+
+/** 第2章と第3章。先に来た猫は棚の上に、新しい猫は部屋か店にいる */
+function laterView(s: GameState, plain: View, free: number[], home: CatId[], put: (c: CatId, r: Reaction, at: P3, stamp?: string, size?: number) => PlacedCat): View {
+  const l = s.later!
+  const scene = s.scene!
+  const step = scene.type === 'later' ? scene.step : 'album'
+  const index = scene.type === 'later' ? scene.index : 0
+  const cafe = step === 'album' || isCafe(step)
+  const night = step === 'album'
+  const base: View = {
+    ...plain, rooms: true, cafe, box: LIVING, cats: home.map((c, i) => put(c, still('relaxed'), SHELF_SPOTS[i], '', 0.26)),
+    kiji: s.rescue === 'accept' ? { at: SHELF_SPOTS[home.length], mood: 'relaxed', size: 0.25 } : null,
+  }
+  const notes = step === 'week1' || step === 'week2' ? week(l) : step === 'open' ? openDay(l) : []
+  const mood = (cat: Newcomer): Reaction['mood'] => { const n = notes.find((x) => x.cat === cat); return night ? 'asleep' : n ? (n.calm ? 'relaxed' : 'wary') : 'normal' }
+  const settled = homes(l).map((h) => h.cat)
+  const resting = (out: Newcomer[] = []): PlacedNew[] => (Object.keys(ROOM_SPOTS) as Room[]).flatMap((r) =>
+    inRoom(l, r).map((cat, i) => ({ cat, at: ROOM_SPOTS[r][i], mood: mood(cat), size: 0.29 }))).filter((c) => !out.includes(c.cat) && !settled.includes(c.cat))
+  const seat = (i: number): P3 => [...cellAt(free[i % free.length]), 0]
+  const guests = (talkers: PersonId[]): PlacedPerson[] => talkers.map((who, i) => ({ who, at: cellAt(free[i]), talk: i === 0 }))
+
+  switch (step) {
+    case 'meet': {
+      const at: P3 = [92, 66, 0]
+      return { ...base, carrier: true, box: cam(iso(...at), 150, 108, 18), newcomers: [{ cat: NEWCOMER_IDS[index], at, mood: index === 0 ? 'wary' : 'normal', size: SIZE }] }
+    }
+    case 'bridge': return { ...base, box: cam(iso(122, 34), 190, 130, 30), people: [{ who: 'neighbor', at: [128, 20], talk: true }], newcomers: resting().filter((c) => l.rooms[c.cat] !== 'small') }
+    case 'autumn': case 'rules': return { ...base, box: SHOP, newcomers: resting() }
+    case 'floor': case 'open': {
+      const people = step === 'open' ? guests(['guest1', 'guest2']) : []
+      return { ...base, box: SHOP, people, newcomers: [...resting(l.floor), ...l.floor.map((cat, i) => ({ cat, at: seat(i + 2), mood: mood(cat), size: 0.29 }))] }
+    }
+    case 'guest': case 'reply': {
+      const guest = GUEST_IDS[index]
+      const cat = step === 'reply' ? l.guests[guest] : undefined
+      const out = cat && cat !== 'none' ? cat : null
+      const near = GUEST_LOOKS[guest].length
+      return { ...base, box: SHOP, people: guests(GUEST_LOOKS[guest]), newcomers: [...resting(out ? [out] : []), ...(out ? [{ cat: out, at: seat(near), mood: talk(l, guest, out).after ? 'relaxed' as const : 'normal' as const, size: SIZE }] : [])] }
+    }
+    case 'finale': return { ...base, box: SHOP, time: 'evening', people: guests(['guest1']), newcomers: staying(l).map((cat, i) => ({ cat, at: seat(i + 1), mood: 'relaxed', size: 0.29 })) }
+    case 'album': return { ...base, box: OVERVIEW, time: 'night', labels: true, newcomers: resting() }
+    default: return { ...base, newcomers: resting() }
   }
 }

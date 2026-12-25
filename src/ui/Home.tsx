@@ -23,7 +23,7 @@ function CatPanel({ s, act, id }: PanelProps & { id: CatId }) {
   if (asking) return (
     <>
       <h1>{cat.name}を引き取る</h1>
-      <p>自分の猫として迎えるのは、1匹だけ。迎えた猫は店には出ず、取り消せない。{-MONEY.selfAdopt}万円かかる。</p>
+      <p>自分の猫として迎えるのは、1匹だけ。迎えた猫は施設の猫にはならず、取り消せない。{-MONEY.selfAdopt}万円かかる。</p>
       <button onClick={() => act({ type: 'startSelf', cat: id })}>友人に話を聞いてもらう</button>
       <button onClick={() => setAsking(false)}>やめておく</button>
     </>
@@ -73,10 +73,10 @@ function DecorPanel({ s, spot, setSpot }: { s: GameState; spot: DecorSpot; setSp
 
 const ShopPanel = ({ s, setSpot }: { s: GameState; setSpot: (s: Spot) => void }) => (
   <>
-    <h1>店の予定地</h1>
+    <h1>猫の部屋の予定地</h1>
     <p>{SHOP_STAGES[shopStage(s.day)].text}</p>
     <button onClick={() => setSpot({ kind: 'decor', held: null, last: null })}><Icon name="hand" />模様替えをする</button>
-    <p>月末の支払いの後に{MONEY.goal}万円が残れば、開店できる。</p>
+    <p>月末の支払いの後に{MONEY.goal}万円が残れば、保護施設をつくれる。</p>
     <p className="note">今の貯金は{money(s)}万円。</p>
   </>
 )

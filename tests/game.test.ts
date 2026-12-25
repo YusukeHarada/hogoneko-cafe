@@ -1,3 +1,5 @@
+import { NEWCOMER_IDS, ROOM_IDS, RULE_IDS, TOOL_IDS } from '../src/data/chapters.ts'
+import { finaleLines, ready, staying } from '../src/game/chapters.ts'
 import { describe, expect, it } from 'vitest'
 import { CAT_IDS } from '../src/data/cats.ts'
 import type { ApplicantId, CatId, TopicId } from '../src/data/types.ts'
@@ -51,6 +53,19 @@ function options(s: GameState): Action[] {
     case 'retest': return [{ type: 'retest', yes: true }, { type: 'retest', yes: false }]
     case 'tabby': return [0, 1].map((index) => ({ type: 'tabby', index }))
     case 'rescue': return rescueChoices(s).map((choice) => ({ type: 'rescue', choice }))
+    case 'later': {
+      const l = s.later!
+      const go: Action[] = ready(l, sc.step) ? next : []
+      switch (sc.step) {
+        case 'rooms': return [...go, ...NEWCOMER_IDS.flatMap((cat) => ROOM_IDS.filter((r) => r !== l.rooms[cat]).map((room): Action => ({ type: 'room', cat, room })))]
+        case 'adjust': return [...go, ...TOOL_IDS.filter((t) => l.tools.length < 2 || l.tools.includes(t)).map((tool): Action => ({ type: 'tool', tool }))]
+        case 'rules': return [...go, ...RULE_IDS.filter((r) => l.rules.length < 3 || l.rules.includes(r)).map((rule): Action => ({ type: 'rule', rule }))]
+        case 'floor': return [...go, ...NEWCOMER_IDS.filter((c) => l.floor.length < 3 || l.floor.includes(c)).map((cat): Action => ({ type: 'floor', cat }))]
+        case 'open': return [...go, ...(l.rules.length === 3 ? RULE_IDS.filter((r) => !l.rules.includes(r)) : []).map((rule): Action => ({ type: 'rule', rule }))]
+        case 'guest': return [...staying(l), 'none' as const].map((cat) => ({ type: 'introduce', cat }))
+        default: return next
+      }
+    }
     case 'self': return [0, 1, 2].map((index) => ({ type: 'selfAnswer', index }))
     default: return next
   }
@@ -70,7 +85,7 @@ function play(script: {
   retest?: boolean
   selfAdopt?: CatId
   item?: 'blanket' | 'scratcher' | 'box'
-}, until: (s: GameState) => boolean = (s) => s.scene?.type === 'album') {
+}, until: (s: GameState) => boolean = (s) => s.scene?.type === 'ending') {
   let s = newGame()
   for (let i = 0; i < 500 && !until(s); i++) {
     const sc = s.scene
@@ -145,9 +160,10 @@ describe('通しで遊ぶ', () => {
         expect(l.body + l.reflection).not.toMatch(/undefined|null/)
         if (l.trial.status === 'formal') expect(trialRemaining(s, l.trial).count).toBeLessThanOrEqual(1)
       }
+      expect(finaleLines(s.later!).join('')).not.toMatch(/undefined|\{/)
       expect(endingLines(s).join('')).not.toMatch(/undefined/)
     }
-    expect([...seen].sort()).toEqual(['cat', 'deadline', 'ending', 'formal', 'home', 'interview', 'intro', 'letters', 'neighbor', 'notice', 'payment', 'preview', 'report', 'rescue', 'retest', 'return', 'self', 'sendoff', 'surgery', 'tabby'])
+    expect([...seen].sort()).toEqual(['cat', 'deadline', 'ending', 'formal', 'home', 'interview', 'intro', 'later', 'letters', 'neighbor', 'notice', 'payment', 'preview', 'report', 'rescue', 'retest', 'return', 'self', 'sendoff', 'surgery', 'tabby'])
     expect(late).toBeGreaterThan(0)
   }, 60000)
 

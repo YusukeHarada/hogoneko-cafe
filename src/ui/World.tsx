@@ -9,7 +9,7 @@ import type { GameState } from '../game/state.ts'
 import { CatFigure, Head, type Look } from './CatArt.tsx'
 import { IconPath } from './Icon.tsx'
 import { Person } from './Person.tsx'
-import { HOUSE, houseStatus, iso, LOTS, shopStage, type PlacedCat, type Spot, type View } from './view.ts'
+import { HOUSE, houseStatus, iso, LOTS, shopStage, type PlacedCat, type PlacedNew, type Spot, type View } from './view.ts'
 
 type P3 = [number, number, number]
 const d = (points: P3[]) => points.map(([x, y, z]) => iso(x, y, z).map((n) => n.toFixed(1)).join(' ')).join(' ')
@@ -170,6 +170,9 @@ function Shelf() {
   return <>{[[27, 16], [27, 86], [5, 86]].map(([x, y]) => <path key={`${x}${y}`} d={`M${iso(x, y)}L${iso(x, y, 30)}`} stroke="#8a5735" strokeWidth="3.5" />)}<Box x={3} y={14} z={29} w={26} h={76} t={5} fill={WOOD} /></>
 }
 
+/** 猫の部屋の仕切り。中が見えるよう、低く描く */
+const Partition = ({ x }: { x: number }) => <Box x={x} y={28} w={4} h={SPLIT - 34} t={13} fill={['#fff4dc', '#e7c892', '#d9b57c']} />
+
 const Cup = ({ x, y, z }: P3Props) => <At x={x} y={y} z={z}><path d="M-3-4h6v3q0 1-1 1h-4q-1 0-1-1Z" fill="#fff" /></At>
 interface P3Props { x: number; y: number; z: number }
 
@@ -260,17 +263,20 @@ export function World({ s, view, free, ready, selected = null, onSelect, onPlace
   const shelf = inHome.filter((c) => c.at[2] > 0 && c.at[1] < SPLIT)
   const floor = inHome.filter((c) => (c.at[2] === 0 || c.at[1] >= SPLIT) && c.prop !== 'under').sort((a, b) => a.at[0] + a.at[1] - b.at[0] - b.at[1])
   // 店の物、客、猫を、奥から順に描く
-  const shopOpen = s.scene?.type === 'ending' || s.scene?.type === 'preview'
+  const shopOpen = s.scene?.type === 'ending' || s.scene?.type === 'preview' || (view.cafe && view.people.length > 0)
+  const newcomer = (c: PlacedNew) => <At key={c.cat} x={c.at[0]} y={c.at[1]} z={c.at[2]}><g pointerEvents="none" transform={`scale(${c.size}) translate(-120 -162)`}><CatFigure cat={c.cat} mood={c.mood} /></g></At>
+  const roomed = (from: number, to: number) => view.newcomers.filter((c) => c.at[1] < SPLIT && c.at[0] >= from && c.at[0] < to).map(newcomer)
   const goods = [
     ...arrived(s.day).map((f) => {
       const [x, y] = cellAt(s.decor[f])
-      const art = <Furniture id={f} x={x} y={y} opened={s.opened === true} />
+      const art = <Furniture id={f} x={x} y={y} opened={s.opened === true && (!s.later || view.cafe)} />
       return { depth: x + y, node: decor
         ? <Hit key={f} label={FURNITURE[f].name} selected={decor.held === f} onSelect={() => touch(f)}>{art}</Hit>
         : <g key={f} pointerEvents="none">{art}</g> }
     }),
     { depth: cellAt(s.decor.box)[0] + cellAt(s.decor.box)[1] + 2, node: <g key="boxfront" pointerEvents="none"><BoxFront at={cellAt(s.decor.box)} /></g> },
     ...floor.filter((c) => c.at[1] >= SPLIT).map((c) => ({ depth: c.at[0] + c.at[1], node: decor ? <g key={c.cat} pointerEvents="none">{actor(c)}</g> : actor(c) })),
+    ...view.newcomers.filter((c) => c.at[1] >= SPLIT).map((c) => ({ depth: c.at[0] + c.at[1], node: newcomer(c) })),
     ...(shopOpen ? view.people.map((p) => ({ depth: p.at[0] + p.at[1], node: <At key={p.who} x={p.at[0]} y={p.at[1]}><Person who={p.who} talk={p.talk} /></At> })) : []),
   ].sort((a, b) => a.depth - b.depth)
   const kiji = view.kiji && <At x={view.kiji.at[0]} y={view.kiji.at[1]} z={view.kiji.at[2]}><g pointerEvents="none" transform={`scale(${view.kiji.size}) translate(-120 -162)`}><CatFigure cat="kiji" mood={view.kiji.mood} /></g></At>
@@ -301,9 +307,10 @@ export function World({ s, view, free, ready, selected = null, onSelect, onPlace
         {low.map(actor)}<Shelf />{shelf.map(actor)}
         {view.carrier && <At x={90} y={100}><Box x={-9} y={-7} w={20} h={14} t={15} fill={['#e6ebe8', '#8fb0b9', '#a5c1c8']} /><g transform="translate(-8 0)"><path d="M0-1v-9M4 1v-9M-4-3v-9" stroke="#5f7f88" strokeWidth="1.5" /></g></At>}
         {floor.filter((c) => c.at[1] < SPLIT).map(actor)}
+        {view.rooms ? <>{roomed(0, 66)}<Partition x={66} />{roomed(66, 116)}<Partition x={116} />{roomed(116, W)}</> : roomed(0, W)}
         {kiji && !kijiAway && kiji}{!shopOpen && people(true)}
         <At x={140} y={96}><ellipse cx="2" cy="2" rx="13" ry="5" fill="#000" opacity=".12" /><path d="M-11-4H9L6 3H-8Z" fill="#6f9a94" /><ellipse cx="-1" cy="-4" rx="10" ry="3.5" fill="#8a5a3a" /></At>
-        <Hit label="店の場所" selected={is({ kind: 'shop' })} onSelect={pick({ kind: 'shop' })}><Shop opened={s.opened === true} stage={shopStage(s.day)} /></Hit>
+        <Hit label="猫の部屋の予定地" selected={is({ kind: 'shop' })} onSelect={pick({ kind: 'shop' })}><Shop opened={view.cafe} stage={shopStage(s.day)} /></Hit>
         {goods.map((g) => g.node)}
         {decor?.held && Array.from({ length: CELLS }, (_, i) => {
           const [x, y] = cellAt(i)
@@ -321,7 +328,7 @@ export function World({ s, view, free, ready, selected = null, onSelect, onPlace
             const { text } = houseStatus(s, a)
             return <g key={a} transform={`translate(${x} ${y + 17})`}><text>{APPLICANTS[a].name}</text>{text && <text className="state" y="16">{text}</text>}</g>
           })}
-          <g transform={`translate(${iso(W + 5, W + 5).join(' ')})`}><text className="state" y="16">{s.opened ? '保護猫カフェ' : '店の予定地'}</text></g>
+          <g transform={`translate(${iso(W + 5, W + 5).join(' ')})`}><text className="state" y="16">{view.cafe ? '保護猫カフェ' : s.opened || s.later ? '保護施設' : '猫の部屋の予定地'}</text></g>
         </g>
         {view.labels && APPLICANT_IDS.filter((a) => s.interviews[a].status === 'held').map((a) => <Mark key={a} icon="phone" at={iso(LOTS[a].x + 28, LOTS[a].y + 28, LOTS[a].base + 66)} zoom={zoom} />)}
         {view.says.map((b, i) => <Say key={`${i}${b.text ?? b.cat}`} {...b} zoom={zoom} />)}

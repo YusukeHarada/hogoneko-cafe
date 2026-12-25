@@ -1,6 +1,6 @@
 # hogineko-cafe
 
-猫を、合う家へ送り出す30日のゲーム（仮題：保護猫カフェ）の試作。仕様は [GAME_DESIGN.md](GAME_DESIGN.md)。
+ひとりで猫を預かるところから始めて、保護施設をつくり、保護猫カフェを開くまでのゲーム（仮題：保護猫カフェ）の試作。仕様は [GAME_DESIGN.md](GAME_DESIGN.md)。
 
 段階A〜C（規則、通しで遊べる流れ、猫の絵と画面の仕上げ）まで完成している。一般公開の前に、試遊と専門家の確認が要る（[docs/REVIEW.md](docs/REVIEW.md)）。
 

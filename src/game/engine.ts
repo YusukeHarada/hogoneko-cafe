@@ -9,6 +9,7 @@ import {
   DECLINE_REASONS, INTRO, REPORT, RESCUE, RETEST, SELF_DONE, SELF_QUESTIONS, TABBY,
 } from '../data/texts.ts'
 import type { ApplicantId, CardId, CareAct, CatId, Concern, RescueChoice, TopicId } from '../data/types.ts'
+import { newLater, stepLater, type LaterAction } from './chapters.ts'
 import { letterTargets } from './letters.ts'
 import {
   canOpen, conditionAvailable, hasRoom, keepCost, outcomeOf, remainingConcerns, revealedConcern,
@@ -116,7 +117,7 @@ export function newGame(): GameState {
     version: 3, day: 0, epilogue: false, ledger: [], scene: null, queue: [],
     places: { mugi: 'home', sumi: 'home', kohaku: 'home' },
     sumiKnown: false, clues: [], trials: [], interviews,
-    nightsLeft: LIMITS.nights, lastNight: 0, rescue: null, tabby: null, selfAnswers: null, opened: null, decor: defaultDecor(),
+    nightsLeft: LIMITS.nights, lastNight: 0, rescue: null, tabby: null, selfAnswers: null, opened: null, decor: defaultDecor(), later: null,
   }, 1)
 }
 
@@ -346,8 +347,14 @@ export function step(s: GameState, a: Action): GameState {
       if (a.type !== 'next') return s
       return scene.index + 1 < letterTargets(s).length
         ? { ...s, scene: { type: 'letters', index: scene.index + 1 } } : { ...s, scene: { type: 'ending' } }
-    case 'ending': return a.type === 'next' ? { ...s, scene: { type: 'album' } } : s
-    case 'album': return s
+    // 前の記録は第1章の後の「記録」で終わっているので、そこからも続けられる
+    case 'ending':
+    case 'album':
+      return a.type === 'next' && s.later === null ? { ...s, later: newLater(), scene: { type: 'later', step: 'spring', index: 0 } } : s
+    case 'later': {
+      const r = s.later && stepLater(s.later, scene, a as LaterAction)
+      return r ? { ...s, later: r.later, scene: r.to === 'end' ? { type: 'album' } : r.to } : s
+    }
   }
 }
 

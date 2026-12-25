@@ -14,6 +14,10 @@ const LOOKS: Record<PersonId, Look> = {
   neighbor: { hair: 'bob', color: '#8b827c', top: '#8f86ad', bottom: '#4c4854' },
   friend: { hair: 'bob', color: '#7a4a34', top: '#5f9aa3', bottom: '#4a4f5c' },
   guest1: { hair: 'short', color: '#3c2f2b', top: '#b8614a', bottom: '#46505c' },
+  yamaguchi: { hair: 'short', color: '#a9a39c', top: '#7d9a68', bottom: '#5a5148' },
+  ogawa1: { hair: 'bob', color: '#3f2f2a', top: '#d9a45f', bottom: '#4b5a70' },
+  ogawa2: { hair: 'bob', color: '#4a352c', top: '#c96f6a', bottom: '#56606b', child: true },
+  hayashi: { hair: 'short', color: '#2c2a30', top: '#5f6f96', bottom: '#3c414d', glasses: true },
   guest2: { hair: 'bun', color: '#5c4030', top: '#6f8f86', bottom: '#504a4c' },
 }
 const CAP = 'M-14-47C-17-68 17-68 14-47C11-54 7-57 1-56S-10-54-14-47Z'

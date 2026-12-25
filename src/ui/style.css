@@ -104,6 +104,13 @@ dialog::backdrop { background: rgb(24 36 32 / .6); }
 .goods button { width: auto; min-height: 2.75rem; margin: 0; padding: .375rem .875rem; }
 .goods button[aria-pressed=true] { background: var(--main); border-color: var(--main); color: #fff; }
 .cell { opacity: .6; }
+.notes { list-style: none; padding: 0; }
+.notes li { display: flex; align-items: center; gap: .75rem; margin: 0 0 .75rem; }
+.notes p { margin: .125rem 0 0; }
+.notes .portrait, .box .portrait { width: 4.25rem; height: 3.5rem; }
+.notes .tag { margin-left: .5rem; font-size: .8125rem; }
+.cathead .note { margin: 0; }
+.goods button small { font-size: .8125rem; color: inherit; }
 .tabs { display: flex; gap: .5rem; margin: 0 0 1rem; }
 .tabs button { margin: 0; text-align: center; padding: .5rem; min-height: 2.75rem; }
 .tabs button[aria-pressed=true] { background: var(--main); border-color: var(--main); color: #fff; font-weight: 600; }

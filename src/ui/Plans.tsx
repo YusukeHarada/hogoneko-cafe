@@ -8,7 +8,7 @@ import type { GameState } from '../game/state.ts'
 /** もう分かっている予定だけを並べる。これから誰が来るかは出さない */
 export function plansOf(s: GameState): { day: number; text: string }[] {
   const plans = [{ day: DAYS.payment as number, text: '月末の支払い' }]
-  if (s.day >= RESCUE_DAY) plans.push({ day: PREVIEW_DAY, text: '試しに店を開ける日' })
+  if (s.day >= RESCUE_DAY) plans.push({ day: PREVIEW_DAY, text: '近所の人が、猫に会いに来る日' })
   for (const a of heldApplicants(s)) plans.push({ day: s.interviews[a].heldDay! + DAYS.hold, text: `${APPLICANTS[a].name}への返事の期限` })
   for (const t of s.trials) {
     const who = `${t.cats.map((c) => CATS[c].name).join('と')}（${APPLICANTS[t.applicant].name}）`
