@@ -4,9 +4,9 @@ import type { ApplicantId, CatId, TopicId } from '../src/data/types.ts'
 import { APPLICANT_IDS, TOPIC_IDS } from '../src/data/applicants.ts'
 import { MATCHES } from '../src/data/matches.ts'
 import { MOMENTS } from '../src/data/moments.ts'
-import { canNight, canRetest, canSelfAdopt, currentMoment, foundConcerns, knownCards, pairResult, heldApplicants, homeCats, money, newGame, offeredConditions, reportView, step, trialRemaining } from '../src/game/engine.ts'
+import { canNight, canRetest, canSelfAdopt, currentMoment, foundConcerns, knownCards, pairResult, heldApplicants, homeCats, money, newGame, offeredConditions, reportView, rescueChoices, step, trialRemaining } from '../src/game/engine.ts'
 import { endingLines, letterFor, letterTargets } from '../src/game/letters.ts'
-import { hasRoom, moneyAtDay30 } from '../src/game/rules.ts'
+import { moneyAtDay30 } from '../src/game/rules.ts'
 import { parseSave } from '../src/game/save.ts'
 import type { Action, GameState } from '../src/game/state.ts'
 
@@ -49,7 +49,8 @@ function options(s: GameState): Action[] {
     case 'report': return sc.n === 2 ? next : reportView(s, sc).advice.map((kind) => ({ type: 'advice', kind }))
     case 'deadline': return [{ type: 'reply', applicant: sc.applicant }, { type: 'lapse' }]
     case 'retest': return [{ type: 'retest', yes: true }, { type: 'retest', yes: false }]
-    case 'rescue': return (hasRoom(s.places) ? ['accept', 'wait', 'foster'] as const : ['wait', 'foster'] as const).map((choice) => ({ type: 'rescue', choice }))
+    case 'tabby': return [0, 1].map((index) => ({ type: 'tabby', index }))
+    case 'rescue': return rescueChoices(s).map((choice) => ({ type: 'rescue', choice }))
     case 'self': return [0, 1, 2].map((index) => ({ type: 'selfAnswer', index }))
     default: return next
   }
@@ -146,7 +147,7 @@ describe('通しで遊ぶ', () => {
       }
       expect(endingLines(s).join('')).not.toMatch(/undefined/)
     }
-    expect([...seen].sort()).toEqual(['cat', 'deadline', 'ending', 'formal', 'home', 'interview', 'intro', 'letters', 'neighbor', 'notice', 'payment', 'report', 'rescue', 'retest', 'return', 'self', 'sendoff', 'surgery'])
+    expect([...seen].sort()).toEqual(['cat', 'deadline', 'ending', 'formal', 'home', 'interview', 'intro', 'letters', 'neighbor', 'notice', 'payment', 'preview', 'report', 'rescue', 'retest', 'return', 'self', 'sendoff', 'surgery', 'tabby'])
     expect(late).toBeGreaterThan(0)
   }, 60000)
 
@@ -334,6 +335,20 @@ describe('個別の場面', () => {
     expect([two.places.kohaku, two.places.mugi]).toEqual(['foster', 'foster'])
     const sick = play({ decide: { mizuno: foster('sumi') } }, (x) => x.scene?.type === 'report')
     expect(step(sick, { type: 'advice', kind: 'vet' }).sumiKnown).toBe(true)
+  })
+  it('保護依頼では、返事を待ってもらっている家にも声をかけられ、その後が結びに残る', () => {
+    const until = (x: GameState) => x.scene?.type === 'rescue'
+    expect(rescueChoices(play({}, until))).toEqual(['wait', 'foster'])
+    const s = play({ decide: { noda: { type: 'hold' }, kataoka: { type: 'hold' } } }, until)
+    expect(rescueChoices(s)).toEqual(['noda', 'kataoka', 'wait', 'foster'])
+    let t = step(s, { type: 'rescue', choice: 'noda' })
+    expect([t.interviews.noda.status, t.interviews.kataoka.status, money(t) - money(s)]).toEqual(['done', 'held', -2])
+    while (t.scene?.type !== 'tabby') t = step(t, options(t)[0])
+    expect(t.day).toBe(24)
+    t = step(t, { type: 'tabby', index: 0 })
+    expect(endingLines({ ...t, opened: true }).at(-1)).toContain('柱の爪跡')
+    while (t.scene?.type !== 'preview') t = step(t, options(t)[0])
+    expect(t.day).toBe(27)
   })
   it('壊れた保存は読まない', () => {
     for (const raw of [null, '', '{', 'null', '1', '{}', '{"version":3,"day":3}', '{"version":2}']) expect(parseSave(raw)).toBeNull()

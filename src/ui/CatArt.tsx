@@ -4,15 +4,18 @@ import { MOOD_LABELS, type Gesture, type Mood } from '../data/reactions.ts'
 import type { CatId } from '../data/types.ts'
 
 interface Coat { base: string; shade: string; light: string; eye: string; nose: string; line: string; patch?: string }
-const COATS: Record<CatId, Coat> = {
+/** kiji は、保護依頼の電話のキジトラ */
+export type Look = CatId | 'kiji'
+const COATS: Record<Look, Coat> = {
   mugi: { base: '#e8a559', shade: '#c67a35', light: '#fcebd0', eye: '#8a9a3c', nose: '#cf7566', line: '#6b3f1d' },
   sumi: { base: '#3a3842', shade: '#292730', light: '#5b5864', eye: '#e2bd4a', nose: '#8b7780', line: '#17161b' },
   kohaku: { base: '#fdf6ea', shade: '#e39a51', light: '#ffffff', eye: '#7c9c57', nose: '#dd8478', line: '#6a5245', patch: '#4b3d38' },
+  kiji: { base: '#a8957c', shade: '#5f4f42', light: '#eadfcd', eye: '#a9b04e', nose: '#b9786c', line: '#43372e' },
 }
 
 const HEAD = 'M-33 3C-33-18-19-28 0-28S33-18 33 3C33 19 17 26 0 26S-33 19-33 3Z'
 
-export function Head({ cat, mood, gesture, x, y, tilt = 0 }: { cat: CatId; mood: Mood; gesture: Gesture; x: number; y: number; tilt?: number }) {
+export function Head({ cat, mood, gesture, x, y, tilt = 0 }: { cat: Look; mood: Mood; gesture: Gesture; x: number; y: number; tilt?: number }) {
   const c = COATS[cat]
   const clip = useId()
   const flat = mood === 'wary'
@@ -30,7 +33,7 @@ export function Head({ cat, mood, gesture, x, y, tilt = 0 }: { cat: CatId; mood:
       <clipPath id={clip}><path d={HEAD} /></clipPath>
       <path d={HEAD} fill={c.base} />
       <g clipPath={`url(#${clip})`}>
-        {cat === 'mugi' && <g stroke={c.shade} strokeWidth="5" strokeLinecap="round" fill="none">
+        {(cat === 'mugi' || cat === 'kiji') && <g stroke={c.shade} strokeWidth="5" strokeLinecap="round" fill="none">
           <path d="M0-32V-17M-10-31L-8-19M10-31L8-19M-36 1L-25 3M-35 11L-25 10M36 1L25 3M35 11L25 10" />
         </g>}
         {cat === 'kohaku' && <><path d="M-40-34H-4C-3-20-9-7-18-3S-34 4-40 4Z" fill={c.shade} /><path d="M40-34H7C6-20 12-8 21-5S36 2 40 2Z" fill={c.patch} /></>}
@@ -73,7 +76,7 @@ const TAILS: Record<Mood, string> = {
 const HEADS: Record<Mood, [number, number, number]> = { normal: [120, 68, 0], wary: [90, 128, 0], relaxed: [84, 104, -4], asleep: [84, 138, -10] }
 
 /** 座標は 240×170。足元は y=162 */
-export function CatFigure({ cat, mood, gesture = 'still' }: { cat: CatId; mood: Mood; gesture?: Gesture }) {
+export function CatFigure({ cat, mood, gesture = 'still' }: { cat: Look; mood: Mood; gesture?: Gesture }) {
   const c = COATS[cat]
   const clip = useId()
   const [hx, hy, tilt] = HEADS[mood]
@@ -90,7 +93,7 @@ export function CatFigure({ cat, mood, gesture = 'still' }: { cat: CatId; mood: 
         <g className="breathe">
           <path d={BODIES[mood]} fill={c.base} />
           <g clipPath={`url(#${clip})`}>
-            {cat === 'mugi' && <path d={mood === 'normal' ? 'M78 118L98 122M76 136L96 138M162 118L142 122M164 136L144 138' : 'M118 98L122 124M142 98L146 126M166 106L166 130M188 122L180 140'} stroke={c.shade} strokeWidth="7" strokeLinecap="round" />}
+            {(cat === 'mugi' || cat === 'kiji') && <path d={mood === 'normal' ? 'M78 118L98 122M76 136L96 138M162 118L142 122M164 136L144 138' : 'M118 98L122 124M142 98L146 126M166 106L166 130M188 122L180 140'} stroke={c.shade} strokeWidth="7" strokeLinecap="round" />}
             {cat === 'kohaku' && (mood === 'normal'
               ? <><path d="M150 84C134 100 138 128 172 134V84Z" fill={c.shade} /><path d="M70 126C92 124 98 146 88 166H66Z" fill={c.patch} /></>
               : <><path d="M112 94C110 122 142 132 160 116S160 94 112 94Z" fill={c.shade} /><path d="M166 104C158 126 170 146 200 146V104Z" fill={c.patch} /></>)}

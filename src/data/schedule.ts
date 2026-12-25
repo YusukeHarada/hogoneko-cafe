@@ -8,6 +8,8 @@ export type FixedEvent =
   | { type: 'neighbor' }
   | { type: 'surgery' }
   | { type: 'rescue' }
+  | { type: 'tabby' }
+  | { type: 'preview' }
   | { type: 'payment' }
 
 export const SCHEDULE: { day: number; events: FixedEvent[] }[] = [
@@ -22,10 +24,15 @@ export const SCHEDULE: { day: number; events: FixedEvent[] }[] = [
   { day: 14, events: [{ type: 'interview', applicant: 'noda' }] },
   { day: 18, events: [{ type: 'interview', applicant: 'kataoka' }] },
   { day: 20, events: [{ type: 'rescue' }] },
+  { day: 24, events: [{ type: 'tabby' }] },
+  { day: 27, events: [{ type: 'preview' }] },
   { day: 30, events: [{ type: 'payment' }] },
 ]
 
-export const RETEST_DAY = SCHEDULE.find((d) => d.events.some((e) => e.type === 'retest'))!.day
+const dayOf = (type: FixedEvent['type']): number => SCHEDULE.find((d) => d.events.some((e) => e.type === type))!.day
+export const RETEST_DAY = dayOf('retest')
+export const RESCUE_DAY = dayOf('rescue')
+export const PREVIEW_DAY = dayOf('preview')
 
 export const DAYS = {
   report1: 3,

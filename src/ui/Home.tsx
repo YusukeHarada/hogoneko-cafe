@@ -50,7 +50,7 @@ function HousePanel({ s, act, id }: PanelProps & { id: ApplicantId }) {
     <>
       <h1>{p.name}の家</h1>
       <p className="note">{p.profile}</p>
-      <p>{held ? `${s.interviews[id].heldDay! + DAYS.hold}日目まで、返事を待ってくれている。` : !t ? '今は、猫はいない。'
+      <p>{s.rescue === id ? 'キジトラを預かってもらっている。' : held ? `${s.interviews[id].heldDay! + DAYS.hold}日目まで、返事を待ってくれている。` : !t ? '今は、猫はいない。'
         : t.status === 'active' ? `${names}が、${t.startDay}日目からトライアル中。${t.startDay + DAYS.formal}日目に正式譲渡の予定。`
           : t.status === 'foster' ? `${names}を預かってもらっている。` : `${names}が暮らしている。`}</p>
       {held && <button className="primary" onClick={() => act({ type: 'reply', applicant: id })}>{p.name}に返事をする</button>}

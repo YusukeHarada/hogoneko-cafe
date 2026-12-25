@@ -1,15 +1,15 @@
 import { useEffect } from 'react'
-import { APPLICANTS } from '../data/applicants.ts'
-import { CARE_LABELS, CATS } from '../data/cats.ts'
+import { APPLICANTS, TOPICS } from '../data/applicants.ts'
+import { CARE_LABELS, CAT_IDS, CATS } from '../data/cats.ts'
 import { MONEY } from '../data/money.ts'
 import { LIMITS } from '../data/schedule.ts'
 import {
-  FORMAL_NOTE, INTRO, ITEM_IDS, ITEMS, NEIGHBOR, REPORT, RESCUE, RETEST, SELF_QUESTIONS, SELF_START, SURGERY,
+  FORMAL_NOTE, INTRO, ITEM_IDS, ITEMS, NEIGHBOR, REPORT, RESCUE, RETEST, SELF_QUESTIONS, SELF_START, SURGERY, TABBY, PREVIEW,
 } from '../data/texts.ts'
 import { MOMENTS } from '../data/moments.ts'
-import type { CareAct, CatId, RescueChoice } from '../data/types.ts'
+import type { CareAct, CatId } from '../data/types.ts'
 import {
-  cardText, clueText, conditionName, currentMoment, foundConcerns, money, reportView, trialById, trialRemaining, type CatScene, type ReportScene,
+  cardText, clueText, conditionName, currentMoment, foundConcerns, money, reportView, rescueChoices, trialById, trialRemaining, type CatScene, type ReportScene,
 } from '../game/engine.ts'
 import { endingLines, letterFor, letterTargets, placedTrial } from '../game/letters.ts'
 import { canOpen, hasRoom, keepCost } from '../game/rules.ts'
@@ -104,15 +104,31 @@ export function SceneView({ s, act, restart, imagine }: Props) {
 
     case 'rescue': {
       const room = hasRoom(s.places)
-      const choices: RescueChoice[] = room ? ['accept', 'wait', 'foster'] : ['wait', 'foster']
+      const choices = rescueChoices(s)
       return (
         <>
           <h1>保護依頼の電話</h1>
           <Lines lines={RESCUE.call} />
           <p>{room ? RESCUE.room : RESCUE.full}</p>
-          {choices.map((c) => <button key={c} onClick={() => act({ type: 'rescue', choice: c })}>{RESCUE.labels[c]}{c === 'accept' && <small>支度に{-MONEY.rescue}万円</small>}</button>)}
+          {choices.map((c) => <button key={c} onClick={() => act({ type: 'rescue', choice: c })}>{RESCUE.labels[c]}{c === 'accept' && <small>支度に{-MONEY.rescue}万円</small>}{(c === 'noda' || c === 'kataoka') && <small>返事を待ってもらっている。先に受診、{-MONEY.rescue}万円</small>}</button>)}
+          {(['noda', 'kataoka'] as const).filter((a) => choices.includes(a) && s.interviews[a].asked.length > 0).map((a) => (
+            <details key={a}><summary>{APPLICANTS[a].name}に聞いた話</summary><dl className="talk">{s.interviews[a].asked.map((t) => <div key={t}><dt>{TOPICS[t].question}</dt><dd>「{APPLICANTS[a].answers[t]}」</dd></div>)}</dl></details>
+          ))}
         </>
       )
+    }
+
+    case 'tabby': return (
+      <>
+        <h1>{s.rescue === 'noda' || s.rescue === 'kataoka' ? `${APPLICANTS[s.rescue].name}からの知らせ` : 'キジトラのその後'}</h1>
+        <p>{TABBY[s.rescue!].news}</p>
+        {TABBY[s.rescue!].replies.map((r, i) => <button key={i} onClick={() => act({ type: 'tabby', index: i })}>{r.label}</button>)}
+      </>
+    )
+
+    case 'preview': {
+      const lines = [...CAT_IDS.filter((c) => s.places[c] === 'home').map((c) => PREVIEW.cat[c]), ...(s.rescue === 'accept' ? [PREVIEW.kiji] : [])]
+      return <><h1>試しに開けた日</h1><Lines lines={[PREVIEW.open, ...(lines.length ? lines.slice(0, 2) : [PREVIEW.none]), PREVIEW.close]} />{next()}</>
     }
 
     case 'payment': {

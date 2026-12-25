@@ -62,6 +62,8 @@ export type Scene =
   | { type: 'neighbor' }
   | { type: 'surgery' }
   | { type: 'rescue' }
+  | { type: 'tabby' }
+  | { type: 'preview' }
   | { type: 'payment' }
   | { type: 'self'; cat: CatId; answers: number[] }
   | { type: 'notice'; title: string; lines: string[] }
@@ -85,6 +87,8 @@ export interface GameState {
   nightsLeft: number
   lastNight: number
   rescue: RescueChoice | null
+  /** キジトラの知らせへの返し */
+  tabby: number | null
   selfAnswers: number[] | null
   opened: boolean | null
   /** 店の物の置き場所。結果には関係しない */
@@ -106,6 +110,7 @@ export type Action =
   | { type: 'advice'; kind: 'watch' | 'condition' | 'vet' | 'pickup' }
   | { type: 'retest'; yes: boolean }
   | { type: 'rescue'; choice: RescueChoice }
+  | { type: 'tabby'; index: number }
   | { type: 'decorate'; item: FurnitureId; cell: number }
   | { type: 'advanceDay' }
   | { type: 'night'; cat: CatId }

@@ -23,6 +23,8 @@ export interface View {
   box: [number, number, number, number]
   cats: PlacedCat[]
   people: PlacedPerson[]
+  /** 保護依頼のキジトラ。店の猫ではないので、触れても何も起きない */
+  kiji: { at: P3; mood: Reaction['mood']; size: number } | null
   /** 屋根を外して中を見せる家 */
   open: ApplicantId | null
   time: 'day' | 'evening' | 'night'
@@ -80,13 +82,14 @@ export const shopStage = (day: number): number => SHOP_STAGES.filter((x) => x.da
 export function houseStatus(s: GameState, a: ApplicantId): { text: string; trial: Trial | null } {
   const trial = s.trials.find((x) => x.applicant === a && x.status !== 'returned') ?? null
   const text = trial ? { active: 'トライアル中', foster: '預かり中', formal: '家族になった', returned: '' }[trial.status]
-    : s.interviews[a].status === 'held' ? '返事を待っている' : ''
+    : s.rescue === a ? '預かり中' : s.interviews[a].status === 'held' ? '返事を待っている' : ''
   return { text, trial }
 }
 
 export function viewOf(s: GameState, ui: { title?: boolean; spot?: Spot | null; imagined?: CatId | null } = {}): View {
   const home = CAT_IDS.filter((c) => s.places[c] === 'home' || s.places[c] === 'self')
-  const base: View = { box: LIVING, cats: [], people: [], open: null, time: 'day', mark: null, says: [], labels: false, dream: false, carrier: false }
+  const tabbyHome = s.rescue === 'noda' || s.rescue === 'kataoka' ? s.rescue : null
+  const base: View = { kiji: s.rescue === 'accept' ? { at: [42, 62, 0], mood: s.tabby === null ? 'wary' : 'relaxed', size: 0.3 } : null, box: LIVING, cats: [], people: [], open: null, time: 'day', mark: null, says: [], labels: false, dream: false, carrier: false }
   const put = (cat: CatId, r: Reaction, at: P3, stamp = '', size = SIZE): PlacedCat => ({ cat, ...r, at, size, stamp, roam: false })
   const feature = (cat: CatId, r: Reaction, stamp = '') => put(cat, r, PROPS[r.prop], stamp)
   const resting = (except: CatId[] = []) => home.filter((c) => !except.includes(c)).map((c) => put(c, still('relaxed'), REST[c]))
@@ -107,7 +110,7 @@ export function viewOf(s: GameState, ui: { title?: boolean; spot?: Spot | null; 
     const spots: [number, number][] = [[98, 30], [144, 36], [122, 68]]
     return FAMILY[a].map((who, i) => ({ who, at: spots[i], talk: talk && i === 0 }))
   }
-  const atHouse = (a: ApplicantId, cats: CatId[], r: Reaction): View => ({ ...base, box: houseCam(a), open: a, cats: [...idle(false), ...inside(a, cats, r)] })
+  const atHouse = (a: ApplicantId, cats: CatId[], r: Reaction): View => ({ ...base, box: houseCam(a), open: a, cats: [...idle(false), ...inside(a, cats, r)], ...(tabbyHome === a ? { kiji: { at: [LOTS[a].x + 31, LOTS[a].y + 31, LOTS[a].base], mood: 'normal' as const, size: 0.26 } } : {}) })
   const above = (a: ApplicantId, h: number): [number, number] => iso(LOTS[a].x + HOUSE / 2, LOTS[a].y + HOUSE / 2, LOTS[a].base + h)
 
   const scene = s.scene
@@ -122,6 +125,7 @@ export function viewOf(s: GameState, ui: { title?: boolean; spot?: Spot | null; 
     if (spot.kind === 'shop') return { ...v, box: SHOP, labels: false }
     if (spot.kind === 'cat') return { ...v, box: cam(iso(...(cats.find((c) => c.cat === spot.id)?.at ?? IDLE[spot.id])), 190, 130, 16), labels: false }
     const { trial } = houseStatus(s, spot.id)
+    if (spot.id === tabbyHome) return { ...v, ...atHouse(tabbyHome, [], still('normal')), cats: v.cats }
     return trial ? { ...v, ...atHouse(spot.id, trial.cats, still('normal')), cats: [...v.cats, ...inside(spot.id, trial.cats, still('normal'))] }
       : { ...v, box: cam(above(spot.id, 0), 170, 140, 20), labels: false }
   }
@@ -182,6 +186,10 @@ export function viewOf(s: GameState, ui: { title?: boolean; spot?: Spot | null; 
     case 'retest': return { ...base, carrier: true, cats: [...resting(['sumi']), feature('sumi', still('normal'))] }
     case 'surgery': return { ...base, time: 'night', box: cam(iso(...PROPS.blanket), 160, 108, 16), cats: [...resting(['kohaku']), feature('kohaku', still('asleep', 'blanket'))] }
     case 'rescue': return { ...base, box: cam(iso(58, 18), 180, 120, 24), mark: { icon: 'phone', at: iso(62, 14, 58) }, cats: resting() }
+    case 'tabby': return tabbyHome ? { ...atHouse(tabbyHome, [], still('normal')), mark: { icon: 'letter', at: above(tabbyHome, 48) } }
+      : { ...base, cats: resting(), ...(base.kiji ? { box: cam(iso(...base.kiji.at), 170, 120, 16) } : { box: cam(iso(58, 18), 180, 120, 24), mark: { icon: 'letter' as const, at: iso(62, 14, 58) } }) }
+    case 'preview': return { ...base, box: SHOP, people: [{ who: 'neighbor', at: cellAt(free[0]), talk: true }, { who: 'guest1', at: cellAt(free[1]), talk: false }, { who: 'guest2', at: cellAt(free[2]), talk: false }],
+      cats: idle(false).map((c) => (s.places[c.cat] === 'home' ? visit(favorite(c.cat)!, c) : c)) }
     case 'payment': return { ...base, box: cam(iso(58, 18), 180, 120, 24), mark: { icon: 'coin', at: iso(62, 14, 58) }, cats: resting() }
     case 'self': return { ...base, people: [{ who: 'friend', at: [124, 42], talk: true }], cats: [...resting([scene.cat]), put(scene.cat, still('normal'), [80, 64, 0])] }
 

@@ -418,6 +418,8 @@
 - ENDING.rescue.accept：空き家から来たキジトラは、新しい寝床にも慣れた。名前は、まだ考えている。
 - ENDING.rescue.wait：待ってもらったキジトラは、今もあの人が毎日見に行っている。次に空く場所は、もう決めてある。
 - ENDING.rescue.foster：キジトラは、預かり先で元気にしている。写真の写りは、いつもぶれている。
+- ENDING.rescue.noda：野田さんの家のキジトラは、縁側の窓辺でよく鳴く。返事をする声が、二つある。
+- ENDING.rescue.kataoka：片岡さんの家のキジトラは、ふすま越しに先住猫と鳴き交わしている。
 - FORMAL_NOTE：正式譲渡の書類に、名前が並んだ。
 - FOSTER_REFLECTION：正式な譲渡ではなく、預かりとして託した。
 - INTRO 1 1：会社を辞めた。
@@ -452,6 +454,13 @@
 - PAIRING.hard：整えられないと知ったうえで託すか、別の道を選ぶか。
 - PAPERS_LATER.sumi：手術済み。再検査を受け、病状と薬が分かっている
 - PAPERS_LATER.kohaku：検査、ワクチン、手術済み
+- PREVIEW.open：机を拭いて、半日だけ扉を開けてみた。近所の人が、三人来た。
+- PREVIEW.cat.mugi：お茶を飲む人の後ろを、むぎがついて歩いた。
+- PREVIEW.cat.sumi：すみは、離れた所から見ていた。誰も、手を伸ばさずにいてくれた。
+- PREVIEW.cat.kohaku：鞄の紐に、こはくが飛びついた。持ち主が、いちばん笑っていた。
+- PREVIEW.kiji：奥でキジトラが鳴くと、みんなの声が少し小さくなった。
+- PREVIEW.none：猫はいない。壁の写真を見て、「この子は、どこへ行ったの」と聞かれた。送り出した家の話を、ひとつずつした。
+- PREVIEW.close：お代は、まだもらわなかった。「次は、いつ？」と聞かれた。
 - REPORT.notEating：それと、昨日から、ごはんに口をつけていないんです。
 - REPORT.notEatingSafe：水は飲んでいて、呼ぶと耳がこちらを向きます。
 - REPORT.notEatingNote：隠れるのは、慣れる途中の様子。でも、食べないのは別だ。早めに診てもらったほうがいい。
@@ -467,14 +476,19 @@
 - REPORT.homeAgain：合う家の手がかりが増えた。
 - RESCUE.call 1：保護依頼の電話が鳴った。
 - RESCUE.call 2：「取り壊す空き家に、猫が一匹いるんです。キジトラで、人が近づくと鳴くんです」
+- RESCUE.call 3：「離れると、もっと鳴くんですけどね」
 - RESCUE.room：この家には、あと一匹ぶんの場所がある。
 - RESCUE.full：この家で守れるのは三匹まで。トライアル中の猫が戻る場所も、空けておきたい。今は、いっぱいだ。
 - RESCUE.labels.accept：受け入れる
 - RESCUE.labels.wait：待ってもらう
 - RESCUE.labels.foster：預かり先を一緒に探す
+- RESCUE.labels.noda：野田さん夫婦に声をかける
+- RESCUE.labels.kataoka：片岡さん夫婦に声をかける
 - RESCUE.results.accept：「今日、迎えに行きます」部屋の隅に、新しい寝床を用意した。
 - RESCUE.results.wait：今いる猫を守るために、待ってもらうことにした。電話の人は、それまで毎日様子を見に行くと言ってくれた。
 - RESCUE.results.foster：電話の人と一緒に、心当たりを順にあたった。三軒目で、預かれるという人が見つかった。
+- RESCUE.results.noda：「空き家で鳴いている子ですか。……家の中に声がするのは、いいものです」病院で診てもらってから、まずは預かりとして送り届けた。
+- RESCUE.results.kataoka：「うちの子に、聞いてみます」少し間があった。「押し入れから、返事がありました」病院で診てもらってから、まずは預かりとして送り届けた。
 - RETEST.ask 1：すみの再検査をどうするか、病院から確認の電話があった。
 - RETEST.ask 2：受ければ、病状と必要な薬がはっきりする。
 - RETEST.yes：すみをキャリーに入れて、病院へ行った。病状が分かり、薬の飲ませ方も教わった。帰り道、すみは一度だけ鳴いた。
@@ -509,6 +523,41 @@
 - SURGERY.home：こはくの不妊手術の日。夕方、迎えに行くと、まだ眠そうな顔をしていた。
 - SURGERY.away：こはくの不妊手術の日。一度こちらへ戻り、手術を受けた。落ち着いたのを確かめて、また家へ送り届けた。
 - SURGERY.self：こはくの不妊手術の日。夕方、一緒に帰った。今夜は走らないように、紐は全部しまった。
+- TABBY.accept.news：空き家から来たキジトラは、寝床の端で丸くなっている。離れると鳴いて、戻ると黙る。
+- TABBY.accept.replies 1.label：となりで本を読む
+- TABBY.accept.replies 1.text：ページをめくるたび、片目が開く。夜には、鳴かずに眠っていた。
+- TABBY.accept.replies 1.after：本を開くと、膝の横に来る。
+- TABBY.accept.replies 2.label：少しずつ、離れる時間を延ばす
+- TABBY.accept.replies 2.text：一分、三分、五分。戻るたびに、前足をそろえて待っていた。
+- TABBY.accept.replies 2.after：出かける時は、もう鳴かない。窓から見ている。
+- TABBY.wait.news：電話の人から、写真が届いた。空き家の窓に、キジトラの耳だけが写っている。
+- TABBY.wait.replies 1.label：毛布を届けに行く
+- TABBY.wait.replies 1.text：毛布を置いて、少し離れた。振り向くと、もう上に乗っていた。
+- TABBY.wait.replies 1.after：届けた毛布が、寝床になっている。
+- TABBY.wait.replies 2.label：取り壊しを待てないか、一緒に頼む
+- TABBY.wait.replies 2.text：電話の人と二人で頭を下げた。春まで待ってもらえることになった。
+- TABBY.wait.replies 2.after：空き家の取り壊しは、春まで延びた。
+- TABBY.foster.news：預かり先から、写真が届いた。鳴いている途中らしく、口だけがぶれている。
+- TABBY.foster.replies 1.label：鳴く時の様子を、詳しく聞く
+- TABBY.foster.replies 1.text：人が見えなくなった時だけ、だという。姿の見える場所に寝床を移してもらった。
+- TABBY.foster.replies 1.after：寝床は今も、人の見える場所にある。
+- TABBY.foster.replies 2.label：写真を、壁に貼る
+- TABBY.foster.replies 2.text：大きく開いた口が、壁の真ん中に来た。見るたびに、少し笑ってしまう。
+- TABBY.foster.replies 2.after：壁の写真は、三枚に増えた。
+- TABBY.noda.news：「離れると鳴くものですから、交代で隣に座っております」電話の向こうで、本当に鳴いていた。
+- TABBY.noda.replies 1.label：柱の様子を聞く
+- TABBY.noda.replies 1.text：「前の猫の爪跡の上に、新しいのが重なりましてね」声が、少し弾んでいた。
+- TABBY.noda.replies 1.after：柱の爪跡は、数えるのをやめたそうだ。
+- TABBY.noda.replies 2.label：疲れていないか聞く
+- TABBY.noda.replies 2.text：「昼寝が増えました。猫も入れて、三人で」
+- TABBY.noda.replies 2.after：昼寝の時間は、いつの間にか三時に決まった。
+- TABBY.kataoka.news：「よく鳴くので、うちの子が、ふすまの向こうで聞き耳を立てています」
+- TABBY.kataoka.replies 1.label：部屋を分けたまま、声で慣れてもらう
+- TABBY.kataoka.replies 1.text：「そうします。まずは、ふすま一枚ぶんですね」
+- TABBY.kataoka.replies 1.after：ふすまは、夜だけ少し開けてあるそうだ。
+- TABBY.kataoka.replies 2.label：匂いのついた布を、交換してもらう
+- TABBY.kataoka.replies 2.text：「うちの子、布の上で寝てしまいました」折り返しの電話は、小さな声だった。
+- TABBY.kataoka.replies 2.after：交換した布は、どちらのものか、もう分からない。
 - TAGLINE：猫を、合う家へ送り出す30日。
 
 ## 店に置く物

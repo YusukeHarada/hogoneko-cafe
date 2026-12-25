@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { APPLICANTS, CHECKED, TOPIC_IDS, TOPICS } from '../data/applicants.ts'
 import { CATS } from '../data/cats.ts'
-import { LIMITS } from '../data/schedule.ts'
+import { DAYS, LIMITS, RESCUE_DAY } from '../data/schedule.ts'
 import { DECLINE_REASONS, PAIRING } from '../data/texts.ts'
 import type { CatId, TopicId } from '../data/types.ts'
 import { foundConcerns, homeCats, offeredConditions } from '../game/engine.ts'
@@ -136,7 +136,7 @@ export function InterviewView({ s, scene, act, imagine }: { s: GameState; scene:
       {wishHere && <button onClick={() => go('trial', p.wish)}>{wish.name}のトライアルに進む</button>}
       {cats.some((c) => c !== p.wish) && <button onClick={() => go('other')}>別の猫を薦める</button>}
       {cats.length > 0 && <button onClick={() => go('foster')}>預かりとして託す</button>}
-      {scene.via !== 'deadline' && <button onClick={() => act({ type: 'hold' })}>{scene.via === 'home' ? 'まだ考える' : '保留する'}{scene.via === 'first' && <small>7日待ってもらえる</small>}</button>}
+      {scene.via !== 'deadline' && <button onClick={() => act({ type: 'hold' })}>{scene.via === 'home' ? 'まだ考える' : '保留する'}{scene.via === 'first' && <small>7日待ってもらえる{cats.length === 0 && s.day + DAYS.hold > RESCUE_DAY && '。次の猫が来たら、声をかけられる'}</small>}</button>}
       {scene.via === 'deadline' && <button onClick={() => act({ type: 'lapse' })}>返事をしないまま過ごす</button>}
       <button onClick={() => go('decline')}>今回は見送る</button>
       {canThink && <button className="link" onClick={() => act({ type: 'step', step: 'think' })}>猫の癖と重ねて考える（あと{iv.triesLeft}回）</button>}

@@ -5,7 +5,7 @@ const KEY = 'hogineko-cafe:v3'
 
 const SCENES: Record<Scene['type'], true> = {
   intro: true, cat: true, interview: true, sendoff: true, report: true, formal: true, return: true, deadline: true,
-  retest: true, neighbor: true, surgery: true, rescue: true, payment: true, self: true, notice: true,
+  retest: true, neighbor: true, surgery: true, rescue: true, tabby: true, preview: true, payment: true, self: true, notice: true,
   letters: true, ending: true, album: true,
 }
 const PLACES = ['home', 'trial', 'formal', 'foster', 'self']
@@ -29,7 +29,7 @@ export function parseSave(raw: string | null): GameState | null {
       && s.queue.every(isScene)
       && ['mugi', 'sumi', 'kohaku'].every((c) => PLACES.includes(s.places?.[c as 'mugi']))
       && ['miura', 'saeki', 'mizuno', 'noda', 'kataoka'].every((a) => ['asked', 'pairs'].every((k) => Array.isArray(s.interviews?.[a as 'miura']?.[k as 'asked'])))
-    return ok ? { ...s, decor: decorOf(s) } : null
+    return ok ? { ...s, decor: decorOf(s), tabby: s.tabby ?? null } : null
   } catch {
     return null
   }

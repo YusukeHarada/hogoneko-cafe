@@ -1,7 +1,7 @@
 import { APPLICANTS } from '../data/applicants.ts'
 import { CAT_IDS } from '../data/cats.ts'
 import { MATCHES } from '../data/matches.ts'
-import { COMPANION_LETTER, ENDING, FOSTER_REFLECTION } from '../data/texts.ts'
+import { COMPANION_LETTER, ENDING, FOSTER_REFLECTION, TABBY } from '../data/texts.ts'
 import type { CatId } from '../data/types.ts'
 import { remainingConcerns } from './rules.ts'
 import type { GameState, Trial } from './state.ts'
@@ -66,6 +66,6 @@ export function endingLines(s: GameState): string[] {
   if (s.places.kohaku === 'home') lines.push(ENDING.kohaku)
   const self = CAT_IDS.find((c) => s.places[c] === 'self')
   if (self) lines.push(ENDING.self[self])
-  if (s.rescue) lines.push(ENDING.rescue[s.rescue])
+  if (s.rescue) lines.push(ENDING.rescue[s.rescue] + (s.tabby === null ? '' : TABBY[s.rescue].replies[s.tabby].after))
   return lines
 }
