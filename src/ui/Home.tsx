@@ -4,8 +4,12 @@ import { CAT_IDS, CATS } from '../data/cats.ts'
 import { MONEY } from '../data/money.ts'
 import { DAYS } from '../data/schedule.ts'
 import type { CatId } from '../data/types.ts'
+import { CatPortrait } from './CatArt.tsx'
+import type { Mood } from '../data/reactions.ts'
 import { canNight, canSelfAdopt, heldApplicants, homeCats, nextEventDay } from '../game/engine.ts'
 import type { Action, GameState } from '../game/state.ts'
+
+const HOME_MOODS: Record<CatId, Mood> = { mugi: 'normal', sumi: 'relaxed', kohaku: 'asleep' }
 
 function whereabouts(s: GameState, cat: CatId): string {
   const place = s.places[cat]
@@ -24,7 +28,12 @@ export function Home({ s, act, toTitle }: { s: GameState; act: (a: Action) => vo
     <>
       <h1>家</h1>
       <ul className="cats">
-        {CAT_IDS.map((id) => <li key={id}><strong>{CATS[id].name}</strong><span>{whereabouts(s, id)}</span></li>)}
+        {CAT_IDS.map((id) => (
+          <li key={id} className={s.places[id] === 'home' || s.places[id] === 'self' ? '' : 'away'}>
+            <CatPortrait cat={id} mood={HOME_MOODS[id]} />
+            <div><strong>{CATS[id].name}</strong>{whereabouts(s, id)}</div>
+          </li>
+        ))}
       </ul>
 
       {heldApplicants(s).map((a) => (

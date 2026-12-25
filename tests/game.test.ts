@@ -19,7 +19,7 @@ function options(s: GameState): Action[] {
     ...(canSelfAdopt(s) ? homeCats(s).map((cat): Action => ({ type: 'startSelf', cat })) : []),
   ]
   switch (sc.type) {
-    case 'cat': return sc.picks.length >= 3 ? next : (['wait', 'reach', 'watch'] as const).map((act) => ({ type: 'care', act }))
+    case 'cat': return sc.picks.length >= 2 ? next : (['wait', 'reach', 'watch'] as const).map((act) => ({ type: 'care', act }))
     case 'interview': {
       if (sc.step === 'form') return [{ type: 'step', step: 'ask' }]
       const iv = s.interviews[sc.applicant]
@@ -27,8 +27,8 @@ function options(s: GameState): Action[] {
         ...(iv.asked.length < 3 ? TOPIC_IDS.filter((t) => !iv.asked.includes(t)).map((topic): Action => ({ type: 'ask', topic })) : [])]
       return [
         ...homeCats(s).flatMap((cat): Action[] => {
-          const t = offeredConditions(s, sc.applicant, cat).filter((c) => c.available).map((c) => c.concern.topic)
-          const sets = [[], ...t.map((x) => [x]), ...(t.length > 1 ? [t] : [])]
+          const t = offeredConditions(s, sc.applicant, cat).filter((c) => c.available).map((c) => c.topic)
+          const sets = [[], ...t.map((x) => [x]), ...t.flatMap((x, i) => t.slice(i + 1).map((y) => [x, y]))]
           return [...sets.map((conditions): Action => ({ type: 'propose', mode: 'trial', cat, conditions })),
             { type: 'propose', mode: 'foster', cat, conditions: [] }]
         }),
@@ -36,7 +36,7 @@ function options(s: GameState): Action[] {
         { type: 'decline', reason: 0 },
       ]
     }
-    case 'sendoff': return (['blanket', 'string', 'box'] as const).map((item) => ({ type: 'item', item }))
+    case 'sendoff': return (['blanket', 'scratcher', 'box'] as const).map((item) => ({ type: 'item', item }))
     case 'report': return sc.n === 2 ? next : reportView(s, sc).advice.map((kind) => ({ type: 'advice', kind }))
     case 'deadline': return [{ type: 'reply', applicant: sc.applicant }, { type: 'lapse' }]
     case 'retest': return [{ type: 'retest', yes: true }, { type: 'retest', yes: false }]
@@ -59,7 +59,7 @@ function play(script: {
   advice?: Action
   retest?: boolean
   selfAdopt?: CatId
-  item?: 'blanket' | 'string' | 'box'
+  item?: 'blanket' | 'scratcher' | 'box'
 }, until: (s: GameState) => boolean = (s) => s.scene?.type === 'album') {
   let s = newGame()
   for (let i = 0; i < 500 && !until(s); i++) {
@@ -197,6 +197,19 @@ describe('個別の場面', () => {
     const s = play({}, (x) => x.scene?.type === 'interview' && x.scene.step === 'decide')
     expect(step(s, trial('mugi', ['contact']))).toBe(s)
   })
+  it('質問した話題には必ず条件が並び、付けられるのは2つまで', () => {
+    const s = play({ ask: { miura: ['contact', 'home', 'cost'] } }, (x) => x.scene?.type === 'interview' && x.scene.step === 'decide')
+    expect(offeredConditions(s, 'miura', 'mugi').map((o) => o.name)).toEqual(['触り方を約束する', '玄関前に柵を付ける', 'かかりつけの病院を先に決める'])
+    expect(offeredConditions(s, 'miura', 'sumi').map((o) => o.topic)).toEqual(['contact', 'home', 'cost'])
+    expect(step(s, trial('mugi', ['contact', 'home', 'cost']))).toBe(s)
+    expect(step(s, trial('mugi', ['contact', 'cost'])).scene?.type).toBe('sendoff')
+  })
+  it('1回の場面で選べるのは2回', () => {
+    let s = play({}, (x) => x.scene?.type === 'cat')
+    s = step(step(s, { type: 'care', act: 'wait' }), { type: 'care', act: 'reach' })
+    expect(step(s, { type: 'care', act: 'watch' })).toBe(s)
+    expect(s.clues).toHaveLength(2)
+  })
   it('引き取りは8日目から。1匹だけ', () => {
     const early = play({}, (x) => x.scene === null && x.day === 5)
     expect(canSelfAdopt(early)).toBe(false)
@@ -216,7 +229,7 @@ describe('個別の場面', () => {
     expect(step(s, { type: 'rescue', choice: 'accept' })).toBe(s)
   })
   it('壊れた保存は読まない', () => {
-    for (const raw of [null, '', '{', 'null', '1', '{}', '{"version":1,"day":3}', '{"version":0}']) expect(parseSave(raw)).toBeNull()
+    for (const raw of [null, '', '{', 'null', '1', '{}', '{"version":2,"day":3}', '{"version":1}']) expect(parseSave(raw)).toBeNull()
     const g = newGame()
     expect(parseSave(JSON.stringify(g))).toEqual(g)
     expect(parseSave(JSON.stringify({ ...g, scene: { type: 'x' } }))).toBeNull()

@@ -1,5 +1,5 @@
 // ここにある言葉はすべて下書き（品と条件・選択肢の名前を除く）
-import type { CatId, ItemId, RescueChoice } from './types.ts'
+import type { CatId, ItemId, RescueChoice, TopicId } from './types.ts'
 
 export const TITLE = '保護猫カフェ（仮題）'
 export const TAGLINE = '猫を、合う家へ送り出す30日。'
@@ -10,12 +10,23 @@ export const INTRO: string[][] = [
   ['店はまだない。', '家には、預かっている猫が三匹いる。', '茶トラのむぎ。黒猫のすみ。三毛のこはく。', '開店の準備をしながら、合う家を探す。'],
 ]
 
-export const ITEM_IDS: ItemId[] = ['blanket', 'string', 'box']
+export const ITEM_IDS: ItemId[] = ['blanket', 'scratcher', 'box']
 export const ITEMS: Record<ItemId, { name: string; note: string }> = {
   blanket: { name: '毛布', note: 'この家で使っていたもの。匂いがついている。' },
-  string: { name: 'ひも', note: '遊ぶ時だけ出して、終わったらしまう。' },
+  scratcher: { name: '爪とぎ', note: '段ボールの爪とぎ。もう、少しへこんでいる。' },
   box: { name: '空き箱', note: '猫のほうから入った箱。' },
 }
+
+/** 心配ごとに当たらない話題でも選べる条件。付けても害はないが、枠は2つまで */
+export const EXTRA_CONDITIONS: Record<TopicId, string> = {
+  absent: '留守番は、短い時間から慣らす',
+  home: '窓と玄関を一緒に見て回る',
+  household: '来客の日に休める部屋を決める',
+  cost: 'かかりつけの病院を先に決める',
+  contact: '最初は、猫のほうから来るのを待つ',
+  future: '引受先の連絡先を書いておく',
+}
+export const HARD_TO_ARRANGE = '聞いた話の中には、約束だけでは変えられない暮らしもある。'
 
 export const DECLINE_REASONS: { reason: string; path: string }[] = [
   { reason: '今いる猫の癖と、暮らしの形が重なりにくい', path: '合いそうな猫が来たら、こちらから連絡すると伝えた。' },

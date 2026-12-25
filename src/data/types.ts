@@ -2,7 +2,7 @@ export type CatId = 'mugi' | 'sumi' | 'kohaku'
 export type ApplicantId = 'miura' | 'saeki' | 'mizuno' | 'noda' | 'kataoka'
 export type TopicId = 'absent' | 'home' | 'household' | 'cost' | 'contact' | 'future'
 export type CareAct = 'wait' | 'reach' | 'watch'
-export type ItemId = 'blanket' | 'string' | 'box'
+export type ItemId = 'blanket' | 'scratcher' | 'box'
 export type RescueChoice = 'accept' | 'wait' | 'foster'
 
 export interface Concern {

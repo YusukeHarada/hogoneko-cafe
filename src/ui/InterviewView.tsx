@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { APPLICANTS, CHECKED, TOPIC_IDS, TOPICS } from '../data/applicants.ts'
 import { CATS } from '../data/cats.ts'
 import { LIMITS } from '../data/schedule.ts'
-import { DECLINE_REASONS } from '../data/texts.ts'
+import { DECLINE_REASONS, HARD_TO_ARRANGE } from '../data/texts.ts'
 import type { CatId, TopicId } from '../data/types.ts'
-import { homeCats, offeredConditions } from '../game/engine.ts'
+import { heardHardTopic, homeCats, offeredConditions } from '../game/engine.ts'
+import { CatPortrait } from './CatArt.tsx'
 import type { Action, GameState, Scene } from '../game/state.ts'
 
 type Mode = 'menu' | 'trial' | 'other' | 'foster' | 'decline'
@@ -32,7 +33,7 @@ export function InterviewView({ s, scene, act }: { s: GameState; scene: Extract<
       <h1>面談：{p.name}</h1>
       <div className="box">
         <p><strong>申込書</strong></p>
-        <p>{p.name}（{p.profile}）<br />希望：{wish.name}（{wish.look}）</p>
+        <div className="cathead"><CatPortrait cat={p.wish} mood="normal" /><p>{p.name}（{p.profile}）<br />希望：{wish.name}（{wish.look}）</p></div>
         <p>{p.form}</p>
         <p className="note">{CHECKED}</p>
       </div>
@@ -65,18 +66,20 @@ export function InterviewView({ s, scene, act }: { s: GameState; scene: Extract<
       <>
         <h1>{CATS[cat].name}を{p.name}の家へ</h1>
         {heard}
-        {offered.length === 0 ? <p>聞いた話の中に、前もって約束しておくことは見当たらない。</p> : (
+        {offered.length === 0 ? <p>前もって約束しておくことは、まだ決まっていない。</p> : (
           <fieldset>
             <legend>聞いた話から、整えておくこと</legend>
-            {offered.map(({ concern: c, available }) => (
+            <p className="note">約束してもらうのは、{LIMITS.conditions}つまで</p>
+            {offered.map((c) => (
               <label key={c.topic}>
-                <input type="checkbox" disabled={!available} checked={conds.includes(c.topic)}
+                <input type="checkbox" disabled={!c.available || (conds.length >= LIMITS.conditions && !conds.includes(c.topic))} checked={conds.includes(c.topic)}
                   onChange={(e) => setConds(e.target.checked ? [...conds, c.topic] : conds.filter((x) => x !== c.topic))} />
-                <span>{c.condition}{!available && <small>今は{CATS[c.pairWith!].name}が家にいない</small>}</span>
+                <span>{c.name}{!c.available && <small>今は{CATS[c.pairWith!].name}が家にいない</small>}</span>
               </label>
             ))}
           </fieldset>
         )}
+        {heardHardTopic(s, p.id, cat) && <p>{HARD_TO_ARRANGE}</p>}
         <button className="primary" onClick={() => act({ type: 'propose', mode: 'trial', cat, conditions: conds })}>トライアルに進む</button>
         {cancel}
       </>

@@ -4,6 +4,7 @@ import { TAGLINE, TITLE } from '../data/texts.ts'
 import { money, newGame, step } from '../game/engine.ts'
 import { clearGame, loadGame, saveGame } from '../game/save.ts'
 import type { Action, GameState } from '../game/state.ts'
+import { CatStage } from './CatArt.tsx'
 import { ClueBook } from './ClueBook.tsx'
 import { Home } from './Home.tsx'
 import { SceneView } from './SceneView.tsx'
@@ -30,6 +31,7 @@ export function App() {
   if (!game) {
     return (
       <main className="page title" ref={main} tabIndex={-1}>
+        <CatStage cats={[{ cat: 'mugi', mood: 'normal', gesture: 'still', prop: 'room' }, { cat: 'sumi', mood: 'relaxed', gesture: 'still', prop: 'room' }, { cat: 'kohaku', mood: 'normal', gesture: 'still', prop: 'room' }]} />
         <h1>{TITLE}</h1>
         <p>{TAGLINE}</p>
         {confirming ? (

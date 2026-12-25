@@ -2,7 +2,7 @@
 
 猫を、合う家へ送り出す30日のゲーム（仮題：保護猫カフェ）の試作。仕様は [GAME_DESIGN.md](GAME_DESIGN.md)。
 
-今は**段階B**（仮の見た目で、最初から結びまで遊べる）まで。猫の絵と画面の仕上げは段階Cで行う。
+段階A〜C（規則、通しで遊べる流れ、猫の絵と画面の仕上げ）まで完成している。一般公開の前に、試遊と専門家の確認が要る（[docs/REVIEW.md](docs/REVIEW.md)）。
 
 ```sh
 npm install
@@ -14,6 +14,7 @@ npm run drafts   # 下書きの一覧 docs/DRAFTS.md を作り直す
 
 - `src/data`：猫、申込者、心配ごと、金額、日程、台詞
 - `src/game`：画面から切り離した規則と進行
-- `src/ui`：画面
+- `src/ui`：画面（猫の絵は `CatArt.tsx` のSVG）
 - `docs/DRAFTS.md`：仕様書になく、書き足した言葉の一覧
+- `docs/REVIEW.md`：試遊で聞くことと、公開前に確認してもらうこと
 - `docs/PROPOSALS.md`：仕様に入れていない提案

@@ -4,9 +4,9 @@ import { MATCHES } from '../data/matches.ts'
 import { MONEY } from '../data/money.ts'
 import { DAYS, LIMITS, SCHEDULE } from '../data/schedule.ts'
 import {
-  DECLINE_REASONS, INTRO, REPORT, RESCUE, RETEST, SELF_DONE, SELF_QUESTIONS,
+  DECLINE_REASONS, EXTRA_CONDITIONS, INTRO, REPORT, RESCUE, RETEST, SELF_DONE, SELF_QUESTIONS,
 } from '../data/texts.ts'
-import type { ApplicantId, CatId, Concern, TopicId } from '../data/types.ts'
+import type { ApplicantId, CatId, TopicId } from '../data/types.ts'
 import { letterTargets } from './letters.ts'
 import {
   canOpen, conditionAvailable, hasRoom, keepCost, outcomeOf, remainingConcerns, revealedConcern,
@@ -30,11 +30,23 @@ export function trialRemaining(s: GameState, t: Trial) {
 }
 
 /** 面談で選べる条件。質問した話題に対応するものだけ */
-export function offeredConditions(s: GameState, applicant: ApplicantId, cat: CatId): { concern: Concern; available: boolean }[] {
-  return MATCHES[applicant][cat].concerns
-    .filter((c) => c.condition !== null && s.interviews[applicant].asked.includes(c.topic))
-    .map((concern) => ({ concern, available: conditionAvailable(concern, s.places) }))
+export interface Offer { topic: TopicId; name: string; available: boolean; pairWith?: CatId }
+export function offeredConditions(s: GameState, applicant: ApplicantId, cat: CatId): Offer[] {
+  return s.interviews[applicant].asked.flatMap((topic): Offer[] => {
+    const c = MATCHES[applicant][cat].concerns.find((x) => x.topic === topic)
+    if (!c) return [{ topic, name: EXTRA_CONDITIONS[topic], available: true }]
+    if (c.condition === null) return []
+    return [{ topic, name: c.condition, available: conditionAvailable(c, s.places), pairWith: c.pairWith }]
+  })
 }
+
+/** 聞いた話の中に、条件では整えられないものがあるか */
+export const heardHardTopic = (s: GameState, applicant: ApplicantId, cat: CatId): boolean =>
+  MATCHES[applicant][cat].concerns.some((c) => c.condition === null && s.interviews[applicant].asked.includes(c.topic))
+
+/** 付けた条件の名前 */
+export const conditionName = (t: Trial, topic: TopicId): string =>
+  MATCHES[t.applicant][t.cats[0]].concerns.find((c) => c.topic === topic)?.condition ?? EXTRA_CONDITIONS[topic]
 
 export type ReportScene = Extract<Scene, { type: 'report' }>
 
@@ -63,7 +75,7 @@ export function newGame(): GameState {
     APPLICANT_IDS.map((a) => [a, { status: 'none', asked: [], heldDay: null } satisfies Interview]),
   ) as unknown as GameState['interviews']
   return enterDay({
-    version: 1, day: 0, epilogue: false, ledger: [], scene: null, queue: [],
+    version: 2, day: 0, epilogue: false, ledger: [], scene: null, queue: [],
     places: { mugi: 'home', sumi: 'home', kohaku: 'home' },
     sumiKnown: false, clues: [], trials: [], interviews,
     nightsLeft: LIMITS.nights, lastNight: 0, rescue: null, selfAnswers: null, opened: null,
@@ -312,7 +324,7 @@ function stepInterview(s: GameState, scene: Extract<Scene, { type: 'interview' }
       return setInterview(s, applicant, { asked: [...iv.asked, a.topic] })
     case 'propose': {
       if (scene.step !== 'decide' || s.places[a.cat] !== 'home') return s
-      const allowed = offeredConditions(s, applicant, a.cat).filter((c) => c.available).map((c) => c.concern.topic)
+      const allowed = offeredConditions(s, applicant, a.cat).filter((c) => c.available).map((c) => c.topic)
       const conditions = a.mode === 'foster' ? [] : [...new Set(a.conditions)]
       if (conditions.length > LIMITS.conditions || conditions.some((c) => !allowed.includes(c))) return s
       return { ...s, scene: { type: 'sendoff', applicant, via, mode: a.mode, cat: a.cat, conditions } }

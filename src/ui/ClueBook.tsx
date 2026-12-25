@@ -5,6 +5,7 @@ import { MONEY } from '../data/money.ts'
 import { PAPERS_LATER } from '../data/texts.ts'
 import type { CatId } from '../data/types.ts'
 import { clueText } from '../game/engine.ts'
+import { CatPortrait } from './CatArt.tsx'
 import type { GameState } from '../game/state.ts'
 
 function papers(s: GameState, id: CatId): string {
@@ -15,16 +16,18 @@ function papers(s: GameState, id: CatId): string {
 
 export function ClueBook({ s, close }: { s: GameState; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => { ref.current?.showModal() }, [])
+  const title = useRef<HTMLHeadingElement>(null)
+  // 閉じるボタンに飛ばず、先頭から読めるようにする
+  useEffect(() => { ref.current?.showModal(); title.current?.focus() }, [])
   return (
     <dialog ref={ref} onClose={close} aria-labelledby="book-title">
-      <h2 id="book-title">手がかり帳</h2>
+      <h2 id="book-title" ref={title} tabIndex={-1}>手がかり帳</h2>
       {CAT_IDS.map((id) => {
         const clues = s.clues.filter((c) => c.cat === id)
         const cat = CATS[id]
         return (
           <section key={id}>
-            <h3>{cat.name}</h3>
+            <div className="cathead"><CatPortrait cat={id} mood="normal" /><h3>{cat.name}</h3></div>
             <p className="note">{cat.look}<br />{papers(s, id)}</p>
             {clues.length === 0 ? <p>まだ何も書いていない。</p> : (
               <ul>

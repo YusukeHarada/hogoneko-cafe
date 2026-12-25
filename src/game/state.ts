@@ -49,7 +49,7 @@ export type Scene =
   | { type: 'album' }
 
 export interface GameState {
-  version: 1
+  version: 2
   day: number
   epilogue: boolean
   ledger: { day: number; label: string; amount: number }[]
