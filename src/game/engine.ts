@@ -1,17 +1,21 @@
+import { arrived, CELLS, defaultDecor, FURNITURE_IDS } from '../data/furniture.ts'
 import { APPLICANT_IDS, APPLICANTS } from '../data/applicants.ts'
-import { CAT_IDS, CATS } from '../data/cats.ts'
+import { CARE_LABELS, CAT_IDS, CATS } from '../data/cats.ts'
 import { MATCHES } from '../data/matches.ts'
+import { MOMENTS } from '../data/moments.ts'
 import { MONEY } from '../data/money.ts'
 import { DAYS, LIMITS, SCHEDULE } from '../data/schedule.ts'
 import {
-  DECLINE_REASONS, EXTRA_CONDITIONS, INTRO, REPORT, RESCUE, RETEST, SELF_DONE, SELF_QUESTIONS,
+  DECLINE_REASONS, INTRO, REPORT, RESCUE, RETEST, SELF_DONE, SELF_QUESTIONS,
 } from '../data/texts.ts'
-import type { ApplicantId, CatId, TopicId } from '../data/types.ts'
+import type { ApplicantId, CardId, CareAct, CatId, Concern, TopicId } from '../data/types.ts'
 import { letterTargets } from './letters.ts'
 import {
   canOpen, conditionAvailable, hasRoom, keepCost, outcomeOf, remainingConcerns, revealedConcern,
 } from './rules.ts'
-import type { Action, Clue, GameState, Interview, Scene, Trial } from './state.ts'
+import type { Action, Clue, GameState, Interview, Pair, Scene, Trial } from './state.ts'
+
+const CARE_ACTS = Object.keys(CARE_LABELS) as CareAct[]
 
 // ---- 参照 ----
 
@@ -22,31 +26,64 @@ export const heldApplicants = (s: GameState): ApplicantId[] =>
   APPLICANT_IDS.filter((a) => s.interviews[a].status === 'held')
 export const canSelfAdopt = (s: GameState): boolean =>
   s.day >= DAYS.selfAdoptFrom && s.selfAnswers === null && homeCats(s).length > 0
+/** 今日の夜の時間がまだ使えるか。猫と過ごすのにも、訪ねて整えるのにも使う */
+export const eveningFree = (s: GameState): boolean => s.nightsLeft > 0 && s.lastNight !== s.day
 export const canNight = (s: GameState): boolean =>
-  s.nightsLeft > 0 && s.lastNight !== s.day && homeCats(s).length > 0
+  eveningFree(s) && homeCats(s).length > 0
 
 export function trialRemaining(s: GameState, t: Trial) {
   return remainingConcerns(t.applicant, t.cats[0], t.conditions, s.sumiKnown)
 }
 
-/** 面談で選べる条件。質問した話題に対応するものだけ */
-export interface Offer { topic: TopicId; name: string; available: boolean; pairWith?: CatId }
-export function offeredConditions(s: GameState, applicant: ApplicantId, cat: CatId): Offer[] {
-  return s.interviews[applicant].asked.flatMap((topic): Offer[] => {
-    const c = MATCHES[applicant][cat].concerns.find((x) => x.topic === topic)
-    if (!c) return [{ topic, name: EXTRA_CONDITIONS[topic], available: true }]
-    if (c.condition === null) return []
-    return [{ topic, name: c.condition, available: conditionAvailable(c, s.places), pairWith: c.pairWith }]
-  })
+// ---- 猫と過ごす ----
+
+export type CatScene = Extract<Scene, { type: 'cat' }>
+const knows = (s: GameState, cat: CatId, act: CareAct): boolean =>
+  s.clues.some((c) => c.kind === 'habit' && c.cat === cat && c.act === act)
+
+/** 今の猫の様子。癖を全部知っていれば null */
+export function currentMoment(s: GameState, scene: CatScene): number | null {
+  const all = MOMENTS[scene.cat]
+  const last = scene.turns.at(-1)
+  const from = last && last.moment !== null ? last.moment : 0
+  for (let i = 0; i < all.length; i++) {
+    const at = (from + i) % all.length
+    if (!knows(s, scene.cat, all[at].right)) return at
+  }
+  return null
 }
 
-/** 聞いた話の中に、条件では整えられないものがあるか */
-export const heardHardTopic = (s: GameState, applicant: ApplicantId, cat: CatId): boolean =>
-  MATCHES[applicant][cat].concerns.some((c) => c.condition === null && s.interviews[applicant].asked.includes(c.topic))
+// ---- 癖と話を重ねる ----
+
+/** 考える時に使える札。見つけた癖と、書類 */
+export const knownCards = (s: GameState, cat: CatId): CardId[] =>
+  [...CARE_ACTS.filter((a) => knows(s, cat, a)), 'paper']
+
+export function cardText(s: GameState, cat: CatId, card: CardId): string {
+  if (card === 'paper') return CATS[cat].paperCard
+  const c = s.clues.find((x) => x.kind === 'habit' && x.cat === cat && x.act === card)
+  return (c?.kind === 'habit' && c.withoutMugi && CATS[cat].habitWithoutMugi?.[card]) || CATS[cat].habits[card]
+}
+
+export function pairResult(applicant: ApplicantId, cat: CatId, card: CardId, topic: TopicId): Pair['result'] {
+  const c = MATCHES[applicant][cat].concerns.find((x) => x.topic === topic)
+  return !c ? 'none' : c.cards.includes(card) ? 'hit' : 'near'
+}
+
+/** この猫について気づいた心配ごと */
+export const foundConcerns = (s: GameState, applicant: ApplicantId, cat: CatId): Concern[] =>
+  MATCHES[applicant][cat].concerns.filter((c) =>
+    s.interviews[applicant].pairs.some((p) => p.result === 'hit' && p.cat === cat && p.topic === c.topic))
+
+/** 面談で選べる条件。自分で気づいた心配ごとに対応するものだけ */
+export function offeredConditions(s: GameState, applicant: ApplicantId, cat: CatId): { concern: Concern; available: boolean }[] {
+  return foundConcerns(s, applicant, cat).filter((c) => c.condition !== null)
+    .map((concern) => ({ concern, available: conditionAvailable(concern, s.places) }))
+}
 
 /** 付けた条件の名前 */
 export const conditionName = (t: Trial, topic: TopicId): string =>
-  MATCHES[t.applicant][t.cats[0]].concerns.find((c) => c.topic === topic)?.condition ?? EXTRA_CONDITIONS[topic]
+  MATCHES[t.applicant][t.cats[0]].concerns.find((c) => c.topic === topic)?.condition ?? ''
 
 export type ReportScene = Extract<Scene, { type: 'report' }>
 
@@ -59,10 +96,11 @@ export function reportView(s: GameState, scene: ReportScene) {
     trial: t,
     concern,
     addable,
+    canVisit: eveningFree(s),
     advice: scene.n === 2 ? [] : ([
       ...(scene.notEating || scene.stage === 'first' ? ['vet' as const] : []),
       ...(scene.notEating ? [] : ['watch' as const]),
-      ...(addable ? ['condition' as const] : []),
+      ...(addable && eveningFree(s) ? ['condition' as const] : []),
       'pickup' as const,
     ]),
   }
@@ -72,13 +110,13 @@ export function reportView(s: GameState, scene: ReportScene) {
 
 export function newGame(): GameState {
   const interviews = Object.fromEntries(
-    APPLICANT_IDS.map((a) => [a, { status: 'none', asked: [], heldDay: null } satisfies Interview]),
+    APPLICANT_IDS.map((a) => [a, { status: 'none', asked: [], heldDay: null, pairs: [], triesLeft: LIMITS.tries, rethought: false } satisfies Interview]),
   ) as unknown as GameState['interviews']
   return enterDay({
-    version: 2, day: 0, epilogue: false, ledger: [], scene: null, queue: [],
+    version: 3, day: 0, epilogue: false, ledger: [], scene: null, queue: [],
     places: { mugi: 'home', sumi: 'home', kohaku: 'home' },
     sumiKnown: false, clues: [], trials: [], interviews,
-    nightsLeft: LIMITS.nights, lastNight: 0, rescue: null, selfAnswers: null, opened: null,
+    nightsLeft: LIMITS.nights, lastNight: 0, rescue: null, selfAnswers: null, opened: null, decor: defaultDecor(),
   }, 1)
 }
 
@@ -117,7 +155,7 @@ function enterDay(s: GameState, day: number): GameState {
   const fixed: Scene[] = (SCHEDULE.find((d) => d.day === day)?.events ?? []).map((e): Scene => {
     switch (e.type) {
       case 'intro': return { type: 'intro', page: 0 }
-      case 'cat': return { type: 'cat', cat: e.cat, picks: [], night: false }
+      case 'cat': return { type: 'cat', cat: e.cat, turns: [], showing: 'cue', night: false }
       case 'interview': return { type: 'interview', applicant: e.applicant, step: 'form', via: 'first' }
       default: return { type: e.type }
     }
@@ -198,12 +236,17 @@ export function step(s: GameState, a: Action): GameState {
       return scene.page + 1 < INTRO.length ? { ...s, scene: { type: 'intro', page: scene.page + 1 } } : proceed(s)
 
     case 'cat': {
-      if (a.type === 'next') return scene.picks.length >= LIMITS.carePicks ? proceed(s) : s
-      if (a.type !== 'care' || scene.picks.length >= LIMITS.carePicks) return s
-      const again = scene.picks.some((p) => p.act === a.act)
+      const moment = currentMoment(s, scene)
+      if (a.type === 'next') {
+        if (scene.showing === 'cue') return moment === null ? proceed(s) : s
+        const done = scene.turns.length >= LIMITS.careTurns || (moment === null && scene.turns.at(-1)!.moment !== null)
+        return done ? proceed(s) : { ...s, scene: { ...scene, showing: 'cue' } }
+      }
+      if (a.type !== 'care' || scene.showing !== 'cue') return s
+      const hit = moment !== null && MOMENTS[scene.cat][moment].right === a.act
       const withoutMugi = s.places.mugi !== 'home'
-      const next = addClue(s, { kind: 'habit', cat: scene.cat, act: a.act, withoutMugi })
-      return { ...next, scene: { ...scene, picks: [...scene.picks, { act: a.act, again, withoutMugi }] } }
+      const next = hit ? addClue(s, { kind: 'habit', cat: scene.cat, act: a.act, withoutMugi }) : s
+      return { ...next, scene: { ...scene, showing: 'result', turns: [...scene.turns, { moment, act: a.act, hit, withoutMugi }] } }
     }
 
     case 'interview': return stepInterview(s, scene, a)
@@ -246,7 +289,7 @@ export function step(s: GameState, a: Action): GameState {
 
     case 'deadline':
       if (a.type === 'reply') {
-        return { ...s, scene: { type: 'interview', applicant: scene.applicant, step: 'decide', via: 'deadline' } }
+        return reopen(s, scene.applicant, 'deadline')
       }
       return a.type === 'lapse' ? lapse(s, scene.applicant) : s
 
@@ -297,15 +340,28 @@ function lapse(s: GameState, applicant: ApplicantId): GameState {
   return notice(setInterview(s, applicant, { status: 'done' }), `${APPLICANTS[applicant].name}からの連絡`, [APPLICANTS[applicant].lapse])
 }
 
+/** 保留した返事をする。1回だけ、もう一度考え直せる */
+function reopen(s: GameState, applicant: ApplicantId, via: 'home' | 'deadline'): GameState {
+  const next = s.interviews[applicant].rethought ? s
+    : setInterview(s, applicant, { triesLeft: LIMITS.tries, rethought: true })
+  return { ...next, scene: { type: 'interview', applicant, step: 'decide', via } }
+}
+
 function stepHome(s: GameState, a: Action): GameState {
+  if (a.type === 'decorate') {
+    if (!arrived(s.day).includes(a.item) || !Number.isInteger(a.cell) || a.cell < 0 || a.cell >= CELLS || s.decor[a.item] === a.cell) return s
+    // 先に物があれば、場所を入れ替える
+    const other = FURNITURE_IDS.find((f) => s.decor[f] === a.cell)
+    return { ...s, decor: { ...s.decor, ...(other ? { [other]: s.decor[a.item] } : {}), [a.item]: a.cell } }
+  }
   switch (a.type) {
     case 'advanceDay': return enterDay(s, nextEventDay(s)!)
     case 'night':
       if (!canNight(s) || s.places[a.cat] !== 'home') return s
-      return { ...s, nightsLeft: s.nightsLeft - 1, lastNight: s.day, scene: { type: 'cat', cat: a.cat, picks: [], night: true } }
+      return { ...s, nightsLeft: s.nightsLeft - 1, lastNight: s.day, scene: { type: 'cat', cat: a.cat, turns: [], showing: 'cue', night: true } }
     case 'reply':
       if (s.interviews[a.applicant].status !== 'held') return s
-      return { ...s, scene: { type: 'interview', applicant: a.applicant, step: 'decide', via: 'home' } }
+      return reopen(s, a.applicant, 'home')
     case 'startSelf':
       if (!canSelfAdopt(s) || s.places[a.cat] !== 'home') return s
       return { ...s, scene: { type: 'self', cat: a.cat, answers: [] } }
@@ -322,9 +378,17 @@ function stepInterview(s: GameState, scene: Extract<Scene, { type: 'interview' }
     case 'ask':
       if (scene.step !== 'ask' || iv.asked.length >= LIMITS.questions || iv.asked.includes(a.topic)) return s
       return setInterview(s, applicant, { asked: [...iv.asked, a.topic] })
+    case 'pair': {
+      if (scene.step !== 'think' || iv.triesLeft <= 0 || s.places[a.cat] !== 'home') return s
+      if (!iv.asked.includes(a.topic) || !knownCards(s, a.cat).includes(a.card)) return s
+      // 気づいた後の話や、同じ組は選び直せない
+      if (iv.pairs.some((p) => p.cat === a.cat && p.topic === a.topic && (p.result === 'hit' || p.card === a.card))) return s
+      const result = pairResult(applicant, a.cat, a.card, a.topic)
+      return setInterview(s, applicant, { triesLeft: iv.triesLeft - 1, pairs: [...iv.pairs, { cat: a.cat, card: a.card, topic: a.topic, result }] })
+    }
     case 'propose': {
       if (scene.step !== 'decide' || s.places[a.cat] !== 'home') return s
-      const allowed = offeredConditions(s, applicant, a.cat).filter((c) => c.available).map((c) => c.topic)
+      const allowed = offeredConditions(s, applicant, a.cat).filter((c) => c.available).map((c) => c.concern.topic)
       const conditions = a.mode === 'foster' ? [] : [...new Set(a.conditions)]
       if (conditions.length > LIMITS.conditions || conditions.some((c) => !allowed.includes(c))) return s
       return { ...s, scene: { type: 'sendoff', applicant, via, mode: a.mode, cat: a.cat, conditions } }
@@ -333,7 +397,7 @@ function stepInterview(s: GameState, scene: Extract<Scene, { type: 'interview' }
       if (scene.step !== 'decide' || via === 'deadline') return s
       if (via === 'home') return proceed(s)
       return notice(setInterview(s, applicant, { status: 'held', heldDay: s.day }), '返事を待ってもらう', [
-        person.hold, `${s.day + DAYS.hold}日目まで待ってもらえる。`,
+        person.hold, `${s.day + DAYS.hold}日目まで待ってもらえる。その間に猫の手がかりが増えれば、もう一度考え直せる。`,
       ])
     case 'decline': {
       const d = DECLINE_REASONS[a.reason]
@@ -362,7 +426,8 @@ function stepReport(s: GameState, scene: ReportScene, a: Action): GameState {
     case 'condition': {
       const c = addable!
       const cats = c.pairWith ? [...trial.cats, c.pairWith] : trial.cats
-      let next = patchTrial(seen, trial.id, { conditions: [...trial.conditions, c.topic], addedLater: c.topic, cats })
+      let next: GameState = { ...seen, nightsLeft: s.nightsLeft - 1, lastNight: s.day }
+      next = patchTrial(next, trial.id, { conditions: [...trial.conditions, c.topic], addedLater: c.topic, cats })
       if (c.pairWith) next = setPlaces(next, [c.pairWith], 'trial')
       const lines = [REPORT.condition, `条件を足した：${c.condition}`]
       if (scene.notEating) { next = learnSumi(next); lines.push(REPORT.vetByApplicant) }

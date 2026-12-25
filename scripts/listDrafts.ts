@@ -2,7 +2,9 @@
 import { writeFileSync } from 'node:fs'
 import { APPLICANT_IDS, APPLICANTS, CHECKED, TOPICS } from '../src/data/applicants.ts'
 import { CARE_LABELS, CAT_IDS, CATS } from '../src/data/cats.ts'
+import { FURNITURE } from '../src/data/furniture.ts'
 import { MATCHES } from '../src/data/matches.ts'
+import { MOMENTS } from '../src/data/moments.ts'
 import * as texts from '../src/data/texts.ts'
 import type { CareAct } from '../src/data/types.ts'
 
@@ -16,8 +18,9 @@ out.push('## 猫と過ごす場面と報告', '')
 for (const id of CAT_IDS) {
   const c = CATS[id]
   out.push(`### ${c.name}`, '')
-  line('はじまり', c.opening)
-  for (const a of acts) { line(CARE_LABELS[a], c.scenes[a]); line(`${CARE_LABELS[a]}（2回目以降）`, c.again[a]); line('癖の言い換え（むぎが留守）', c.habitWithoutMugi?.[a]) }
+  line('書類の札', c.paperCard)
+  for (const m of MOMENTS[id]) { line('様子', m.cue); for (const a of acts) line(`　${CARE_LABELS[a]}${m.right === a ? '（癖が見つかる）' : ''}`, m.lines[a]) }
+  for (const a of acts) { line(`${CARE_LABELS[a]}（癖を全部知った後）`, c.again[a]); line('癖の言い換え（むぎが留守）', c.habitWithoutMugi?.[a]) }
   line('3日後', c.day3); line('7日後', c.day7); line('無事の一言', c.safe)
   out.push('')
 }
@@ -39,6 +42,7 @@ for (const a of APPLICANT_IDS) for (const c of CAT_IDS) {
   line(`${star}お便り：落ち着いた時の書き出し`, m.settled)
   line(`${star}お便り：癖のその後`, m.habit)
   for (const x of m.concerns) {
+    line(`${x.label}／気づいた時`, x.insight)
     line(`${x.label}／報告`, x.report)
     line(`${a === 'noda' && c === 'kohaku' && x.topic === 'household' ? '★' : ''}${x.label}／試行錯誤中のお便り`, x.ongoing)
     line(`${x.label}／戻った時の手がかり`, x.clue)
@@ -56,4 +60,6 @@ const walk = (label: string, v: unknown): void => {
   else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(`${label}.${k}`, x)
 }
 for (const [k, v] of Object.entries(texts)) if (!['ITEM_IDS', 'TITLE'].includes(k)) walk(k, v)
+out.push('', '## 店に置く物', '')
+for (const f of Object.values(FURNITURE)) { line('名前', f.name); line('　猫が来た時', f.visit) }
 writeFileSync(new URL('../docs/DRAFTS.md', import.meta.url), out.join('\n') + '\n')

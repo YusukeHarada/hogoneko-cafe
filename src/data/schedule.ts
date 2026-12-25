@@ -34,4 +34,4 @@ export const DAYS = {
   payment: 30,
 } as const
 
-export const LIMITS = { questions: 3, conditions: 2, carePicks: 2, nights: 3, capacity: 3 } as const
+export const LIMITS = { questions: 3, conditions: 2, careTurns: 3, tries: 3, nights: 2, capacity: 3 } as const

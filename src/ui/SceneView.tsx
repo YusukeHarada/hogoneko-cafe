@@ -1,42 +1,43 @@
 import { useEffect } from 'react'
 import { APPLICANTS } from '../data/applicants.ts'
-import { CARE_LABELS, CAT_IDS, CATS } from '../data/cats.ts'
+import { CARE_LABELS, CATS } from '../data/cats.ts'
 import { MONEY } from '../data/money.ts'
 import { LIMITS } from '../data/schedule.ts'
 import {
   FORMAL_NOTE, INTRO, ITEM_IDS, ITEMS, NEIGHBOR, REPORT, RESCUE, RETEST, SELF_QUESTIONS, SELF_START, SURGERY,
 } from '../data/texts.ts'
-import { OPENINGS, REACTIONS, type Mood, type Prop, type Reaction } from '../data/reactions.ts'
+import { MOMENTS } from '../data/moments.ts'
 import type { CareAct, CatId, RescueChoice } from '../data/types.ts'
-import { clueText, conditionName, money, reportView, trialById, trialRemaining, type ReportScene } from '../game/engine.ts'
+import {
+  cardText, clueText, conditionName, currentMoment, foundConcerns, money, reportView, trialById, trialRemaining, type CatScene, type ReportScene,
+} from '../game/engine.ts'
 import { endingLines, letterFor, letterTargets, placedTrial } from '../game/letters.ts'
 import { canOpen, hasRoom, keepCost } from '../game/rules.ts'
-import type { Action, GameState, Scene } from '../game/state.ts'
-import { CatPortrait, CatStage } from './CatArt.tsx'
+import type { Action, GameState } from '../game/state.ts'
+import { CatPortrait } from './CatArt.tsx'
+import { Icon, type IconName } from './Icon.tsx'
 import { InterviewView } from './InterviewView.tsx'
+import { toTop } from './Sheet.tsx'
 
-interface Props { s: GameState; act: (a: Action) => void; restart: () => void }
+interface Props { s: GameState; act: (a: Action) => void; restart: () => void; imagine: (cat: CatId | null) => void }
+const CARE_ICONS: Record<CareAct, IconName> = { wait: 'wait', reach: 'hand', watch: 'eye' }
 
 const Lines = ({ lines }: { lines: string[] }) => <>{lines.map((l, i) => <p key={i}>{l}</p>)}</>
 const names = (cats: (keyof typeof CATS)[]) => cats.map((c) => CATS[c].name).join('と')
 
-const pose = (cat: CatId, mood: Mood, prop: Prop = 'room'): { cat: CatId } & Reaction => ({ cat, mood, gesture: 'still', prop })
-
-export function SceneView({ s, act, restart }: Props) {
+export function SceneView({ s, act, restart, imagine }: Props) {
   const scene = s.scene!
-  const here = CAT_IDS.filter((c) => s.places[c] === 'home' || s.places[c] === 'self')
   const next = (label = '続ける') => <button className="primary" onClick={() => act({ type: 'next' })}>{label}</button>
 
   switch (scene.type) {
-    case 'intro': return <div className="intro">{scene.page === 2 && <CatStage cats={[pose('mugi', 'normal'), pose('sumi', 'wary'), pose('kohaku', 'normal')]} />}<Lines lines={INTRO[scene.page]} />{next(scene.page + 1 < INTRO.length ? '続ける' : '猫の様子を見る')}</div>
+    case 'intro': return <div className="intro"><Lines lines={INTRO[scene.page]} />{next(scene.page + 1 < INTRO.length ? '続ける' : '猫の様子を見る')}</div>
     case 'notice': return <><h1>{scene.title}</h1><Lines lines={scene.lines} />{next()}</>
     case 'neighbor': return <><h1>夕方の客</h1><Lines lines={NEIGHBOR} />{next()}</>
-    case 'cat': return <CatView scene={scene} act={act} />
-    case 'interview': return <InterviewView s={s} scene={scene} act={act} />
+    case 'cat': return <CatView s={s} scene={scene} act={act} />
+    case 'interview': return <InterviewView s={s} scene={scene} act={act} imagine={imagine} />
 
     case 'sendoff': return (
       <>
-        <CatStage cats={[pose(scene.cat, 'normal')]} />
         <h1>{CATS[scene.cat].name}に持たせる品</h1>
         <p>{scene.mode === 'foster' ? APPLICANTS[scene.applicant].foster : APPLICANTS[scene.applicant].accept}</p>
         <p>キャリーに、ひとつだけ入れる。</p>
@@ -51,7 +52,6 @@ export function SceneView({ s, act, restart }: Props) {
       const t = trialById(s, scene.trial)
       return (
         <>
-          <CatStage cats={t.cats.map((c) => pose(c, 'relaxed'))} />
           <h1>{names(t.cats)}の正式譲渡</h1>
           <p>{FORMAL_NOTE}</p>
           <p>{APPLICANTS[t.applicant].formal}</p>
@@ -66,7 +66,6 @@ export function SceneView({ s, act, restart }: Props) {
       const rest = trialRemaining(s, t).concerns
       return (
         <>
-          <CatStage cats={t.cats.map((c) => pose(c, 'relaxed', 'blanket'))} />
           <h1>{names(t.cats)}が帰ってきた</h1>
           {rest.map((c) => <p key={c.topic}>「{c.report}」</p>)}
           <p>話し合って、一度こちらへ戻ることになった。{CATS[t.cats[0]].name}は寝床の匂いをかいで、ごはんを食べた。</p>
@@ -91,7 +90,6 @@ export function SceneView({ s, act, restart }: Props) {
 
     case 'retest': return (
       <>
-        <CatStage cats={[pose('sumi', 'normal')]} />
         <h1>すみの再検査</h1>
         <Lines lines={RETEST.ask} />
         <button onClick={() => act({ type: 'retest', yes: true })}>再検査を受ける<small>薬と合わせて{-MONEY.retest}万円</small></button>
@@ -101,7 +99,7 @@ export function SceneView({ s, act, restart }: Props) {
 
     case 'surgery': {
       const p = s.places.kohaku
-      return <><CatStage cats={[pose('kohaku', 'asleep', 'blanket')]} night /><h1>こはくの手術</h1><p>{SURGERY[p === 'home' || p === 'self' ? p : 'away']}</p><p className="note">手術：{MONEY.surgery}万円</p>{next()}</>
+      return <><h1>こはくの手術</h1><p>{SURGERY[p === 'home' || p === 'self' ? p : 'away']}</p><p className="note">手術：{MONEY.surgery}万円</p>{next()}</>
     }
 
     case 'rescue': {
@@ -140,7 +138,6 @@ export function SceneView({ s, act, restart }: Props) {
       const q = SELF_QUESTIONS[n]
       return (
         <>
-          <CatStage cats={[pose(scene.cat, 'normal')]} />
           <h1>{CATS[scene.cat].name}を引き取る</h1>
           <p>{n === 0 ? SELF_START : SELF_QUESTIONS[n - 1].answers[scene.answers[n - 1]].reply}</p>
           <p>「{q.question}」</p>
@@ -155,7 +152,6 @@ export function SceneView({ s, act, restart }: Props) {
       const l = letterFor(s, all[scene.index])
       return (
         <>
-          <CatStage cats={[pose(l.cat, l.trial.status === 'formal' && trialRemaining(s, l.trial).count === 0 ? 'asleep' : 'relaxed', 'blanket')]} />
           <h1>{CATS[l.cat].name}のお便り</h1>
           <p className="note">{APPLICANTS[l.trial.applicant].name}から（{scene.index + 1}/{all.length}通）</p>
           <blockquote>{l.body}</blockquote>
@@ -165,56 +161,55 @@ export function SceneView({ s, act, restart }: Props) {
       )
     }
 
-    case 'ending': return <>{here.length > 0 && <CatStage cats={here.map((c) => pose(c, 'relaxed'))} night={!s.opened} />}<h1>{s.opened ? '開店' : '次の季節へ'}</h1><Lines lines={endingLines(s)} />{next('送り出した記録を見る')}</>
+    case 'ending': return <><h1>{s.opened ? '開店' : '次の季節へ'}</h1><Lines lines={endingLines(s)} />{next('送り出した記録を見る')}</>
     case 'album': return <Album s={s} restart={restart} />
     default: throw new Error('知らない場面')
   }
 }
 
-function CatView({ scene, act }: { scene: Extract<Scene, { type: 'cat' }>; act: (a: Action) => void }) {
+function CatView({ s, scene, act }: { s: GameState; scene: CatScene; act: (a: Action) => void }) {
   const cat = CATS[scene.cat]
-  const left = LIMITS.carePicks - scene.picks.length
-  const last = scene.picks.at(-1)
-  useEffect(() => { window.scrollTo(0, 0) }, [scene.picks.length])
-  const now = last ? REACTIONS[scene.cat][last.act][last.again ? 1 : 0] : OPENINGS[scene.cat]
-  const nap = now.prop === 'mugi'
-  const stage = nap && last?.withoutMugi ? [{ cat: scene.cat, ...now, prop: 'blanket' as const }]
-    : [{ cat: scene.cat, ...now }, ...(nap ? [pose('mugi', 'asleep')] : [])]
+  const left = LIMITS.careTurns - scene.turns.length
+  const result = scene.showing === 'result'
+  const last = scene.turns.at(-1)
+  const at = currentMoment(s, scene)
+  const moment = at === null ? null : MOMENTS[scene.cat][at]
+  const acted = last && last.moment !== null ? MOMENTS[scene.cat][last.moment] : null
+  const place = `${scene.turns.length}${scene.showing}`
+  useEffect(toTop, [place])
+  const finished = left === 0 || (at === null && acted !== null)
+
   return (
     <>
-      <CatStage key={scene.picks.length} cats={stage} night={scene.night} />
       <h1>{scene.night ? `夜、${cat.name}と過ごす` : `${cat.name}と過ごす`}</h1>
-      <p className="note">{cat.look}</p>
-      {/* 絵が画面から流れないよう、直前の反応だけを出す。前の癖は手がかり帳にある */}
       <div aria-live="polite">
-        {!last ? <p>{cat.opening}</p> : (
-          <div className="box">
-            <small>{CARE_LABELS[last.act]}</small>
-            <p>{last.again ? cat.again[last.act] : cat.scenes[last.act]}</p>
-            {!last.again && <p><strong>{(last.withoutMugi && cat.habitWithoutMugi?.[last.act]) || cat.habits[last.act]}。</strong></p>}
-          </div>
+        {!result ? <p>{moment?.cue ?? `${cat.name}の癖は、もうよく知っている。今日は、ただ一緒にいる。`}</p> : (
+          <>
+            <p><small className="tag">{CARE_LABELS[last!.act]}</small></p>
+            <p>{acted ? acted.lines[last!.act] : cat.again[last!.act]}</p>
+            {last!.hit && <p className="found"><small>手がかり帳に書いた</small><strong>{cardText(s, scene.cat, last!.act)}</strong></p>}
+          </>
         )}
       </div>
-      {left > 0 ? (
+      {result ? <button className="primary" onClick={() => act({ type: 'next' })}>{finished ? '続ける' : 'もう少し一緒にいる'}</button> : (
         <>
-          <p className="note">あと{left}回</p>
-          {(Object.keys(CARE_LABELS) as CareAct[]).map((a) => <button key={a} onClick={() => act({ type: 'care', act: a })}>{CARE_LABELS[a]}</button>)}
+          <p className="note">どうする？（あと{left}回）</p>
+          <div className="acts">{(Object.keys(CARE_LABELS) as CareAct[]).map((a) => <button key={a} onClick={() => act({ type: 'care', act: a })}><Icon name={CARE_ICONS[a]} />{CARE_LABELS[a]}</button>)}</div>
+          {at === null && <button className="link" onClick={() => act({ type: 'next' })}>そっと部屋を出る</button>}
         </>
-      ) : <button className="primary" onClick={() => act({ type: 'next' })}>続ける</button>}
+      )}
     </>
   )
 }
 
 function ReportView({ s, scene, act }: { s: GameState; scene: ReportScene; act: (a: Action) => void }) {
-  const { trial, concern, addable, advice } = reportView(s, scene)
+  const { trial, concern, addable, canVisit, advice } = reportView(s, scene)
   const cat = CATS[trial.cats[0]]
   const settled = scene.n === 2 ? cat.day7 : cat.day3
-  const labels = { vet: '受診を勧める', watch: 'このまま見守る', condition: '条件を足す', pickup: '迎えに行く' }
-  const mood: Mood = scene.n === 2 ? (concern ? 'normal' : 'relaxed') : scene.stage === 'afterVet' ? 'normal' : 'wary'
+  const labels = { vet: '受診を勧める', watch: 'このまま見守る', condition: '夜に訪ねて、条件を足す', pickup: '迎えに行く' }
   const known = scene.n === 2 && concern !== null && trial.revealed.includes(concern.topic)
   return (
     <>
-      <CatStage cats={trial.cats.map((c) => pose(c, mood))} />
       <h1>{APPLICANTS[trial.applicant].name}からの知らせ</h1>
       <p className="note">{names(trial.cats)}のトライアル、{scene.n === 1 ? 3 : 7}日後</p>
       {scene.stage === 'afterVet' ? (
@@ -229,9 +224,10 @@ function ReportView({ s, scene, act }: { s: GameState; scene: ReportScene; act: 
           {scene.n === 1 && !scene.notEating && !concern && <p>{REPORT.hidingNote}</p>}
         </>
       )}
+      {scene.n === 1 && addable && !canVisit && <p className="note">訪ねて整えたいけれど、使える夜の時間がもう残っていない。</p>}
       {scene.n === 2 ? <button className="primary" onClick={() => act({ type: 'next' })}>続ける</button> : advice.map((k) => (
         <button key={k} className={scene.notEating && k === 'vet' ? 'primary' : ''} onClick={() => act({ type: 'advice', kind: k })}>
-          {labels[k]}{k === 'condition' && <small>{addable!.condition}</small>}
+          {labels[k]}{k === 'condition' && <small>{addable!.condition}（夜の時間を1回使う。あと{s.nightsLeft}回）</small>}
         </button>
       ))}
     </>
@@ -253,6 +249,7 @@ function Album({ s, restart }: { s: GameState; restart: () => void }) {
             <p>{t.startDay}日目、{APPLICANTS[t.applicant].name}の家へ{t.status === 'foster' && '（預かり）'}</p>
             <p>持たせた品：{ITEMS[t.item].name}</p>
             {t.conditions.length > 0 && <p>整えたこと：{t.conditions.map((x) => conditionName(t, x)).join('、')}</p>}
+            {foundConcerns(s, t.applicant, t.cats[0]).map((x) => <p key={x.topic}>気づいたこと：{x.insight}</p>)}
             <p>{letterFor(s, c).reflection}</p>
           </section>
         )

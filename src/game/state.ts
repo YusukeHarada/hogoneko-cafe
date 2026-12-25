@@ -1,4 +1,5 @@
-import type { ApplicantId, CareAct, CatId, ItemId, RescueChoice, TopicId } from '../data/types.ts'
+import type { ApplicantId, CardId, CareAct, CatId, ItemId, RescueChoice, TopicId } from '../data/types.ts'
+import type { Decor, FurnitureId } from '../data/furniture.ts'
 import type { CatPlaces } from './rules.ts'
 
 export interface Trial {
@@ -15,10 +16,30 @@ export interface Trial {
   status: 'active' | 'formal' | 'returned' | 'foster'
 }
 
+/** 癖と話を重ねた記録。hit=気づいた、near=話は合っているが札が違う、none=ぶつからない */
+export interface Pair {
+  cat: CatId
+  card: CardId
+  topic: TopicId
+  result: 'hit' | 'near' | 'none'
+}
+
+/** 猫と過ごした時の1回分。moment が null なら、癖を全部知った後 */
+export interface Turn {
+  moment: number | null
+  act: CareAct
+  hit: boolean
+  withoutMugi: boolean
+}
+
 export interface Interview {
   status: 'none' | 'open' | 'held' | 'done'
   asked: TopicId[]
   heldDay: number | null
+  pairs: Pair[]
+  triesLeft: number
+  /** 保留の後、考え直す機会をもう使ったか */
+  rethought: boolean
 }
 
 export type Clue =
@@ -30,8 +51,8 @@ export type InterviewVia = 'first' | 'home' | 'deadline'
 
 export type Scene =
   | { type: 'intro'; page: number }
-  | { type: 'cat'; cat: CatId; picks: { act: CareAct; again: boolean; withoutMugi: boolean }[]; night: boolean }
-  | { type: 'interview'; applicant: ApplicantId; step: 'form' | 'ask' | 'decide'; via: InterviewVia }
+  | { type: 'cat'; cat: CatId; turns: Turn[]; showing: 'cue' | 'result'; night: boolean }
+  | { type: 'interview'; applicant: ApplicantId; step: 'form' | 'ask' | 'think' | 'decide'; via: InterviewVia }
   | { type: 'sendoff'; applicant: ApplicantId; via: InterviewVia; mode: 'trial' | 'foster'; cat: CatId; conditions: TopicId[] }
   | { type: 'report'; trial: number; n: 1 | 2; stage: 'first' | 'afterVet'; notEating: boolean }
   | { type: 'formal'; trial: number }
@@ -49,7 +70,7 @@ export type Scene =
   | { type: 'album' }
 
 export interface GameState {
-  version: 2
+  version: 3
   day: number
   epilogue: boolean
   ledger: { day: number; label: string; amount: number }[]
@@ -66,13 +87,16 @@ export interface GameState {
   rescue: RescueChoice | null
   selfAnswers: number[] | null
   opened: boolean | null
+  /** 店の物の置き場所。結果には関係しない */
+  decor: Decor
 }
 
 export type Action =
   | { type: 'next' }
   | { type: 'care'; act: CareAct }
   | { type: 'ask'; topic: TopicId }
-  | { type: 'step'; step: 'ask' | 'decide' }
+  | { type: 'step'; step: 'ask' | 'think' | 'decide' }
+  | { type: 'pair'; cat: CatId; card: CardId; topic: TopicId }
   | { type: 'propose'; mode: 'trial' | 'foster'; cat: CatId; conditions: TopicId[] }
   | { type: 'back' }
   | { type: 'item'; item: ItemId }
@@ -82,6 +106,7 @@ export type Action =
   | { type: 'advice'; kind: 'watch' | 'condition' | 'vet' | 'pickup' }
   | { type: 'retest'; yes: boolean }
   | { type: 'rescue'; choice: RescueChoice }
+  | { type: 'decorate'; item: FurnitureId; cell: number }
   | { type: 'advanceDay' }
   | { type: 'night'; cat: CatId }
   | { type: 'reply'; applicant: ApplicantId }
