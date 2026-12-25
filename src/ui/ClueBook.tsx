@@ -1,0 +1,47 @@
+import { useEffect, useRef } from 'react'
+import { APPLICANTS } from '../data/applicants.ts'
+import { CARE_LABELS, CAT_IDS, CATS } from '../data/cats.ts'
+import { MONEY } from '../data/money.ts'
+import { PAPERS_LATER } from '../data/texts.ts'
+import type { CatId } from '../data/types.ts'
+import { clueText } from '../game/engine.ts'
+import { CatPortrait } from './CatArt.tsx'
+import type { GameState } from '../game/state.ts'
+
+function papers(s: GameState, id: CatId): string {
+  if (id === 'sumi' && s.sumiKnown) return PAPERS_LATER.sumi
+  if (id === 'kohaku' && s.ledger.some((l) => l.amount === MONEY.surgery)) return PAPERS_LATER.kohaku
+  return CATS[id].papers
+}
+
+export function ClueBook({ s, close }: { s: GameState; close: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const title = useRef<HTMLHeadingElement>(null)
+  // 閉じるボタンに飛ばず、先頭から読めるようにする
+  useEffect(() => { ref.current?.showModal(); title.current?.focus() }, [])
+  return (
+    <dialog ref={ref} onClose={close} aria-labelledby="book-title">
+      <h2 id="book-title" ref={title} tabIndex={-1}>手がかり帳</h2>
+      {CAT_IDS.map((id) => {
+        const clues = s.clues.filter((c) => c.cat === id)
+        const cat = CATS[id]
+        return (
+          <section key={id}>
+            <div className="cathead"><CatPortrait cat={id} mood="normal" /><h3>{cat.name}</h3></div>
+            <p className="note">{cat.look}<br />{papers(s, id)}</p>
+            {clues.length === 0 ? <p>まだ何も書いていない。</p> : (
+              <ul>
+                {clues.map((c) => c.kind === 'habit' ? (
+                  <li key={c.act}>{(c.withoutMugi && cat.habitWithoutMugi?.[c.act]) || cat.habits[c.act]}<small>（{CARE_LABELS[c.act]}）</small></li>
+                ) : (
+                  <li key={c.applicant + c.topic}>{clueText(c.applicant, c.cat, c.topic)}<small>（{APPLICANTS[c.applicant].name}の家で）</small></li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )
+      })}
+      <button className="primary" onClick={() => ref.current?.close()}>閉じる</button>
+    </dialog>
+  )
+}
