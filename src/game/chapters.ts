@@ -1,19 +1,26 @@
 import {
-  FLOOR, FLOOR_LIMIT, GUEST_IDS, NEWCOMER_IDS, NEWCOMERS, NOT_TODAY, ROOM_IDS, ROOMS, RULE_IDS, RULE_LIMIT, STORY, TALKS, TOOL_IDS, TOOL_LIMIT, WEEK,
-  type Guest, type Newcomer, type Room, type Rule, type Tool,
+  ELDER_IDS, ELDERS, FLOOR, FLOOR_LIMIT, GUEST_IDS, NEWCOMER_IDS, NEWCOMERS, NOT_TODAY, ROOM_IDS, ROOMS, RULE_IDS, RULE_LIMIT, STORY, TALKS, TOOL_IDS, TOOL_LIMIT, WEEK,
+  type Elder, type Guest, type Newcomer, type Resident, type Room, type Rule, type Tool,
 } from '../data/chapters.ts'
+import { CASE_IDS, TOWN, type CaseId } from '../data/town.ts'
+import { deepCount, moveTown, newTown, validTown, type Town, type TownMove } from './town.ts'
+import type { CatId, RescueChoice } from '../data/types.ts'
 
-export const LATER_STEPS = ['spring', 'meet', 'rooms', 'week1', 'adjust', 'week2', 'bridge', 'autumn', 'rules', 'floor', 'open', 'guest', 'reply', 'finale'] as const
+export const LATER_STEPS = ['spring', 'meet', 'rooms', 'week1', 'adjust', 'week2', 'town', 'case', 'townend', 'bridge', 'autumn', 'rules', 'floor', 'open', 'guest', 'reply', 'finale'] as const
 export type LaterStep = (typeof LATER_STEPS)[number]
 export interface Later {
+  /** 第1章から家にいる猫 */
+  elders: Elder[]
   rooms: Record<Newcomer, Room | null>
   /** 最初の一週間を過ごした部屋。始まるまでは null */
   first: Record<Newcomer, Room | null> | null
+  /** 町の相談。この場面がなかった頃の記録の続きでは null */
+  town: Town | null
   tools: Tool[]
   rules: Rule[]
   floor: Newcomer[]
   /** その人に紹介した猫。none は、紹介しなかった時 */
-  guests: Partial<Record<Guest, Newcomer | 'none'>>
+  guests: Partial<Record<Guest, Resident | 'none'>>
 }
 export interface LaterScene { type: 'later'; step: LaterStep; index: number }
 export type LaterAction =
@@ -22,9 +29,16 @@ export type LaterAction =
   | { type: 'tool'; tool: Tool }
   | { type: 'rule'; rule: Rule }
   | { type: 'floor'; cat: Newcomer }
-  | { type: 'introduce'; cat: Newcomer | 'none' }
+  | { type: 'openCase'; id: CaseId }
+  | { type: 'town'; move: TownMove }
+  | { type: 'introduce'; cat: Resident | 'none' }
 
-export const newLater = (): Later => ({ rooms: { azuki: null, shiratama: null, hachi: null, maru: null }, first: null, tools: [], rules: [], floor: [], guests: {} })
+export const newLater = (elders: Elder[] = []): Later => ({ elders, rooms: { azuki: null, shiratama: null, hachi: null, maru: null }, first: null, town: newTown(), tools: [], rules: [], floor: [], guests: {} })
+/** 家に残っている猫。引き取った猫は入らない */
+export const eldersOf = (places: Record<CatId, string>, rescue: RescueChoice | null): Elder[] =>
+  ELDER_IDS.filter((c) => (c === 'kiji' ? rescue === 'accept' : places[c] === 'home'))
+/** カフェに来る人 */
+export const guestsOf = (l: Later): Guest[] => GUEST_IDS.filter((g) => g !== 'sakaki' || l.town?.cases.park.done === 'deep')
 export const isCafe = (step: LaterStep): boolean => LATER_STEPS.indexOf(step) >= LATER_STEPS.indexOf('autumn')
 export const inRoom = (l: Later, room: Room): Newcomer[] => NEWCOMER_IDS.filter((c) => l.rooms[c] === room)
 
@@ -63,23 +77,27 @@ export const openDay = (l: Later): Note[] => NEWCOMER_IDS.map((cat) => {
 })
 
 /** その人に、その猫を紹介した時の話 */
-export function talk(l: Later, guest: Guest, cat: Newcomer | 'none'): { text: string; after: string | null } {
+export function talk(l: Later, guest: Guest, cat: Resident | 'none'): { text: string; after: string | null } {
   if (cat === 'none') return { text: NOT_TODAY, after: null }
   const t = TALKS[guest][cat]
   return t.go && (!t.rule || l.rules.includes(t.rule)) ? { text: t.go, after: t.after! } : { text: t.later!, after: null }
 }
 /** 新しい家が決まった猫と、その家 */
-export const homes = (l: Later): { cat: Newcomer; guest: Guest; after: string }[] => GUEST_IDS.flatMap((guest) => {
+export const homes = (l: Later): { cat: Resident; guest: Guest; after: string }[] => GUEST_IDS.flatMap((guest) => {
   const cat = l.guests[guest]
   if (!cat || cat === 'none') return []
   const { after } = talk(l, guest, cat)
   return after ? [{ cat, guest, after }] : []
 })
-export const staying = (l: Later): Newcomer[] => NEWCOMER_IDS.filter((c) => !homes(l).some((h) => h.cat === c))
+export const staying = (l: Later): Resident[] => [...NEWCOMER_IDS, ...l.elders].filter((c) => !homes(l).some((h) => h.cat === c))
+
+export const isElder = (c: Resident): c is Elder => c in ELDERS
+export const infoOf = (c: Resident): { name: string; note: string } => (isElder(c) ? ELDERS[c] : NEWCOMERS[c])
+export const namesOf = (cats: Resident[]): string => cats.map((c) => infoOf(c).name).join('、')
 
 export function finaleLines(l: Later): string[] {
   const left = staying(l)
-  return [...homes(l).map((h) => h.after), ...left.map((c) => STORY.waiting.replace('{name}', NEWCOMERS[c].name)), left.length > 0 ? STORY.finale : STORY.finaleEmpty, STORY.next]
+  return [...homes(l).map((h) => h.after), ...(left.length > 0 ? [STORY.waiting.replace('{names}', namesOf(left))] : []), left.length === 0 ? STORY.finaleEmpty : !l.town ? STORY.finale : deepCount(l.town) >= 2 ? TOWN.finaleQuiet : TOWN.finaleBusy, STORY.next]
 }
 
 
@@ -126,12 +144,22 @@ export function stepLater(l: Later, scene: LaterScene, a: LaterAction): { later:
     case 'introduce':
       if (step !== 'guest' || (a.cat !== 'none' && !staying(l).includes(a.cat))) return null
       return { later: { ...l, guests: { ...l.guests, [GUEST_IDS[index]]: a.cat } }, to: at('reply', index) }
+    case 'openCase': {
+      const i = CASE_IDS.indexOf(a.id)
+      return step === 'town' && i >= 0 ? { later: l, to: at('case', i) } : null
+    }
+    case 'town': {
+      const town = step === 'case' && l.town ? moveTown(l.town, CASE_IDS[index], a.move) : null
+      return town ? keep({ town }) : null
+    }
     case 'next':
       if (!ready(l, step)) return null
+      if (step === 'case') return { later: l, to: at('town') }
+      if (step === 'town') return { later: l, to: at('townend') }
       if (step === 'rooms') return { later: { ...l, first: l.rooms }, to: at('week1') }
       if (step === 'finale') return { later: l, to: 'end' }
       if (step === 'meet' && index + 1 < NEWCOMER_IDS.length) return { later: l, to: at('meet', index + 1) }
-      if (step === 'reply' && index + 1 < GUEST_IDS.length) return { later: l, to: at('guest', index + 1) }
+      if (step === 'reply' && index + 1 < guestsOf(l).length) return { later: l, to: at('guest', index + 1) }
       return { later: l, to: at(LATER_STEPS[LATER_STEPS.indexOf(step) + 1]) }
   }
 }
@@ -140,8 +168,10 @@ const inList = <T,>(list: unknown, all: T[]): boolean => Array.isArray(list) && 
 export function validLater(l: Later | null | undefined): boolean {
   return !!l && !!l.rooms && !!l.guests && NEWCOMER_IDS.every((c) => l.rooms[c] === null || ROOM_IDS.includes(l.rooms[c]!))
     && (l.first === null || NEWCOMER_IDS.every((c) => ROOM_IDS.includes(l.first?.[c]!)))
+    && (l.town === null || (!!l.town && validTown(l.town)))
+    && inList(l.elders, ELDER_IDS)
     && inList(l.tools, TOOL_IDS) && inList(l.rules, RULE_IDS) && inList(l.floor, NEWCOMER_IDS)
-    && Object.entries(l.guests).every(([g, c]) => GUEST_IDS.includes(g as Guest) && (c === 'none' || NEWCOMER_IDS.includes(c as Newcomer)))
+    && Object.entries(l.guests).every(([g, c]) => GUEST_IDS.includes(g as Guest) && (c === 'none' || [...NEWCOMER_IDS, ...l.elders].includes(c as Resident)))
 }
-export const validScene = (x: LaterScene): boolean => LATER_STEPS.includes(x.step) && Number.isInteger(x.index) && x.index >= 0
-  && x.index < (x.step === 'meet' ? NEWCOMER_IDS.length : ['guest', 'reply'].includes(x.step) ? GUEST_IDS.length : 1)
+export const validScene = (x: LaterScene, l?: Later | null): boolean => !!l && (l.town !== null || !['town', 'case', 'townend'].includes(x.step)) && LATER_STEPS.includes(x.step) && Number.isInteger(x.index) && x.index >= 0
+  && x.index < (x.step === 'meet' ? NEWCOMER_IDS.length : ['guest', 'reply'].includes(x.step) ? guestsOf(l).length : x.step === 'case' ? CASE_IDS.length : 1)

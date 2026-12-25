@@ -6,13 +6,14 @@ import { LIMITS } from '../data/schedule.ts'
 import {
   FORMAL_NOTE, INTRO, ITEM_IDS, ITEMS, NEIGHBOR, REPORT, RESCUE, RETEST, SELF_QUESTIONS, SELF_START, SURGERY, TABBY, PREVIEW,
 } from '../data/texts.ts'
-import { GUESTS, NEWCOMERS } from '../data/chapters.ts'
+import { GUESTS } from '../data/chapters.ts'
+import { REAL } from '../data/town.ts'
 import { MOMENTS } from '../data/moments.ts'
 import type { CareAct, CatId } from '../data/types.ts'
 import {
   cardText, clueText, conditionName, currentMoment, foundConcerns, money, reportView, rescueChoices, trialById, trialRemaining, type CatScene, type ReportScene,
 } from '../game/engine.ts'
-import { homes, staying } from '../game/chapters.ts'
+import { homes, infoOf, namesOf, staying } from '../game/chapters.ts'
 import { endingLines, letterFor, letterTargets, placedTrial } from '../game/letters.ts'
 import { canOpen, hasRoom, keepCost } from '../game/rules.ts'
 import type { Action, GameState } from '../game/state.ts'
@@ -282,12 +283,13 @@ function Album({ s, act, restart }: { s: GameState; act: (a: Action) => void; re
       )}
       {s.later && homes(s.later).map((h) => (
         <section key={h.cat} className="box">
-          <div className="cathead"><CatPortrait cat={h.cat} mood="relaxed" /><h2>{NEWCOMERS[h.cat].name}</h2></div>
+          <div className="cathead"><CatPortrait cat={h.cat} mood="relaxed" /><h2>{infoOf(h.cat).name}</h2></div>
           <p>保護猫カフェで出会い、{GUESTS[h.guest].name}の家へ</p>
           <p>{h.after}</p>
         </section>
       ))}
-      {s.later && staying(s.later).length > 0 && <p>店で待っている猫：{staying(s.later).map((c) => NEWCOMERS[c].name).join('、')}</p>}
+      {s.later && staying(s.later).length > 0 && <p>店で待っている猫：{namesOf(staying(s.later))}</p>}
+      {s.later && <section className="box"><h2>{REAL.title}</h2>{REAL.lines.map((t) => <p key={t}>{t}</p>)}</section>}
       {!s.later && <button className="primary" onClick={() => act({ type: 'next' })}>第2章へ</button>}
       <button className={s.later ? 'primary' : ''} onClick={restart}>もう一度遊ぶ</button>
     </>

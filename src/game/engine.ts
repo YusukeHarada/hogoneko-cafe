@@ -9,7 +9,7 @@ import {
   DECLINE_REASONS, INTRO, REPORT, RESCUE, RETEST, SELF_DONE, SELF_QUESTIONS, TABBY,
 } from '../data/texts.ts'
 import type { ApplicantId, CardId, CareAct, CatId, Concern, RescueChoice, TopicId } from '../data/types.ts'
-import { newLater, stepLater, type LaterAction } from './chapters.ts'
+import { eldersOf, newLater, stepLater, type LaterAction } from './chapters.ts'
 import { letterTargets } from './letters.ts'
 import {
   canOpen, conditionAvailable, hasRoom, keepCost, outcomeOf, remainingConcerns, revealedConcern,
@@ -350,7 +350,7 @@ export function step(s: GameState, a: Action): GameState {
     // 前の記録は第1章の後の「記録」で終わっているので、そこからも続けられる
     case 'ending':
     case 'album':
-      return a.type === 'next' && s.later === null ? { ...s, later: newLater(), scene: { type: 'later', step: 'spring', index: 0 } } : s
+      return a.type === 'next' && s.later === null ? { ...s, later: newLater(eldersOf(s.places, s.rescue)), scene: { type: 'later', step: 'spring', index: 0 } } : s
     case 'later': {
       const r = s.later && stepLater(s.later, scene, a as LaterAction)
       return r ? { ...s, later: r.later, scene: r.to === 'end' ? { type: 'album' } : r.to } : s

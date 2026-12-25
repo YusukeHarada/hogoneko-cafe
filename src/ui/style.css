@@ -15,6 +15,7 @@ body { margin: 0; background: #aed0a0; color: var(--ink); font: 1.0625rem/1.8 "H
 .chip { position: relative; display: flex; align-items: center; gap: .375rem; min-height: 2.875rem; padding: .25rem .625rem; border-radius: .875rem; background: rgb(255 255 255 / .94); box-shadow: 0 1px 4px rgb(38 51 47 / .18); line-height: 1.25; white-space: nowrap; }
 .chip strong { display: block; font: 700 1.0625rem/1.25 var(--round); }
 .chip small { display: block; font-size: .8125rem; color: var(--sub); }
+@media (max-width: 899px) { .hud .chip:nth-child(3) { padding-inline: .5rem; } }
 .chip:first-child { flex-direction: column; justify-content: center; gap: .25rem; }
 .chip .icon { width: 1.25rem; height: 1.25rem; color: var(--main); }
 .days { width: 3.25rem; height: .3125rem; border-radius: 1rem; background: var(--soft); overflow: hidden; }
@@ -95,6 +96,8 @@ dialog::backdrop { background: rgb(24 36 32 / .6); }
 .found { background: var(--card); border-radius: 1rem; padding: .75rem 1.125rem; }
 .found small { display: block; color: var(--sub); }
 .found strong { display: block; }
+.found p { margin: .25rem 0 0; }
+div.found { margin: 0 0 1rem; }
 .cards { margin: 0 0 1.25rem; }
 .cards h2 { margin: 0 0 .5rem; }
 .cards button { padding: .625rem .875rem; min-height: 2.75rem; }

@@ -1,10 +1,14 @@
+import { useEffect } from 'react'
 import {
-  FLOOR_FINE, FLOOR_LIMIT, GUEST_IDS, GUESTS, NEWCOMER_IDS, NEWCOMERS, QUIET_LINE, ROOM_IDS, ROOMS, RULE_IDS, RULE_LIMIT, RULES, STORY, TOOL_IDS, TOOL_LIMIT, TOOLS, WEEK_ALL, WEEK_LEFT,
-  type Newcomer,
+  FLOOR_FINE, FLOOR_LIMIT, GUESTS, NEWCOMER_IDS, NEWCOMERS, QUIET_LINE, ROOM_IDS, ROOMS, RULE_IDS, RULE_LIMIT, RULES, STORY, TOOL_IDS, TOOL_LIMIT, TOOLS, WEEK_ALL, WEEK_LEFT,
+  type Newcomer, type Resident,
 } from '../data/chapters.ts'
-import { finaleLines, inRoom, openDay, ready, staying, talk, week, type LaterScene, type Note } from '../game/chapters.ts'
+import { finaleLines, guestsOf, infoOf, inRoom, isElder, openDay, ready, staying, talk, week, type LaterScene, type Note } from '../game/chapters.ts'
+import { allies, canMove, costOf, helped, movesOf, type Town, type TownMove } from '../game/town.ts'
 import type { Action, GameState } from '../game/state.ts'
+import { CASE_IDS, CASES, TOWN, type CaseId } from '../data/town.ts'
 import { CatPortrait } from './CatArt.tsx'
+import { toTop } from './Sheet.tsx'
 
 const Notes = ({ notes }: { notes: Note[] }) => (
   <ul className="notes">{notes.map((n) => (
@@ -61,6 +65,28 @@ export function LaterView({ s, scene, act }: { s: GameState; scene: LaterScene; 
       return <><h1>{scene.step === 'week1' ? '一週間の様子' : '整えた後の様子'}</h1><Notes notes={notes} />{(calm || scene.step === 'week2') && <p>{calm ? WEEK_ALL : WEEK_LEFT}</p>}{next(scene.step === 'week1' ? '整え方を考える' : '続ける')}</>
     }
 
+    case 'town': {
+      const t = l.town!
+      const open = CASE_IDS.filter((id) => !t.cases[id].done)
+      return (
+        <>
+          <h1>町の相談</h1>
+          <p>{TOWN.open}</p>
+          <p className="note">{TOWN.hint}</p>
+          {CASE_IDS.map((id) => { const c = t.cases[id]; return (
+            <button key={id} onClick={() => act({ type: 'openCase', id })}>{CASES[id].title}
+              <small>{c.done === 'deep' ? `力を合わせた：${CASES[id].ally}` : c.done ? 'できることをした' : c.looked ? '話を聞いた。まだ動いていない' : c.rushed ? '決まりの壁に当たった' : CASES[id].call}</small></button>
+          ) })}
+          <button className={open.length === 0 || t.days === 0 ? 'primary' : 'link'} onClick={() => act({ type: 'next' })}>{open.length === 0 || t.days === 0 ? '春を迎える' : 'ここまでにして、春を迎える'}</button>
+        </>
+      )
+    }
+    case 'case': return <CaseView town={l.town!} id={CASE_IDS[scene.index]} act={act} />
+    case 'townend': {
+      const t = l.town!
+      return <><h1>春になって</h1>{CASE_IDS.map((id) => <section key={id} className="box"><h3>{CASES[id].title}</h3><p>{CASES[id].after[t.cases[id].done ?? 'left']}</p></section>)}{next()}</>
+    }
+
     case 'rules': return (
       <>
         <h1>壁に貼る約束</h1>
@@ -99,25 +125,51 @@ export function LaterView({ s, scene, act }: { s: GameState; scene: LaterScene; 
     }
 
     case 'guest': {
-      const g = GUESTS[GUEST_IDS[scene.index]]
+      const g = GUESTS[guestsOf(l)[scene.index]]
+      const option = (c: Resident) => <button key={c} onClick={() => act({ type: 'introduce', cat: c })}>{infoOf(c).name}<small>{infoOf(c).note}</small></button>
       return (
         <>
           <h1>{g.name}</h1>
           {lines(g.talk)}
           <p className="note">どの猫を紹介する？</p>
-          {staying(l).map((c) => <button key={c} onClick={() => act({ type: 'introduce', cat: c })}>{NEWCOMERS[c].name}<small>{NEWCOMERS[c].note}</small></button>)}
+          {staying(l).filter((c) => !isElder(c)).map(option)}
+          {staying(l).some(isElder) && <><h2>先に来た猫</h2>{staying(l).filter(isElder).map(option)}</>}
           <button className="link" onClick={() => act({ type: 'introduce', cat: 'none' })}>今日は、紹介しない</button>
         </>
       )
     }
 
     case 'reply': {
-      const id = GUEST_IDS[scene.index]
+      const id = guestsOf(l)[scene.index]
       const cat = l.guests[id] ?? 'none'
       const t = talk(l, id, cat)
-      return <><h1>{cat === 'none' ? GUESTS[id].name : `${GUESTS[id].name}と、${NEWCOMERS[cat].name}`}</h1><p>{t.text}</p>{cat !== 'none' && t.after && <p>{NEWCOMERS[cat].name}の新しい家が、決まった。</p>}{next()}</>
+      return <><h1>{cat === 'none' ? GUESTS[id].name : `${GUESTS[id].name}と、${infoOf(cat).name}`}</h1><p>{t.text}</p>{cat !== 'none' && t.after && <p>{infoOf(cat).name}の新しい家が、決まった。</p>}{next()}</>
     }
 
     case 'finale': return <><h1>それから</h1>{lines(finaleLines(l))}{next('送り出した記録を見る')}</>
   }
+}
+
+function CaseView({ town, id, act }: { town: Town; id: CaseId; act: (a: Action) => void }) {
+  const c = town.cases[id]
+  const text = CASES[id]
+  useEffect(toTop, [c])
+  const label = (m: TownMove) => (m === 'look' ? text.look : text[m].label)
+  const back = <button className={c.done ? 'primary' : 'link'} onClick={() => act({ type: 'next' })}>{c.done ? '続ける' : 'ほかの相談を見る'}</button>
+  const law = <div className="found"><small>決まりのメモ</small><strong>{text.law.title}</strong><p>{text.law.text}</p></div>
+  return (
+    <>
+      <h1>{text.title}</h1>
+      <div aria-live="polite">
+        {c.done ? <p>{text[c.done].text}</p> : c.looked ? <>{text.found.map((f) => <p key={f}>{f}</p>)}{law}</> : c.rushed ? <><p>{text.rush.text}</p>{law}</> : <p>{text.call}</p>}
+        {c.done === 'deep' && <p className="found"><small>知り合った人</small><strong>{text.ally}</strong></p>}
+      </div>
+      {!c.done && allies(town).length > 0 && <p className="note">知り合った人：{allies(town).join('、')}</p>}
+      {!c.done && <p className="note">どうする？（動ける日は、あと{town.days}日）</p>}
+      {movesOf(town, id).map((m) => (
+        <button key={m} disabled={!canMove(town, id, m)} onClick={() => act({ type: 'town', move: m })}>{label(m)}<small>{costOf(town, id, m)}日かかる{m === 'deep' && helped(town, id) && `。${text.help}ので、一日短い`}</small></button>
+      ))}
+      {back}
+    </>
+  )
 }

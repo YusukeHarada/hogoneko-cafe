@@ -1,17 +1,18 @@
 import { useId } from 'react'
-import { CATS } from '../data/cats.ts'
-import { NEWCOMERS, type Newcomer } from '../data/chapters.ts'
+import type { Newcomer, Resident } from '../data/chapters.ts'
+import { infoOf } from '../game/chapters.ts'
 import { MOOD_LABELS, type Gesture, type Mood } from '../data/reactions.ts'
 import type { CatId } from '../data/types.ts'
 
 interface Coat { base: string; shade: string; light: string; eye: string; nose: string; line: string; patch?: string }
 /** kiji は、保護依頼の電話のキジトラ */
-export type Look = CatId | 'kiji' | Newcomer
+export type Look = CatId | 'kiji' | 'sora' | Newcomer
 const COATS: Record<Look, Coat> = {
   mugi: { base: '#e8a559', shade: '#c67a35', light: '#fcebd0', eye: '#8a9a3c', nose: '#cf7566', line: '#6b3f1d' },
   sumi: { base: '#3a3842', shade: '#292730', light: '#5b5864', eye: '#e2bd4a', nose: '#8b7780', line: '#17161b' },
   kohaku: { base: '#fdf6ea', shade: '#e39a51', light: '#ffffff', eye: '#7c9c57', nose: '#dd8478', line: '#6a5245', patch: '#4b3d38' },
   kiji: { base: '#a8957c', shade: '#5f4f42', light: '#eadfcd', eye: '#a9b04e', nose: '#b9786c', line: '#43372e' },
+  sora: { base: '#969ca3', shade: '#6f767e', light: '#e6e8ea', eye: '#c9b35a', nose: '#b98a86', line: '#4a5056' },
   azuki: { base: '#4b3a34', shade: '#b8743f', light: '#7d6455', eye: '#d6b04a', nose: '#8d6660', line: '#2b201c', patch: '#c98d53' },
   shiratama: { base: '#fbf8f2', shade: '#d9d2c7', light: '#ffffff', eye: '#7fb0c9', nose: '#e59a92', line: '#75685e' },
   hachi: { base: '#3b3942', shade: '#2b2931', light: '#ffffff', eye: '#a7b552', nose: '#d78c86', line: '#1b1a20' },
@@ -120,6 +121,6 @@ export function CatFigure({ cat, mood, gesture = 'still' }: { cat: Look; mood: M
   )
 }
 
-export function CatPortrait({ cat, mood }: { cat: CatId | Newcomer; mood: Mood }) {
-  return <svg className="portrait" viewBox={cat === 'kohaku' ? '46 42 152 126' : '30 16 184 152'} role="img" aria-label={`${cat in CATS ? CATS[cat as CatId].name : NEWCOMERS[cat as Newcomer].name}。${MOOD_LABELS[mood]}`}><CatFigure cat={cat} mood={mood} /></svg>
+export function CatPortrait({ cat, mood }: { cat: Resident; mood: Mood }) {
+  return <svg className="portrait" viewBox={cat === 'kohaku' ? '46 42 152 126' : '30 16 184 152'} role="img" aria-label={`${infoOf(cat).name}。${MOOD_LABELS[mood]}`}><CatFigure cat={cat} mood={mood} /></svg>
 }

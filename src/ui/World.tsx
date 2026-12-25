@@ -301,7 +301,7 @@ export function World({ s, view, free, ready, selected = null, onSelect, onPlace
         <Ground />
         {TREES.filter(([x, y]) => x + y < 60).map(([x, y, r, t]) => <Tree key={`${x},${y}`} x={x} y={y} r={r} tone={t} />)}
         {house('saeki')}{house('miura')}
-        <g className="walker"><Person who="neighbor" talk={false} /></g>
+        {view.strays.length === 0 && <g className="walker"><Person who="neighbor" talk={false} /></g>}
         {house('noda')}
         <HomeBack s={s} />
         {low.map(actor)}<Shelf />{shelf.map(actor)}
@@ -319,6 +319,7 @@ export function World({ s, view, free, ready, selected = null, onSelect, onPlace
         })}
         {TREES.filter(([x, y]) => x + y >= 60).map(([x, y, r, t]) => <Tree key={`${x},${y}`} x={x} y={y} r={r} tone={t} />)}
         {house('mizuno')}{house('kataoka')}
+        {view.strays.map((c) => <At key={c.at.join()} x={c.at[0]} y={c.at[1]}><g pointerEvents="none" transform="scale(.24) translate(-120 -162)"><CatFigure cat={c.cat} mood={c.mood} /></g></At>)}
         {away.map(actor)}{kijiAway && kiji}{people(false)}
         <rect className="tint" x="-3000" y="-3000" width="6000" height="6000" />
         {view.time === 'night' && <g className="lights">{lights.map(([x, y], i) => <ellipse key={i} cx={x} cy={y} rx={i === lights.length - 1 ? 120 : 34} ry={i === lights.length - 1 ? 74 : 26} fill={`url(#${glow})`} />)}{!view.labels && lit && <At x={lit.at[0]} y={lit.at[1]} z={lit.at[2] + 18}><ellipse rx="56" ry="42" fill={`url(#${glow})`} /></At>}</g>}

@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react'
 import { APPLICANTS } from '../data/applicants.ts'
 import { CARE_LABELS, CAT_IDS, CATS } from '../data/cats.ts'
 import { NEWCOMER_IDS, NEWCOMERS } from '../data/chapters.ts'
+import { CASES, LAW_NOTE } from '../data/town.ts'
+import { learned } from '../game/town.ts'
 import { MONEY } from '../data/money.ts'
 import { PAPERS_LATER } from '../data/texts.ts'
 import type { CatId } from '../data/types.ts'
@@ -49,6 +51,13 @@ export function ClueBook({ s, close }: { s: GameState; close: () => void }) {
           <p>{NEWCOMERS[id].seen}</p>
         </section>
       ))}
+      {s.later?.town && learned(s.later.town).length > 0 && (
+        <section>
+          <h3>決まりのメモ</h3>
+          {learned(s.later.town).map((id) => <div key={id} className="found"><strong>{CASES[id].law.title}</strong><p>{CASES[id].law.text}</p></div>)}
+          <p className="note">{LAW_NOTE}</p>
+        </section>
+      )}
       <button className="primary" onClick={() => ref.current?.close()}>閉じる</button>
     </dialog>
   )
