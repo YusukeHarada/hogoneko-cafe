@@ -315,6 +315,26 @@ describe('個別の場面', () => {
     expect(back.scene).toBeNull()
     expect(canRetest(back)).toBe(false)
   })
+  it('預かりは3日後に一度だけ様子が届き、猫は戻らない。整えたことはお便りに残る', () => {
+    const foster = (cat: CatId): Action => ({ type: 'propose', mode: 'foster', cat, conditions: [] })
+    const at = play({ decide: { miura: foster('mugi') } }, (x) => x.scene?.type === 'report')
+    expect(at.day).toBe(5)
+    if (at.scene?.type !== 'report') throw new Error()
+    expect(reportView(at, at.scene).advice).toEqual(['vet', 'watch', 'condition'])
+    expect(step(at, { type: 'advice', kind: 'pickup' })).toBe(at)
+
+    const watched = play({ decide: { miura: foster('mugi') } })
+    expect([watched.places.mugi, watched.trials.length]).toEqual(['foster', 1])
+    expect(letterFor(watched, 'mugi').body).toContain('まだあきらめきれないようです')
+    const fixed = play({ decide: { miura: foster('mugi') }, advice: { type: 'advice', kind: 'condition' } })
+    expect(letterFor(fixed, 'mugi').reflection).toBe('3日目の知らせを受けて、触り方を約束してもらった。正式な譲渡ではなく、預かりとして託した。')
+    expect(letterFor(fixed, 'mugi').body).not.toContain('まだあきらめきれないようです')
+
+    const two = play({ decide: { saeki: foster('kohaku') }, advice: { type: 'advice', kind: 'condition' } })
+    expect([two.places.kohaku, two.places.mugi]).toEqual(['foster', 'foster'])
+    const sick = play({ decide: { mizuno: foster('sumi') } }, (x) => x.scene?.type === 'report')
+    expect(step(sick, { type: 'advice', kind: 'vet' }).sumiKnown).toBe(true)
+  })
   it('壊れた保存は読まない', () => {
     for (const raw of [null, '', '{', 'null', '1', '{}', '{"version":3,"day":3}', '{"version":2}']) expect(parseSave(raw)).toBeNull()
     const g = newGame()

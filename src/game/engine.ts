@@ -101,7 +101,7 @@ export function reportView(s: GameState, scene: ReportScene) {
       ...(scene.notEating || scene.stage === 'first' ? ['vet' as const] : []),
       ...(scene.notEating ? [] : ['watch' as const]),
       ...(addable && eveningFree(s) ? ['condition' as const] : []),
-      'pickup' as const,
+      ...(t.status === 'foster' ? [] : ['pickup' as const]),
     ]),
   }
 }
@@ -121,12 +121,14 @@ export function newGame(): GameState {
 }
 
 const activeTrials = (s: GameState) => s.trials.filter((t) => t.status === 'active')
+const fosterTrials = (s: GameState) => s.trials.filter((t) => t.status === 'foster')
 
 /** 次に出来事のある日。なければ null */
 export function nextEventDay(s: GameState): number | null {
   const days = [
     ...SCHEDULE.map((d) => d.day),
     ...activeTrials(s).flatMap((t) => [t.startDay + DAYS.report1, t.startDay + DAYS.report2, t.startDay + DAYS.formal]),
+    ...fosterTrials(s).map((t) => t.startDay + DAYS.report1),
     ...heldApplicants(s).map((a) => s.interviews[a].heldDay! + DAYS.hold),
   ].filter((d) => d > s.day)
   return days.length > 0 ? Math.min(...days) : null
@@ -148,6 +150,10 @@ function enterDay(s: GameState, day: number): GameState {
     } else if (passed === DAYS.formal) {
       formals.push({ scene: { type: 'formal', trial: t.id }, kohaku: t.cats.includes('kohaku') })
     }
+  }
+  // 預かりは、3日後に一度だけ様子が届く
+  for (const t of fosterTrials(s)) {
+    if (day - t.startDay === DAYS.report1) reports.push({ type: 'report', trial: t.id, n: 1, stage: 'first', notEating: trialRemaining(s, t).illness })
   }
   const deadlines: Scene[] = heldApplicants(s)
     .filter((a) => s.interviews[a].heldDay! + DAYS.hold === day)
@@ -433,7 +439,7 @@ function stepReport(s: GameState, scene: ReportScene, a: Action): GameState {
       const cats = c.pairWith ? [...trial.cats, c.pairWith] : trial.cats
       let next: GameState = { ...seen, nightsLeft: s.nightsLeft - 1, lastNight: s.day }
       next = patchTrial(next, trial.id, { conditions: [...trial.conditions, c.topic], addedLater: c.topic, cats })
-      if (c.pairWith) next = setPlaces(next, [c.pairWith], 'trial')
+      if (c.pairWith) next = setPlaces(next, [c.pairWith], trial.status === 'foster' ? 'foster' : 'trial')
       const lines = [REPORT.condition, `条件を足した：${c.condition}`]
       if (scene.notEating) { next = learnSumi(next); lines.push(REPORT.vetByApplicant) }
       return notice(next, title, lines)

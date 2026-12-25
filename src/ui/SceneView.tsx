@@ -211,7 +211,7 @@ function ReportView({ s, scene, act }: { s: GameState; scene: ReportScene; act: 
   return (
     <>
       <h1>{APPLICANTS[trial.applicant].name}からの知らせ</h1>
-      <p className="note">{names(trial.cats)}のトライアル、{scene.n === 1 ? 3 : 7}日後</p>
+      <p className="note">{names(trial.cats)}{trial.status === 'foster' ? 'の預かり' : 'のトライアル'}、{scene.n === 1 ? 3 : 7}日後</p>
       {scene.stage === 'afterVet' ? (
         <p>{trial.cats[0] === 'sumi' && s.ledger.some((l) => l.day === s.day && l.amount === MONEY.retest) ? REPORT.vetSumi : REPORT.vetFine}</p>
       ) : (

@@ -29,8 +29,8 @@ export function letterFor(s: GameState, cat: CatId): Letter {
   const companion = cat !== trial.cats[0]
 
   let opening: string
-  if (trial.status === 'foster') opening = person.fosterLetter
-  else if (companion) opening = COMPANION_LETTER[cat]
+  if (companion) opening = COMPANION_LETTER[cat]
+  else if (trial.status === 'foster') opening = person.fosterLetter + (left[0]?.ongoing ?? '')
   else opening = left[0]?.ongoing ?? main.settled ?? ''
   return { cat, trial, body: opening + own.habit + person.items[trial.item], reflection: reflect(s, trial, companion) }
 }
@@ -41,6 +41,8 @@ function reflect(s: GameState, trial: Trial, companion: boolean): string {
   const concerns = MATCHES[trial.applicant][trial.cats[0]].concerns
   const isDone = (topic: string) => (trial.conditions as string[]).includes(topic)
   if (trial.status === 'foster') {
+    const added = concerns.find((x) => x.topic === trial.addedLater)
+    if (added) return `3日目の知らせを受けて、${added.done}。${FOSTER_REFLECTION}`
     const c = concerns.find((x) => asked.includes(x.topic))
     return c ? `${heard[c.topic]}聞いていた。${FOSTER_REFLECTION}` : FOSTER_REFLECTION
   }
