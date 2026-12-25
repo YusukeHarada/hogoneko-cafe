@@ -4,7 +4,7 @@ import { CARE_LABELS, CAT_IDS, CATS } from '../data/cats.ts'
 import { MATCHES } from '../data/matches.ts'
 import { MOMENTS } from '../data/moments.ts'
 import { MONEY } from '../data/money.ts'
-import { DAYS, LIMITS, SCHEDULE } from '../data/schedule.ts'
+import { DAYS, LIMITS, RETEST_DAY, SCHEDULE } from '../data/schedule.ts'
 import {
   DECLINE_REASONS, INTRO, REPORT, RESCUE, RETEST, SELF_DONE, SELF_QUESTIONS,
 } from '../data/texts.ts'
@@ -101,7 +101,7 @@ export function reportView(s: GameState, scene: ReportScene) {
       ...(scene.notEating || scene.stage === 'first' ? ['vet' as const] : []),
       ...(scene.notEating ? [] : ['watch' as const]),
       ...(addable && eveningFree(s) ? ['condition' as const] : []),
-      'pickup' as const,
+      ...(t.status === 'foster' ? [] : ['pickup' as const]),
     ]),
   }
 }
@@ -121,12 +121,14 @@ export function newGame(): GameState {
 }
 
 const activeTrials = (s: GameState) => s.trials.filter((t) => t.status === 'active')
+const fosterTrials = (s: GameState) => s.trials.filter((t) => t.status === 'foster')
 
 /** 次に出来事のある日。なければ null */
 export function nextEventDay(s: GameState): number | null {
   const days = [
     ...SCHEDULE.map((d) => d.day),
     ...activeTrials(s).flatMap((t) => [t.startDay + DAYS.report1, t.startDay + DAYS.report2, t.startDay + DAYS.formal]),
+    ...fosterTrials(s).map((t) => t.startDay + DAYS.report1),
     ...heldApplicants(s).map((a) => s.interviews[a].heldDay! + DAYS.hold),
   ].filter((d) => d > s.day)
   return days.length > 0 ? Math.min(...days) : null
@@ -148,6 +150,10 @@ function enterDay(s: GameState, day: number): GameState {
     } else if (passed === DAYS.formal) {
       formals.push({ scene: { type: 'formal', trial: t.id }, kohaku: t.cats.includes('kohaku') })
     }
+  }
+  // 預かりは、3日後に一度だけ様子が届く
+  for (const t of fosterTrials(s)) {
+    if (day - t.startDay === DAYS.report1) reports.push({ type: 'report', trial: t.id, n: 1, stage: 'first', notEating: trialRemaining(s, t).illness })
   }
   const deadlines: Scene[] = heldApplicants(s)
     .filter((a) => s.interviews[a].heldDay! + DAYS.hold === day)
@@ -347,6 +353,10 @@ function reopen(s: GameState, applicant: ApplicantId, via: 'home' | 'deadline'):
   return { ...next, scene: { type: 'interview', applicant, step: 'decide', via } }
 }
 
+/** 8日目に見合わせても、すみが家にいれば後から受けられる */
+export const canRetest = (s: GameState): boolean =>
+  s.scene === null && !s.sumiKnown && s.day >= RETEST_DAY && s.places.sumi === 'home'
+
 function stepHome(s: GameState, a: Action): GameState {
   if (a.type === 'decorate') {
     if (!arrived(s.day).includes(a.item) || !Number.isInteger(a.cell) || a.cell < 0 || a.cell >= CELLS || s.decor[a.item] === a.cell) return s
@@ -362,6 +372,7 @@ function stepHome(s: GameState, a: Action): GameState {
     case 'reply':
       if (s.interviews[a.applicant].status !== 'held') return s
       return reopen(s, a.applicant, 'home')
+    case 'retest': return a.yes && canRetest(s) ? notice(learnSumi(s), 'すみの再検査', [RETEST.yes]) : s
     case 'startSelf':
       if (!canSelfAdopt(s) || s.places[a.cat] !== 'home') return s
       return { ...s, scene: { type: 'self', cat: a.cat, answers: [] } }
@@ -428,7 +439,7 @@ function stepReport(s: GameState, scene: ReportScene, a: Action): GameState {
       const cats = c.pairWith ? [...trial.cats, c.pairWith] : trial.cats
       let next: GameState = { ...seen, nightsLeft: s.nightsLeft - 1, lastNight: s.day }
       next = patchTrial(next, trial.id, { conditions: [...trial.conditions, c.topic], addedLater: c.topic, cats })
-      if (c.pairWith) next = setPlaces(next, [c.pairWith], 'trial')
+      if (c.pairWith) next = setPlaces(next, [c.pairWith], trial.status === 'foster' ? 'foster' : 'trial')
       const lines = [REPORT.condition, `条件を足した：${c.condition}`]
       if (scene.notEating) { next = learnSumi(next); lines.push(REPORT.vetByApplicant) }
       return notice(next, title, lines)

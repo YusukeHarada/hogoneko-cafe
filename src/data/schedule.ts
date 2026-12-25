@@ -25,6 +25,8 @@ export const SCHEDULE: { day: number; events: FixedEvent[] }[] = [
   { day: 30, events: [{ type: 'payment' }] },
 ]
 
+export const RETEST_DAY = SCHEDULE.find((d) => d.events.some((e) => e.type === 'retest'))!.day
+
 export const DAYS = {
   report1: 3,
   report2: 7,

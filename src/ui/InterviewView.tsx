@@ -107,7 +107,7 @@ export function InterviewView({ s, scene, act, imagine }: { s: GameState; scene:
   if (mode === 'other' || mode === 'foster') return (
     <>
       <h1>{mode === 'other' ? '別の猫を薦める' : '預かりとして託す'}</h1>
-      {mode === 'foster' && <p>正式な譲渡はせず、費用はこちらが持つ。</p>}
+      {mode === 'foster' && <p>正式な譲渡はせず、費用はこちらが持つ。3日後に一度、様子が届く。</p>}
       {(mode === 'other' ? cats.filter((c) => c !== p.wish) : cats).map((c) => (
         <button key={c} onClick={() => (mode === 'other' ? go('other', c) : act({ type: 'propose', mode: 'foster', cat: c, conditions: [] }))}>
           {CATS[c].name}<small>{CATS[c].look}</small>

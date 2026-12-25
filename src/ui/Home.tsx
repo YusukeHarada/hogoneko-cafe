@@ -6,7 +6,7 @@ import { DAYS } from '../data/schedule.ts'
 import { arrived, FURNITURE } from '../data/furniture.ts'
 import { SHOP_STAGES } from '../data/texts.ts'
 import type { ApplicantId, CatId } from '../data/types.ts'
-import { canNight, canSelfAdopt, cardText, heldApplicants, knownCards, money, nextEventDay } from '../game/engine.ts'
+import { canNight, canRetest, canSelfAdopt, cardText, heldApplicants, knownCards, money, nextEventDay } from '../game/engine.ts'
 import type { Action, GameState } from '../game/state.ts'
 import { Icon } from './Icon.tsx'
 import { Sheet } from './Sheet.tsx'
@@ -35,6 +35,7 @@ function CatPanel({ s, act, id }: PanelProps & { id: CatId }) {
       {cards.length > 0 ? <ul>{cards.map((c) => <li key={c}>{cardText(s, id, c)}</li>)}</ul> : <p>まだ癖を知らない。</p>}
       {canNight(s) ? <button onClick={() => act({ type: 'night', cat: id })}><Icon name="moon" />夜、{cat.name}と過ごす<small>夜の時間を1回使う。送り出した家を訪ねる時にも要る</small></button>
         : <p className="note">{s.nightsLeft > 0 ? '今日の夜の時間は、もう使った。' : '使える夜の時間は、もう残っていない。'}</p>}
+      {id === 'sumi' && canRetest(s) && <button onClick={() => act({ type: 'retest', yes: true })}><Icon name="home" />再検査を受ける<small>薬と合わせて{-MONEY.retest}万円。病状と必要な薬がはっきりする</small></button>}
       {canSelfAdopt(s) && <button onClick={() => setAsking(true)}><Icon name="home" />自分で引き取る</button>}
     </>
   )
@@ -74,7 +75,7 @@ const ShopPanel = ({ s, setSpot }: { s: GameState; setSpot: (s: Spot) => void })
   <>
     <h1>店の予定地</h1>
     <p>{SHOP_STAGES[shopStage(s.day)].text}</p>
-    <button onClick={() => setSpot({ kind: 'decor', held: null, last: null })}><Icon name="home" />模様替えをする</button>
+    <button onClick={() => setSpot({ kind: 'decor', held: null, last: null })}><Icon name="hand" />模様替えをする</button>
     <p>月末の支払いの後に{MONEY.goal}万円が残れば、開店できる。</p>
     <p className="note">今の貯金は{money(s)}万円。</p>
   </>

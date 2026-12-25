@@ -10,8 +10,9 @@ export function plansOf(s: GameState): { day: number; text: string }[] {
   const plans = [{ day: DAYS.payment as number, text: '月末の支払い' }]
   for (const a of heldApplicants(s)) plans.push({ day: s.interviews[a].heldDay! + DAYS.hold, text: `${APPLICANTS[a].name}への返事の期限` })
   for (const t of s.trials) {
-    if (t.status !== 'active') continue
     const who = `${t.cats.map((c) => CATS[c].name).join('と')}（${APPLICANTS[t.applicant].name}）`
+    if (t.status === 'foster') plans.push({ day: t.startDay + DAYS.report1, text: `${who}の様子を聞く` })
+    if (t.status !== 'active') continue
     plans.push({ day: t.startDay + DAYS.report1, text: `${who}の様子を聞く` }, { day: t.startDay + DAYS.report2, text: `${who}の様子を聞く` }, { day: t.startDay + DAYS.formal, text: `${who}の正式譲渡の予定` })
   }
   return plans.filter((p) => p.day > s.day).sort((a, b) => a.day - b.day)
