@@ -4,17 +4,17 @@ import { lookOf } from '../ui/CatArt.tsx'
 import { Icon, type IconName } from '../ui/Icon.tsx'
 import type { Free } from '../ui/World.tsx'
 import { CAME, CATS, COLD, FAMILIES, FINALE, LAST, LAST_DAY, OUT, SEASONS, SHOP, STAGE_SHORT, TEXT, TURNS, WAY_IDS, WAYS, type Cat, type FamilyId } from './data.ts'
-import { ahead, away, buildPrice, byPhoto, cafeCats, canBuild, canBuy, castOf, catsAt, coldNight, finished, fromBefore, formalOf, goes, handed, hasCafe, headline, introCats, isFair, kindOf, known, lively, mateOf, namesOf, newFaces, onDuty, dutyOf, partner, civicCost, civics, onSale, postCats, priceOf, readyCats, rounds, replyOf, sites, spare, stayCats, tired, toFair, vetCats, vetCost, waiting, type Action, type Loop } from './engine.ts'
+import { ahead, away, buildPrice, byPhoto, cafeCats, canBuild, canBuy, castOf, catsAt, coldNight, finished, fromBefore, formalOf, goes, handed, hasCafe, headline, introCats, isFair, kindOf, known, lively, mateOf, namesOf, newFaces, onDuty, dutyOf, partner, civicCost, civics, onSale, onTrial, pairOf, postCats, priceOf, readyCats, rounds, replyOf, sites, spare, stayCats, tired, toFair, vetCats, vetCost, waiting, type Action, type Loop } from './engine.ts'
 import { BUILD, JOB, SAID, STAFF, type Job } from './staff.ts'
+import { ASKS } from './visit.ts'
 import { ACT_IDS, BRANCH, CIVIC, ROUNDS, rowOf, STAYS } from './civic.ts'
 import { Start, Team } from './Team.tsx'
 import { dated, Dated, Face, Who, nameOf, Records } from './Records.tsx'
 import { fluffs, LoopWorld, type Spot } from './LoopWorld.tsx'
 
 const SPEED = { open: 1000, cat: 1600, come: 1600, glad: 1300, idle: 1200 }
-type Menu = 'stay' | 'letters' | 'calls' | 'cafe' | 'team' | 'out' | 'branch' | null
+type Menu = 'stay' | 'letters' | 'calls' | 'cafe' | 'team' | 'out' | 'branch' | 'homes' | null
 /** 同じ家へ行く、きょうだい */
-const pairOf = (s: Loop, c: Cat): Cat[] => { const m = mateOf(s, c); return m && s.cats[m]!.family === s.cats[c]!.family ? [c, m] : [c] }
 
 /** 施設の絵を、先に読んでおく */
 export const preloadShelter = (s: Loop) => preloadArt(new RegExp(`^(loop-|town-|p-(staff|friend|${Object.keys(STAFF).join('|')})$|(${[...castOf(s), ...(s.over ? [s.over.cat] : [])].map(lookOf).join('|')})-|(${Object.values(FAMILIES).filter((f) => (f.season ?? 0) <= s.season && (s.season <= FINALE || (f.season ?? 0) > s.season - 4)).flatMap((f) => f.looks).join('|')})$)`))
@@ -123,6 +123,7 @@ function Morning({ s, act, setMenu }: { s: Loop; act: (a: Action) => void; setMe
         {isFair(s) && s.fairs < s.day / 7 && readyCats(s).length > 0 && <Tile icon="people" title="譲渡会へ行く" note={`今日だけ。${readyCats(s).filter((c) => !byPhoto(s, c)).length}匹${readyCats(s).some((c) => byPhoto(s, c)) ? `と、写真${readyCats(s).filter((c) => byPhoto(s, c)).length}枚` : 'が行ける'}`} onClick={() => act({ type: 'fair' })} />}
         {!s.opened && cafes.length > 0 && <Tile icon="door" title="カフェを開く" note={by('cafe', s.guests.map(nameOf).join('、'))} onClick={() => setMenu('cafe')} />}
         {civics(s).length > 0 && <Tile icon="people" title="町へ出る" note={civics(s).map((a) => CIVIC[a].name).join('、')} onClick={() => setMenu('out')} />}
+        {onTrial(s).length > 0 && <Tile icon="home" title="家を訪ねる" note={onTrial(s).length > 1 ? `トライアル中の家が、${onTrial(s).length}軒` : `トライアル中の、${namesOf(pairOf(s, onTrial(s)[0]))}`} onClick={() => (onTrial(s).length > 1 ? setMenu('homes') : act({ type: 'visit', cat: onTrial(s)[0] }))} />}
         {nothing && <Tile icon="home" title="施設の仕事" note="洗濯と見回りをして、夜まで過ごす" onClick={() => act({ type: 'rest', all: true })} />}
       </div>
       {<button className="card row team" onClick={() => setMenu('team')}><strong>今日の人</strong>{team.length ? team.map((w) => <span key={w} className="mate" aria-label={`${STAFF[w].name}は、${JOB[dutyOf(s, w) as Job].name}`}><Who who={w} /><small>{JOB[dutyOf(s, w) as Job].name}</small></span>) : <small>{newFaces(s).length ? '来てもらえる人がいる' : '今日は、だれも来ない'}</small>}</button>}
@@ -183,6 +184,14 @@ function Pick({ s, menu, act, back, look }: { s: Loop; menu: Exclude<Menu, null 
       </>
     )
   }
+  if (menu === 'homes') return (
+    <>
+      <h1>だれの家を訪ねる？</h1>
+      {onTrial(s).map((c) => <button key={c} className="card row" onClick={() => act({ type: 'visit', cat: c })}><Face cat={c} /><span><strong>{nameOf(s.cats[c]!.family!)}</strong><small>{namesOf(pairOf(s, c))}。トライアル、{s.day - s.cats[c]!.since}日目</small></span></button>)}
+      <p className="note">先に電話をして、短い時間だけ。訪ねない家があっても、困らない。</p>
+      {end}
+    </>
+  )
   if (menu === 'letters') return (
     <>
       <h1>だれに会ってもらう？</h1>
@@ -265,6 +274,20 @@ function SceneView({ s, act, close }: { s: Loop; act: (a: Action) => void; close
       </>
     )
   }
+  if (sc.k === 'visit') {
+    const q = ASKS[sc.ask], f = nameOf(s.cats[sc.cat]!.family!), both = pairOf(s, sc.cat)
+    return <>
+      <div className="cathead">{both.map((c) => <Face key={c} cat={c} />)}<div><h1>{f}の家</h1><small>トライアル、{s.day - s.cats[sc.cat]!.since}日目</small></div></div>
+      {sc.pick === null ? <>
+        <p className="lead">{sc.text}</p>
+        <p className="lead">{q.text}</p>
+        {q.picks.map((p, i) => <button key={p.label} onClick={() => act({ type: 'say', pick: i as 0 | 1 })}>{p.label}</button>)}
+      </> : <>
+        <p className="lead" aria-live="polite">{q.picks[sc.pick].text}</p>
+        {next('施設へ帰る')}
+      </>}
+    </>
+  }
   if (sc.k === 'civic') {
     const r = CIVIC[sc.act].rounds[sc.round]
     return sc.pick === null ? <>
@@ -319,11 +342,11 @@ function Evening({ s, act }: { s: Loop; act: (a: Action) => void }) {
   useEffect(() => { document.querySelector('.sheet-body')?.scrollTo(0, 0) }, [plan])
   const formal = formalOf(s)
   if (formal) {
-    const f = s.cats[formal]!.family!, names = namesOf(pairOf(s, formal)), words = LAST_DAY[pairOf(s, formal).some((c) => s.cats[c]!.stage < 3) ? 'shy' : 'calm']
+    const told = s.cats[formal]!.told, f = s.cats[formal]!.family!, names = namesOf(pairOf(s, formal)), words = LAST_DAY[pairOf(s, formal).some((c) => s.cats[c]!.stage < 3) ? 'shy' : 'calm']
     return (
       <>
         <div className="cathead">{pairOf(s, formal).map((c) => <Face key={c} cat={c} />)}<div><h1>トライアル、最後の日</h1><small>{nameOf(f)}の家を訪ねた</small></div></div>
-        <dl className="both"><dt>{nameOf(f)}の気持ち</dt><dd><span>{words.family.replace('{names}', names)}</span></dd><dt>{names}の様子</dt><dd><span>{words.cat}</span></dd></dl>
+        <dl className="both"><dt>{nameOf(f)}の気持ち</dt><dd><span>{words.family.replace('{names}', names)}</span>{told && <span>{ASKS[told.ask].picks[told.pick].last}</span>}</dd><dt>{names}の様子</dt><dd><span>{words.cat}</span></dd></dl>
         <button className="primary" onClick={() => act({ type: 'formal', yes: true })}>家族になってもらう</button>
         <div className="two"><button onClick={() => act({ type: 'formal', yes: false })}>もう少し、続ける</button><button onClick={() => act({ type: 'formal', yes: false, back: true })}>一度、施設に戻る</button></div>
       </>
@@ -405,6 +428,7 @@ function Help({ cafe, toTitle }: { cafe: boolean; toTitle: () => void }) {
         <li>七日ごとに、町で譲渡会がある。一度に、何組もの人に会える。</li>
         <li>みんなの行き先が決まると、次の季節になる。施設も、写真も、記録も続く。</li>
         {cafe && <li>お金が貯まると、道の向かいに、個室の棟や診察室を建てられる。</li>}
+        <li>トライアル中の家は、次の日から一度だけ訪ねられる。どう答えても、訪ねなくても、最後の日に選べることは同じ。</li>
         {cafe && <li>秋からは、町へ出て、預かりさんの輪、手術の日、学校での話を広げられる。どれを選んでも、いつ行ってもいい。</li>}
         {cafe && <li>冬からは、駅前に小さな部屋を持てる。慣れた猫が二匹まで泊まり、予約の人が一組ずつ会いに来る。</li>}
         {cafe && <li>秋が終わると、結びになる。その後も、四年分の季節を続けられる。五度目の秋で、一区切り。季節の終わりなら、いつでも休める。</li>}

@@ -1278,6 +1278,33 @@ def loop_branch():
     catcher(-7)
 
 
+def loop_house(two=False):
+    """トライアル中の、町の人の部屋。104×88。二つの色違いで、家具の並びも変える"""
+    tone, wall, c1, c2 = (['#c99a6c', '#c19263', '#d2a477'], '#e6e0ea', '#a3869c', '#e3c07a') if two else (['#dcb98a', '#d4b080', '#e2c296'], '#f5e2c8', '#7f9f8f', '#dc9a86')
+    annex(104, 88, tone, wall, (((62, 26),), ((36, 32),)))
+    if two:      # 本棚と、低い棚
+        rbox(6, 1, 0, 30, 8, 26, wood('#a87449', .5, 'z', .85), .4, 3)
+        for z in (1.6, 14):
+            rbox(7.4, 8.6, z, 27.2, .5, 10.4, mat('#6a4a32', .9), 0)
+            books(8, 9.4, z, 25, h=8.5, deep=2.2, seed=int(z) + 31)
+    else:
+        sofa_x(6, 2.4, 3, c1, ('#f1e6cf', c2))
+    # 窓の下の台と、植木
+    rbox(62, 1, 0, 28, 9, 11, wood('#d9b98a', .5, 'x', .85), .5, 3)
+    pot(84, 5.5, 11, 2.4, 4)
+    bush(84, 5.5, 18, 4.4, '#6fa06a', 500, 6)
+    # 敷物と、低い机
+    rbox(38, 34, -.1, 52, 40, .5, cloth('#e9dcc0' if two else '#a9c8b2', 1.1, .6), .3)
+    # 猫の物。寝床、隠れる箱、水、爪とぎ
+    bed(16, 66, c2)
+    rbox(4, 16, 0, 14, 14, 12, wood('#d9b98a', .6, 'y', .85), 1, 3)
+    rbox(18, 19, 1, .3, 8, 8, mat('#3b2d25', .9), 0)
+    waterbowl(34, 82)
+    rbox(94, 14, 0, 8, 8, 1.4, wood('#c99763', .5, 'x'), .4)
+    tube(98, 18, 1.4, 2, 2, 15, cloth('#d8c39a', 1.6, .4), 24, .2)
+    catcher(-7)
+
+
 def loop_class():
     """学校の図書室。120×96。子どもは床に座る"""
     annex(120, 96, ['#dcbf92', '#d4b586', '#e3c89e'], '#f4eeda', (((78, 28),), ((14, 30), (56, 30))))
@@ -1308,7 +1335,7 @@ JOBS = {
     'loop-exam': (28, 122, 150, 150, 6, loop_exam), 'loop-meet': (26, 146, 100, 90, 6, loop_meet), 'loop-bar': (136, 84, 100, 100, 6, loop_bar),
     'loop-lobby': (-44, 46, 80, 90, 6, loop_lobby), 'loop-fair': (19, 60, 300, 230, 6, loop_fair), 'loop-pen': (4, 12, 70, 60, 6, loop_pen), 'loop-beds': (-22, 130, 60, 60, 6, loop_beds),
     'loop-cells': (6, 10, 134, 134, 6, loop_cells), 'loop-clinic': (4, 8, 122, 128, 6, loop_clinic), 'loop-staff': (4, 7, 120, 126, 6, loop_staff), 'loop-staff2': (-18, 16, 60, 56, 6, loop_staff2), 'loop-site': (8, 10, 138, 132, 6, loop_site),
-    'loop-branch': (11, 28, 230, 200, 6, loop_branch), 'loop-class': (12, 32, 244, 208, 6, loop_class),
+    'loop-branch': (11, 28, 230, 200, 6, loop_branch), 'loop-class': (12, 32, 244, 208, 6, loop_class), 'loop-house': (8, 28, 222, 196, 6, loop_house), 'loop-house2': (8, 28, 222, 196, 6, lambda: loop_house(True)),
     'ground': (0, 60, 640, 620, 3.2, lambda: ground(True)),
     'far': (0, 60, 1500, 1300, 1.25, lambda: ground(False)),
     'home': (0, 46, 330, 268, 6, home),

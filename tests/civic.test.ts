@@ -4,6 +4,8 @@ import { CAT_IDS, CATS, FINALE, LAST, type Cat } from '../src/loop/data.ts'
 import * as E from '../src/loop/engine.ts'
 import { validLoop, withTeam } from '../src/loop/save.ts'
 import { STAFF } from '../src/loop/staff.ts'
+import { ASKS, SEE } from '../src/loop/visit.ts'
+import { SIBLINGS } from '../src/loop/more.ts'
 import table from '../src/ui/art.json'
 import { day, helpOf } from './shelter.ts'
 
@@ -145,6 +147,50 @@ describe('駅前の部屋', () => {
     expect(new Set(beds).size).toBe(beds.length)
   })
   it('予約の人が来た時の言葉は、どの様子にも三つずつある', () => { for (const l of Object.values(QUIET)) { expect(l).toHaveLength(3); for (const t of l) expect(t).toContain('{cat}') } })
+})
+
+describe('トライアル先を訪ねる', () => {
+  /** pair を、それぞれの家へ、昨日送り出したところ */
+  const sent = (homes: [Cat, string][]): E.Loop => ({ ...winter, letters: [], cats: { ...winter.cats, ...Object.fromEntries(homes.map(([c, family], spot) => [c, { at: 'trial', spot, since: winter.day - 1, came: 1, stage: 3, grew: 1, vet: true, tried: [], rest: 1, family } as E.Life])) } })
+  const other = E.castOf(winter).filter((c) => winter.cats[c]?.at === 'trial')
+  const calm = (s: E.Loop): E.Loop => ({ ...s, cats: Object.fromEntries(Object.entries(s.cats).filter(([c]) => !other.includes(c as Cat))) as E.Loop['cats'] })
+  const [one, two] = Object.entries(SIBLINGS)[0] as [Cat, Cat]
+  const go = (s: E.Loop, cat: Cat, pick: 0 | 1 = 0) => E.step(E.step(E.step(s, { type: 'visit', cat }), { type: 'say', pick }), { type: 'close' })
+  it('始まった次の日から、一度だけ。午前か午後を一つ使う', () => {
+    const s = calm(sent([['mugi', 'aoki']]))
+    expect(E.onTrial({ ...s, day: s.day - 1 })).toEqual([])
+    expect(E.onTrial(s)).toEqual(['mugi'])
+    const open = E.step(s, { type: 'visit', cat: 'mugi' })
+    expect(E.step(open, { type: 'close' })).toBe(open)
+    const t = go(s, 'mugi')
+    expect([t.used, E.onTrial(t)]).toEqual([1, []])
+    expect(E.step(t, { type: 'visit', cat: 'mugi' })).toBe(t)
+    expect(validLoop(JSON.parse(JSON.stringify(t)))).toBe(true)
+  })
+  it('きょうだいは、同じ家なら一緒に、別々の家なら一軒ずつ', () => {
+    const same = calm(sent([[one, 'aoki'], [two, 'aoki']])), apart = calm(sent([[one, 'aoki'], [two, 'terada']]))
+    expect(E.onTrial(same)).toHaveLength(1)
+    expect(E.onTrial(go(same, E.onTrial(same)[0]))).toEqual([])
+    expect([...E.onTrial(apart)].sort()).toEqual([one, two].sort())
+    expect(E.onTrial(go(apart, one))).toEqual([two])
+  })
+  it('どう答えても、訪ねなくても、最後の日に選べることと、その後は同じ', () => {
+    const s = calm(sent([['mugi', 'aoki']])), night = (t: E.Loop): E.Loop => ({ ...later(t, 2), phase: 'evening' })
+    const ends = [go(s, 'mugi', 0), go(s, 'mugi', 1), E.step(s, { type: 'rest' })].map(night)
+    for (const back of [false, true]) for (const yes of [true, false]) {
+      const [a, b, c] = ends.map((t) => { expect(E.formalOf(t)).toBe('mugi'); const { cats, coins, letters } = E.step(t, { type: 'formal', yes, back }); return JSON.stringify({ cats, coins, letters }) })
+      expect(a).toBe(b); expect(a).toBe(c)
+    }
+  })
+  it('まだ慣れない猫の家では、慣れた後のような相談は出ない', () => {
+    const s = calm(sent([['mugi', 'aoki']])), shy: E.Loop = { ...s, cats: { ...s.cats, mugi: { ...s.cats.mugi!, stage: 1 } } }
+    for (let n = 0; n < 24; n++) { const sc = E.step({ ...shy, did: { ...s.did, visit: n } }, { type: 'visit', cat: 'mugi' }).scene; expect(sc?.k === 'visit' && ASKS[sc.ask].near).toBeUndefined() }
+  })
+  it('言葉は重ならず、どの様子にも四つある', () => {
+    for (const l of Object.values(SEE)) { expect(l).toHaveLength(4); for (const t of l) expect(t).toContain('{cat}') }
+    const all = ASKS.flatMap((a) => [a.text, ...a.picks.flatMap((p) => [p.label, p.text, p.last])])
+    expect(new Set(all).size).toBe(all.length)
+  })
 })
 
 describe('続けて遊ぶ', () => {

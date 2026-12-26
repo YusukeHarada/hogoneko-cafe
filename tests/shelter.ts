@@ -1,6 +1,6 @@
 import { expect } from 'vitest'
 import { OUT, SHOP_IDS, WAY_IDS } from '../src/loop/data.ts'
-import { canHost, cafeCats, civicCost, civics, postCats, canBuild, canBuy, catsAt, formalOf, introCats, isFair, crew, newFaces, onSale, openSeats, sites, readyCats, spare, stayCats, step, vetCats, type Action, type Loop } from '../src/loop/engine.ts'
+import { canHost, onTrial, cafeCats, civicCost, civics, postCats, canBuild, canBuy, catsAt, formalOf, introCats, isFair, crew, newFaces, onSale, openSeats, sites, readyCats, spare, stayCats, step, vetCats, type Action, type Loop } from '../src/loop/engine.ts'
 
 import { STAFF } from '../src/loop/staff.ts'
 
@@ -11,6 +11,7 @@ export const slotsOf = (s: Loop): Action[] => [
   ...(vetCats(s).length ? [{ type: 'vet' } as Action] : []), ...s.letters.map((_, index): Action => ({ type: 'meet', index })),
   ...(!s.opened && cafeCats(s).length ? [{ type: 'cafe', cats: cafeCats(s).slice(0, OUT) } as Action] : []),
   ...(isFair(s) && s.fairs < s.day / 7 && readyCats(s).length ? [{ type: 'fair' } as Action] : []),
+  ...onTrial(s).map((cat): Action => ({ type: 'visit', cat })),
   ...civics(s).filter((a) => s.coins >= civicCost(s, a)).map((act): Action => ({ type: 'civic', act })),
 ]
 /** 今の画面で選べる操作を、すべて挙げる */
@@ -19,7 +20,7 @@ export function optionsOf(s: Loop): Action[] {
   if (sc?.k === 'stay' && !sc.way) return WAY_IDS.filter((w) => !s.cats[sc.cat]!.tried.includes(w)).map((way) => ({ type: 'way', way }))
   if (sc?.k === 'meet' && !sc.said) return [{ type: 'reply', yes: true }, { type: 'reply', yes: true, both: true }, { type: 'reply', yes: false }]
   if (sc?.k === 'fair' && sc.said.length < sc.families.length && introCats(s).length) return [null, ...introCats(s)].map((cat) => ({ type: 'intro', cat }))
-  if (sc?.k === 'civic' && sc.pick === null) return [{ type: 'say', pick: 0 }, { type: 'say', pick: 1 }]
+  if ((sc?.k === 'civic' || sc?.k === 'visit') && sc.pick === null) return [{ type: 'say', pick: 0 }, { type: 'say', pick: 1 }]
   if (sc) return [{ type: 'close' }]
   if (s.phase === 'end') return [{ type: 'season' }]
   if (s.phase === 'evening') return formalOf(s) ? [{ type: 'formal', yes: true }, { type: 'formal', yes: true }, { type: 'formal', yes: false }, { type: 'formal', yes: false, back: true }] : [{ type: 'next' }, ...onSale(s).filter((g) => canBuy(s, g)).map((what): Action => ({ type: 'buy', what }))]
@@ -42,7 +43,7 @@ export function day(s: Loop, roll: (n: number) => number, pick: (o: Action[]) =>
     expect(s).not.toBe(was)
     const sc = s.scene
     if (sc?.k === 'stay' && !sc.way) { const left = WAY_IDS.filter((w) => !s.cats[sc.cat]!.tried.includes(w)); s = step(s, { type: 'way', way: left[roll(left.length)] }) }
-    if (s.scene?.k === 'civic') s = step(s, { type: 'say', pick: roll(2) as 0 | 1 })
+    if (s.scene?.k === 'civic' || s.scene?.k === 'visit') s = step(s, { type: 'say', pick: roll(2) as 0 | 1 })
     if (s.scene?.k === 'meet') s = step(s, { type: 'reply', yes: roll(5) > 0 })
     while (s.scene?.k === 'fair' && s.scene.said.length < s.scene.families.length) { const l = introCats(s); s = step(s, { type: 'intro', cat: l.length ? l[roll(l.length)] : null }) }
     s = step(s, { type: 'close' })
