@@ -73,7 +73,7 @@ export function LoopApp({ s, act: send, leave, openBook, toTitle, failed }: Prop
       <header className="hud">
         <div className="chip"><Dated s={s} /></div>
         <div className="chip"><Icon name="coin" /><strong>{s.coins}枚</strong></div>
-        <div className="chip"><strong>個室の空き{Math.max(0, spare(s).cell)}</strong></div>
+        <div className="chip"><div><small>個室</small><strong>空き{Math.max(0, spare(s).cell)}</strong></div></div>
         <button className="chip" onClick={() => setDialog('book')}><strong>記録</strong></button>
         <button className="chip" aria-label="遊び方" onClick={() => setDialog('help')}><strong>？</strong></button>
       </header>

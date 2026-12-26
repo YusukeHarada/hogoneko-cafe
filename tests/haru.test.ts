@@ -16,7 +16,7 @@ describe('春だけの五匹', () => {
     expect(new Set(SEEDS.map((s) => JSON.stringify(truth(s)))).size).toBeGreaterThan(50)
   })
   it('どの遊び方でも、行き止まりにならず、寝床もあふれない', () => {
-    for (const seed of SEEDS) for (const way of ['think', 'fit', 'fast', 'none', 'random'] as Way[]) {
+    for (const seed of SEEDS) for (const way of ['think', 'fit', 'fast', 'half', 'none', 'random'] as Way[]) {
       const s = play(seed, way)
       expect(s.phase).toBe('end')
       for (const r of ROOM_IDS) expect(inRoom(s, r).length).toBeLessThanOrEqual(ROOMS[r].beds)
@@ -40,6 +40,10 @@ describe('春だけの五匹', () => {
     const think = mean('think', well)
     expect(think).toBeGreaterThan(2 * mean('random', well))
     expect(think).toBeGreaterThan(2 * mean('none', well))
+  })
+  it('よく考えるほど、そこそこ考えるより、落ち着く猫が増える', () => {
+    expect(mean('think', well)).toBeGreaterThan(mean('half', well) + .8)
+    expect(mean('half', well)).toBeGreaterThan(mean('random', well) + .8)
   })
   it('考え方が違うと、行き先も変わる', () => {
     let differ = 0

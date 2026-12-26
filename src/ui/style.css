@@ -178,6 +178,7 @@ button > .icon { vertical-align: -.375rem; margin-right: .375rem; color: var(--m
 .slots > div button[aria-pressed=true] { border: 2px solid var(--main); padding: calc(.375rem - 1px) calc(.5rem - 1px); }
 .slots > div span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .slots button.primary { margin: 0; }
+.slots > p { margin: 0 0 .25rem; text-align: center; }
 .month { list-style: none; display: grid; grid-template-columns: repeat(10, 1fr); gap: .25rem; margin: .5rem 0 1rem; padding: 0; text-align: center; font-size: .875rem; line-height: 2; }
 .month li { border-radius: .5rem; background: #fff; }
 .month .past { background: none; color: var(--sub); }
