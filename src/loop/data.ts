@@ -10,16 +10,14 @@ export type Place = FurnitureId | 'floor'
 export type GuestId = 'yamaguchi' | 'ogawa' | 'hayashi' | 'sakaki' | 'guest1' | 'guest2' | 'mori' | 'neighbor'
 
 export const STATE_IDS: State[] = ['play', 'pet', 'sleep', 'calm']
-export const STATES: Record<State, { cat: string; guest: string; become: string; does: string }> = {
-  play: { cat: 'あそびたい', guest: '遊びたい', become: 'あそびたくなる', does: '前足で、じゃれついた。' },
-  pet: { cat: 'あまえたい', guest: 'なでたい', become: 'あまえたくなる', does: '頬を、すり寄せた。' },
-  sleep: { cat: 'ねむい', guest: '休みたい', become: 'ねむくなる', does: '丸くなって、寝た。' },
-  calm: { cat: 'のんびり', guest: '眺めたい', become: 'のんびりする', does: '長く伸びをした。' },
+export const STATES: Record<State, { cat: string; guest: string; does: string }> = {
+  play: { cat: 'あそびたい', guest: '遊びたい', does: '前足で、じゃれついた。' },
+  pet: { cat: 'あまえたい', guest: 'なでたい', does: '頬を、すり寄せた。' },
+  sleep: { cat: 'ねむい', guest: '休みたい', does: '丸くなって、寝た。' },
+  calm: { cat: 'のんびり', guest: '眺めたい', does: '長く伸びをした。' },
 }
 /** 上に乗ってよい物。机や受付台には乗らず、そばの床に座る */
 export const SEATS: FurnitureId[] = ['box', 'cushion', 'tower']
-/** 猫がそこにいると、変わる様子 */
-export const TURNS: Record<FurnitureId, State> = { box: 'play', cushion: 'sleep', tower: 'calm', plant: 'play', books: 'sleep', counter: 'pet', table1: 'pet', table2: 'calm' }
 export const GOODS: Record<FurnitureId, { name: string; price: number; hint: string }> = {
   box: { name: '空き箱', price: 0, hint: '箱の中で' }, cushion: { name: '座布団', price: 0, hint: '座布団の上で' }, tower: { name: '猫の塔', price: 0, hint: '塔の上で' },
   plant: { name: '鉢植え', price: 14, hint: '葉っぱのそばで' }, books: { name: '本棚', price: 18, hint: '本棚のそばで' }, counter: { name: '受付台', price: 24, hint: '受付のそばで' },
@@ -32,7 +30,7 @@ export interface CatInfo {
   /** いつもの様子 */
   usual: State
   note: string
-  /** ほかの猫が隣にいると、休む */
+  /** 猫がたくさん出ていると、休む */
   alone?: boolean
   acts: Partial<Record<Place, string>>
   rest: string
@@ -46,7 +44,7 @@ export const CATS: Record<Cat, CatInfo> = {
     acts: { floor: '背中合わせに、そっと座った。', box: '箱が、ちょうどすみの形になった。', books: '本と本の間が、一冊ぶん黒い。', table2: '机の陰から、そっと見ている。' }, rest: '暗い所で、目だけが光っている。' },
   kiji: { name: 'キジトラ', usual: 'calm', note: '見える所に人がいると安心',
     acts: { floor: 'ひと声鳴いて、人の数を確かめた。', plant: '葉っぱの間から、店を見張っている。', counter: '扉の開く音に、返事をした。', tower: '高い所から、いちばん遠い人を見た。' }, rest: '入り口の見える所で寝た。' },
-  azuki: { name: 'あずき', usual: 'pet', alone: true, note: '猫が隣にいると休む。人は好き',
+  azuki: { name: 'あずき', usual: 'pet', alone: true, note: '猫が多いと休む。人は好き',
     acts: { floor: '差し出された手を、長く嗅いだ。', cushion: '座布団を、ひとりで広く使った。', plant: '葉っぱに、頬をこすりつけた。', table2: '机の下で、手の匂いを確かめた。' }, rest: '壁に背をつけて、静かにしている。' },
   shiratama: { name: 'しらたま', usual: 'calm', note: '音は聞こえない。人の動きをよく見る',
     acts: { floor: '床の揺れに、顔を上げた。', tower: '塔の途中で、手を振り返した。', table1: '机の横で、湯気を目で追った。', cushion: '前から来た手に、鼻をつけた。' }, rest: 'にぎやかな中で、ぐっすり寝た。' },
@@ -58,7 +56,7 @@ export const CATS: Record<Cat, CatInfo> = {
 export const CAT_IDS = Object.keys(CATS) as Cat[]
 export const START_CATS: Cat[] = ['mugi', 'kohaku']
 
-/** 猫どうしが隣にいる時のしぐさ */
+/** 一緒にカフェに出た日のしぐさ */
 export const PAIRS: { from: Cat; to: Cat; text: string }[] = [
   { from: 'kohaku', to: 'hachi', text: '同じ角で、二匹とも転んだ。' },
   { from: 'mugi', to: 'kohaku', text: '鳴き声に向かって、こはくが走った。' },
@@ -115,9 +113,9 @@ export const MILESTONE = 10
 
 export const TEXT = {
   title: 'カフェの一日（試作）',
-  lead: '猫を置いて、店を開ける。\nお客さんの隣に、合う猫を。',
-  first: ['お客さんの隣に、同じ印の猫を置く。\nまず、下の猫に触れる。', '印が同じ猫を、お客さんの隣へ。', '喜んでくれそう。店を開けよう。'],
-  second: '猫は、家具に乗ると様子が変わる。',
+  lead: '猫を置いて、店を開ける。\n今日、だれをカフェに出すか。',
+  first: ['お客さんと同じ印の猫を、カフェに出す。\n下の猫に触れる。', 'お客さんと同じ印の猫も、カフェに出す。', '喜んでくれそう。店を開けよう。'],
+  second: '昨日カフェに出た猫は、今日はねむい。',
   quiet: '静かな一日だった。それも、いい日。',
   tenth: '十日たった。店の扉の音を、みんなが覚えた。',
   arrive: '新しい猫が来た',
