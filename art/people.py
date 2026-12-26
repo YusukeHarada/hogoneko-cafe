@@ -40,11 +40,73 @@ P = {
     'miyamoto': dict(hair='bun', color='#7a6a60', top='#fbf6ea', bottom='#4a3f3a', apron='#7a4a36'),
     'kinoshita': dict(hair='short', color='#6b4a34', top='#f0b45a', bottom='#5b7a9a'),
     'matsuda': dict(hair='bob', color='#9a918a', top='#b85c50', bottom='#4c5a4c', apron='#e3d3ad'),
+    'kobayashi': dict(hair='short', color='#241f22', top='#d8735c', bottom='#46505c'),
+    'daniel': dict(hair='short', color='#1f1917', top='#e6c65f', bottom='#3f4a5a', skin='#c48a60'),
+    'linh': dict(hair='bun', color='#1d1a1e', top='#8a9fc6', bottom='#ece7dc'),
+    'emma': dict(hair='bob', color='#a8683a', top='#6f8f5f', bottom='#6b5a4a', skin='#f7d4ba'),
+    'yang': dict(hair='short', color='#232026', top='#3f6f72', bottom='#4f4a48', glasses=1),
     'nakano': dict(hair='bob', color='#6b4630', top='#f1e6cf', bottom='#a5744d'),
+    # 秋の後に越してくる人。b は、一緒に来る人
+    'f0': dict(hair='bob', color='#4a342a', top='#f2ede0', bottom='#5f7688'),
+    'f1': dict(hair='short', color='#bdb7b0', top='#7d8a6a', bottom='#57504a', glasses=1),
+    'f2': dict(hair='bun', color='#5a3d2c', top='#8fae6a', bottom='#5b4a3c', apron='#d9b46a'),
+    'f3': dict(hair='short', color='#6f655e', top='#f4f1ea', bottom='#3f4148'),
+    'f3b': dict(hair='bun', color='#7a5a46', top='#f4f1ea', bottom='#6f4f5e'),
+    'f4': dict(hair='bob', color='#3b2c28', top='#e3b85c', bottom='#4c5a70'),
+    'f4b': dict(hair='short', color='#3b2c28', top='#5fa08c', bottom='#56606b'),
+    'f5': dict(hair='short', color='#241f22', top='#7a93c4', bottom='#3f4654'),
+    'f6': dict(hair='short', color='#35302e', top='#33506e', bottom='#2f3a48'),
+    'f7': dict(hair='pony', color='#8a5a3a', top='#b9657a', bottom='#4a4e5e'),
+    'f8': dict(hair='cap', color='#3a2e2a', top='#d06a4a', bottom='#41505e', hat='#33506e'),
+    'f9': dict(hair='bun', color='#2c262a', top='#a9d0d6', bottom='#e8e6df'),
+    'f10': dict(hair='pony', color='#6a4735', top='#f0cdb8', bottom='#6b6f86'),
+    'f11': dict(hair='bob', color='#1f1c20', top='#57796b', bottom='#8b6b52', glasses=1),
+    'f12': dict(hair='short', color='#a49c94', top='#5b7d8a', bottom='#4a4a50'),
+    'f12b': dict(hair='bob', color='#8f7f74', top='#d99f86', bottom='#54505a'),
+    'f13': dict(hair='cap', color='#2a2426', top='#4f7f9a', bottom='#46505c', hat='#c9573f'),
+    'f14': dict(hair='bun', color='#cfcac4', top='#9a7fa6', bottom='#56505c'),
+    'f15': dict(hair='bun', color='#2b2528', top='#7fa3cf', bottom='#4a4c58'),
+    'f15b': dict(hair='bob', color='#2b2528', top='#f0c04f', bottom='#7a5a7a'),
+    'f16': dict(hair='short', color='#4a3b34', top='#e9ecef', bottom='#4f5a66'),
+    'f17': dict(hair='bob', color='#5b3a5a', top='#cfd6e6', bottom='#3d4150'),
+    'f18': dict(hair='short', color='#8a8078', top='#2f4a63', bottom='#35404c'),
+    'f19': dict(hair='short', color='#2a2524', top='#8fc4b5', bottom='#e8e6df', glasses=1),
+    'f20': dict(hair='bun', color='#4e3528', top='#c8d6a4', bottom='#6a5d52'),
+    'f21': dict(hair='cap', color='#6b4a38', top='#e8dcc6', bottom='#5e6a56', hat='#8a5a78'),
+    'f22': dict(hair='bob', color='#a06a40', top='#e6d5a0', bottom='#5d6b4a', apron='#6d8f63'),
+    'f23': dict(hair='pony', color='#1e1b1f', top='#c4564f', bottom='#50545f'),
+    'f24': dict(hair='short', color='#403530', top='#d8c7a6', bottom='#44505c'),
+    'f25': dict(hair='pony', color='#6b4530', top='#7fb0a8', bottom='#59505a'),
+    'f26': dict(hair='short', color='#2d2829', top='#41607c', bottom='#2f3843', glasses=1),
+    'f27': dict(hair='bob', color='#c08a4e', top='#6d86a8', bottom='#4a4552'),
+    'f28': dict(hair='short', color='#54443a', top='#c98a4a', bottom='#55604a', apron='#e0d3b0'),
+    'f29': dict(hair='short', color='#1b181c', top='#f2a65a', bottom='#3d4a5e', skin='#e2b184'),
+    'f30': dict(hair='pony', color='#2a1d18', top='#c9574f', bottom='#46506a', skin='#c98f66'),
+    'f31': dict(hair='short', color='#3a2f2b', top='#7c9a5e', bottom='#4c566a'),
+    'f31b': dict(hair='bob', color='#3a2f2b', top='#e8836b', bottom='#56606b'),
+    'f32': dict(hair='short', color='#9d958e', top='#b9863f', bottom='#4c4f45', apron='#5a7a56'),
+    'f33': dict(hair='bob', color='#3a2d2a', top='#bcd8c8', bottom='#ecebe4'),
+    'f34': dict(hair='pony', color='#3c2c26', top='#a9b7de', bottom='#6a6470'),
+    'f35': dict(hair='bun', color='#6d5a50', top='#f5f2ea', bottom='#7a8a98'),
+    'f36': dict(hair='pony', color='#9a5f45', top='#efe3c8', bottom='#7a5068'),
+    'f37': dict(hair='short', color='#6a5f57', top='#f1ece0', bottom='#4b4f5b'),
+    'f37b': dict(hair='short', color='#b0774a', top='#f1ece0', bottom='#7b5a4a'),
+    'f38': dict(hair='cap', color='#30282a', top='#8a78ad', bottom='#4b4a56', hat='#e0b34e'),
+    'f39': dict(hair='bob', color='#7a5140', top='#b4566a', bottom='#46495a'),
+    'f39b': dict(hair='short', color='#7a5140', top='#6fa6cf', bottom='#5b5a50'),
+    'f40': dict(hair='short', color='#d5d1cc', top='#a4574c', bottom='#4d4a48'),
+    'f41': dict(hair='bob', color='#2a2326', top='#f3d27a', bottom='#5f6b80'),
+    'f42': dict(hair='cap', color='#4a3630', top='#5e8f74', bottom='#3f4a5a', hat='#ece2cd'),
+    'f43': dict(hair='short', color='#57473e', top='#f3efe4', bottom='#6b7f78'),
+    'f44': dict(hair='pony', color='#2f2a30', top='#d8b7c4', bottom='#4d5468'),
+    'f45': dict(hair='bun', color='#332b2d', top='#35556f', bottom='#30394a'),
+    'f46': dict(hair='bob', color='#c4beb8', top='#5a7f86', bottom='#5d5650', glasses=1),
+    'f47': dict(hair='bob', color='#2b2427', top='#c0504a', bottom='#3f4d62'),
 }
-KID = ('miura3', 'ogawa2', 'hori2')
+TOWN = tuple(k for k in P if k[0] == 'f' and k[1].isdigit())
+KID = ('miura3', 'ogawa2', 'hori2', 'f4b', 'f15b', 'f31b', 'f39b')
 # 「保護施設の一日」で、床に座る人（絵の名前は s-）
-SIT = ('guest1', 'guest2', 'yamaguchi', 'ogawa1', 'ogawa2', 'hayashi', 'sakaki', 'mori', 'neighbor', 'aoki', 'terada1', 'terada2', 'fujii1', 'fujii2', 'ono', 'hori1', 'hori2', 'nishimura1', 'nishimura2')
+SIT = ('guest1', 'guest2', 'yamaguchi', 'ogawa1', 'ogawa2', 'hayashi', 'sakaki', 'mori', 'neighbor', 'aoki', 'terada1', 'terada2', 'fujii1', 'fujii2', 'ono', 'hori1', 'hori2', 'nishimura1', 'nishimura2', 'yang') + TOWN
 # 座った絵しか使わない人
 SEATED = SIT[SIT.index('aoki'):]
 
@@ -54,7 +116,7 @@ def shoot(who, out, px=4, samples=40, sit=False):
     kid = who in KID
     reset(samples)
     before = set(bpy.context.scene.collection.objects)
-    skin = mat('#f4cba6', .55, bump=.02, scale=20)
+    skin = mat(c.get('skin', '#f4cba6'), .55, bump=.02, scale=20)
     skin.node_tree.nodes['Principled BSDF'].inputs['Subsurface Weight'].default_value = .12
     skin.node_tree.nodes['Principled BSDF'].inputs['Subsurface Radius'].default_value = (1, .35, .2)
     top, bottom = cloth(c['top'], 60, .5), cloth(c['bottom'], 70, .35)
@@ -97,6 +159,10 @@ def shoot(who, out, px=4, samples=40, sit=False):
         H += front + [(ell(h + [-.075, 0, -.095], (.155, .205, .145)), .06)] + [(ell(h + [.035, s * .197, -.085], (.085, .048, .155)), .05) for s in (1, -1)]
     if c['hair'] == 'bun':
         H += front + [(ell(h + [-.10, 0, -.06], (.13, .17, .11)), .06), (ell(h + [-.115, 0, .245], (.092, .092, .085)), .02)]
+    if c['hair'] == 'pony':    # 横で一つに結ぶ
+        H += front + [(ell(h + [-.10, 0, -.06], (.13, .17, .11)), .06), (ell(h + [-.02, -.225, -.10], (.060, .055, .060)), .03), (cone(h + [-.01, -.235, -.13], h + [.03, -.235, -.33], .062, .030), .05)]
+    if c['hair'] == 'cap':     # 毛糸の帽子の下から、少し見える
+        H += [(ell(h + [-.075, 0, -.095], (.150, .200, .130)), .06)] + [(ell(h + [.035, s * .195, -.075], (.080, .045, .125)), .05) for s in (1, -1)]
     v, f, n, near = blend([(*p, 'x') for p in H], .011)
     # 顔の前は、髪をよける
     keep = ell(h + [.215, 0, -.075], (.17, .165, .165))
@@ -120,6 +186,11 @@ def shoot(who, out, px=4, samples=40, sit=False):
         return g
     flat = np.where(d < .012, 0, 1.0)
     fur(v, f, color_of, near, lambda p, k: np.full(len(p), .075), 60000, flow, thick=.0042, mask=flat, lift=.22)
+    if c.get('hat'):
+        knit = cloth(c['hat'], 34, .8)
+        put([(ell(h + [-.045, 0, .105], (.232, .243, .175)), .0), (ell(h + [-.05, 0, .235], (.165, .175, .105)), .06)], knit)
+        put([(ell(h + [-.045, 0, .062], (.247, .258, .042)), .0)], knit)
+        ball(h + [-.06, 0, .355], (.052, .052, .050), mat('#fbf6ea', .95, bump=.5, scale=24, sheen=.4))
     # 目、眉、頬、口
     ink, blush = mat('#2b1e1a', .25, coat=.8), mat('#ee9b86', .8)
 

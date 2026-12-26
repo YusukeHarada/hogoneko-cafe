@@ -1,12 +1,13 @@
 // 夏と秋に来る猫と、新しく出会う人たち。ここにある言葉はすべて下書き
 import type { Move, Place, Shape, State, Turn } from './data.ts'
+import { POOL, POOL_FAMILIES, POOL_HOMES, TWIN, type PoolCat, type PoolFamily } from './pool.ts'
 
 export type NewCat = 'goma' | 'arare' | 'kinako' | 'konbu' | 'shijimi' | 'monaka' | 'kurumi' | 'warabi' | 'yuzu' | 'tsukushi' | 'okoge' | 'ame'
 /** 暮らしの中で、その猫に要ること。家の話は、これに答える */
 export type Need = 'quiet' | 'company' | 'play' | 'care' | 'alone' | 'door'
 
 export interface NewLife {
-  name: string; season: 1 | 2; usual: State; note: string; shy?: boolean
+  name: string; /** 春 0 / 夏 1 / 秋 2 / 冬 3 */ season: number; usual: State; note: string; shy?: boolean
   acts: Partial<Record<Place, string>>; rest: string; fresh: string; night: string
   meets: Record<State, string>
   call: string; came: string
@@ -18,8 +19,10 @@ export interface NewLife {
   after: string
   fur: string; eye: string
   poses?: Record<string, [Shape, Move]>
+  /** 部品から組み立てた猫の、年ごろと毛色 */
+  age?: 'k' | 'a' | 's'; look?: string
 }
-export const NEW: Record<NewCat, NewLife> = {
+export const HAND: Record<NewCat, NewLife> = {
   goma: {
     name: 'ごま', season: 1, usual: 'play', note: 'いつも、あられの前を歩く',
     acts: { floor: '一周して、あられのいる所を確かめた。', tower: '塔の上から、下の道を案内している。', box: '箱に入り、すぐ出て、また入った。' }, rest: '寝ながら、足だけ走っている。', fresh: '助走をつけて、床をすべった。', night: '羽根を、自分の寝床まで運んでいった。',
@@ -127,9 +130,11 @@ export const NEW: Record<NewCat, NewLife> = {
     poses: { 'ame:floor': ['rub', 'nuzzle'], 'ame:tower': ['jump', 'hop'], 'ame:fresh': ['jump', 'spin'], 'ame@pet': ['rub', 'nuzzle'] },
   },
 }
-export const NEW_IDS = Object.keys(NEW) as NewCat[]
+/** 夏と秋の十二匹と、秋の後に来る猫 */
+export const NEW: Record<NewCat | PoolCat, NewLife> = { ...HAND, ...POOL }
+export const NEW_IDS = Object.keys(NEW) as (NewCat | PoolCat)[]
 /** 一緒に来たきょうだい。個室は、一つで足りる */
-export const SIBLINGS: Partial<Record<string, string>> = { goma: 'arare', arare: 'goma' }
+export const SIBLINGS: Partial<Record<string, string>> = { goma: 'arare', arare: 'goma', ...TWIN }
 export const NEW_PAIRS: { from: NewCat; to: NewCat; text: string }[] = [
   { from: 'goma', to: 'arare', text: 'ごまの通った道を、あられが確かめて歩いた。' },
   { from: 'kinako', to: 'goma', text: 'きなこの鼻先を、ごまが三回走り抜けた。' },
@@ -139,17 +144,21 @@ export const NEW_PAIRS: { from: NewCat; to: NewCat; text: string }[] = [
 ]
 
 /** 夏と秋に、新しく出会う人 */
-export type NewFamily = 'aoki' | 'terada' | 'fujii' | 'ono' | 'hori' | 'nishimura'
-export const NEW_FAMILIES: Record<NewFamily, { name: string; season: 1 | 2; looks: string[]; facts: [string, string]; idle: string }> = {
+export type NewFamily = 'aoki' | 'terada' | 'fujii' | 'ono' | 'hori' | 'nishimura' | 'yang'
+export const NEW_FAMILIES: Record<NewFamily | PoolFamily, { name: string; season: number; looks: string[]; facts: [string, string]; idle: string }> = {
+  ...POOL_FAMILIES,
   aoki: { name: '青木さん', season: 1, looks: ['s-aoki'], facts: ['消防署に勤める。一日おきに、丸一日家にいる', '一人暮らし。体を動かすのが好き'], idle: '猫の高さまで、ずっと伏せていた。' },
   terada: { name: '寺田さん夫婦', season: 1, looks: ['s-terada1', 's-terada2'], facts: ['一階がパン屋。二階で暮らす', '朝が早く、夜も早い。戸の開け閉めが多い'], idle: '猫の形のパンの、相談をした。' },
   fujii: { name: '藤井さん姉弟', season: 1, looks: ['s-fujii1', 's-fujii2'], facts: ['大学生の姉と弟。交代で家にいる', '小さな部屋で、物が少ない'], idle: 'どちらに来るか、二人で待っていた。' },
   ono: { name: '大野さん', season: 2, looks: ['s-ono'], facts: ['先生を辞めて、一日中家にいる', '家じゅうが本。静かな声で話す'], idle: '猫の本を、猫に読んで聞かせた。' },
   hori: { name: '堀さん親子', season: 2, looks: ['s-hori1', 's-hori2'], facts: ['昼は仕事と学校で、夕方まで留守', '帰ると、寝るまで一緒に過ごす'], idle: '息子が、猫の種類を全部言った。' },
   nishimura: { name: '西村さん夫婦', season: 2, looks: ['s-nishimura1', 's-nishimura2'], facts: ['庭のある広い家。年を取った犬がいる', '部屋が余っている。病院は車で五分'], idle: '家の犬の、いびきの話をした。' },
+  // 施設の案内を、ほかの言葉でも出すと、知り合える
+  yang: { name: 'ヤンさん', season: 1, looks: ['s-yang'], facts: ['大学で、建築を教えている', '天井の高い部屋に、一人暮らし。週の半分は、家で仕事'], idle: '猫の塔の、柱の太さを測って帰った。' },
 }
 /** 家の話。＋は支度ができていること、－はこれから支度すること */
-export const HOMES: Record<NewFamily | 'yamaguchi' | 'ogawa' | 'hayashi' | 'sakaki' | 'nakano' | 'miura' | 'saeki' | 'mizuno' | 'noda' | 'kataoka', Record<Need, string>> = {
+export const HOMES: Record<NewFamily | PoolFamily | 'yamaguchi' | 'ogawa' | 'hayashi' | 'sakaki' | 'nakano' | 'miura' | 'saeki' | 'mizuno' | 'noda' | 'kataoka', Record<Need, string>> = {
+  ...POOL_HOMES,
   yamaguchi: { quiet: '+鳥の声くらいしか、しない家だよ', company: '-昼は畑で、ずっとは居てやれないな', play: '-走り回る相手は、この年だと難しいな', care: '+薬の時間なら、畑仕事より正確だよ', alone: '+猫は、この子だけにするよ', door: '-縁側を、開けたままにする癖があってね' },
   ogawa: { quiet: '-子どもの声が、朝から響くんです', company: '+家には、いつも誰かがいます', play: '+遊ぶ係は、もう決まっています', care: '+薬の表を作って、冷蔵庫に貼ります', alone: '-うちには、二歳の猫がいて', door: '+玄関の内側に、柵を付けてあります' },
   hayashi: { quiet: '+昼は、家じゅう寝静まっています', company: '-夜の間、ひとりにしてしまいます', play: '+帰った朝に、一時間遊べます', care: '-夜勤の日の薬を、どうしようか', alone: '+自分と猫、ひとりずつがいいです', door: '+窓には、全部鍵を足しました' },
@@ -166,6 +175,7 @@ export const HOMES: Record<NewFamily | 'yamaguchi' | 'ogawa' | 'hayashi' | 'saka
   ono: { quiet: '+大きな声は、教室に置いてきました', company: '+一日中、本を読んでいます', play: '-本の山が、崩れてしまうかしら', care: '+予定表を書くのは、得意なんです', alone: '+生徒は、一匹だけにします', door: '+戸の前に、本棚を動かしました' },
   hori: { quiet: '+昼は留守なので、とても静かです', company: '-夕方まで、誰もいなくて', play: '+宿題の後は、全部この子の時間です', care: '+朝と夜なら、二人とも家にいます', alone: '+ほかに猫はいません', door: '+出かける前に、二人で鍵を見ます' },
   nishimura: { quiet: '+離れた部屋を、一つ使えます', company: '+犬も、わたしたちも、一日中います', play: '+廊下が長くて、走り放題です', care: '+病院は、車で五分です', alone: '+犬は寝てばかりで、猫はいません', door: '-犬の出入りで、庭の戸を開けるんです' },
+  yang: { quiet: '+図面を引くので、家は静かです', company: '-授業のある日は、夕方まで留守です', play: '+天井まで、猫の道を作りました', care: '+学校の隣が、動物病院なんです', alone: '+一人と一匹で、ちょうどいい部屋です', door: '+玄関の前に、もう一枚戸を作りました' },
 }
 /** 前の季節に迎えた猫が、もう家にいる時 */
 export const HAVE = { alone: 'うちには、もう{cat}がいるから', company: '昼も、{cat}が一緒にいます' }

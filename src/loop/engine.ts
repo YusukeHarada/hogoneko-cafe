@@ -2,8 +2,10 @@ import { FURNITURE_IDS, type FurnitureId } from '../data/furniture.ts'
 import { ELDER_IDS, NEWCOMER_IDS, TALKS, type Elder } from '../data/chapters.ts'
 import type { CaseId } from '../data/town.ts'
 import { FOLLOW, HAVE, HOMES, LATER, NEW, OVER, SIBLINGS, TOGETHER, type Need, type NewCat } from './more.ts'
-import { BEST, CARE, JOB, JOBS, LEARN, SAID, STAFF, STAFF_IDS, type Job, type StaffId } from './staff.ts'
-import { AFTER, AGAIN, ALONE, BACK, BOOTHS, CALLS, CALLS_EMPTY, CALLS_NEXT, CAME, CAT_IDS, CATS, CLOSER, COINS, COME_BACK, COVER, FAIR, FAMILIES, FAMILY_IDS, FRESH, FRIENDS, GUESTS, HELP, KNOWN, LETTER, MEETS, MORE, NEWS, NIGHT, OUT, OVER_DAYS, OVER_FROM, PAIRS, ROOM, seasonOf, SEASONS, SETTLE, SHOP, SHOP_IDS, SLOTS, STATE_IDS, TRIAL, TURNS, VISIT, WAYS, type Cat, type FamilyId, type Goods, type OldCat, type Place, type State, type Way } from './data.ts'
+import { BEST, BUILD, BUILD_DAYS, BUILD_IDS, CARE, JOB, JOBS, LEARN, SAID, SEATS_PAID, STAFF, STAFF_IDS, type Build, type Job, type StaffId } from './staff.ts'
+import { ACTS, FLOOR, LIVELY, MEET, MIX, REGULAR } from './parts.ts'
+import { PER, POOL, POOL_IDS, setOf, TWIN, YEARS, type PoolCat } from './pool.ts'
+import { AFTER, AGAIN, ALONE, BACK, BOOTHS, CALLS, CALLS_EMPTY, CALLS_NEXT, CAME, CAT_IDS, CATS, CLOSER, COINS, COLD, COME_BACK, COVER, FAIR, FAMILIES, FAMILY_IDS, FRESH, FINALE, FRIENDS, GUESTS, HELP, HOME, KNOWN, LAST, LETTER, MEETS, MORE, NEWS, NIGHT, OUT, OVER_DAYS, OVER_FROM, PAIRS, ROOM, seasonOf, SEASONS, SETTLE, SHOP, SHOP_IDS, SLOTS, STATE_IDS, TEXT, TRIAL, TURNS, VISIT, WAYS, type Cat, type FamilyId, type Goods, type OldCat, type Place, type State, type Way } from './data.ts'
 
 /** wait 迎えを待っている / foster 預かりさんの家 / cell 個室 / hall 大部屋 / trial トライアル / home 家族 */
 export type Where = 'wait' | 'foster' | 'cell' | 'hall' | 'trial' | 'home'
@@ -44,7 +46,7 @@ export type Scene =
   | { k: 'cafe'; cats: Cat[]; steps: CafeStep[]; letters: Letter[]; earned: number }
   | { k: 'fair'; families: FamilyId[]; said: { family: FamilyId; cat: Cat | null; go: boolean; text: string }[] }
 /** 手伝ってくれる人。duty はふだんの担当、today は今日だけの変更、done は仕事ごとの回数 */
-export interface Helper { duty: Job | 'off'; today: Job | 'off' | null; done: Partial<Record<Job, number>> }
+export interface Helper { duty: Job | 'off'; today: Job | 'off' | null; done: Partial<Record<Job, number>>; /** 今は、休んで待っている。覚えたことは残る */ out?: boolean }
 /** 任せた仕事の結果の一行 */
 export interface Report { who: StaffId; text: string; cat?: Cat; up?: string }
 export interface Team {
@@ -56,7 +58,11 @@ export interface Team {
   paid: number
   /** 今日、自分でした仕事 */
   mine: Job[]
+  /** はじめに、だれと始めるかを決めた */
+  picked: boolean
 }
+/** 敷地に建った物の数と、今の工事。fresh は、今朝できた物 */
+export interface Site { built: Record<Build, number>; now: { what: Build; until: number } | null; fresh: Build | null }
 export interface Loop {
   v: 2
   seed: number
@@ -74,7 +80,7 @@ export interface Loop {
   /** 「また来ます」と言った人が戻る日 */
   later: Letter[]
   goods: Record<Goods, number>
-  bought: boolean
+  bought: boolean | Goods
   /** 朝の知らせ */
   mail: Note[]
   notes: Note[]
@@ -82,17 +88,20 @@ export interface Loop {
   guests: FamilyId[]
   opened: boolean
   fairs: number
-  /** 春 0、夏 1、秋 2。starts は、それぞれの季節が始まった日 */
+  /** 春 0、夏 1、秋 2。その後は、冬 3、二年目の春 4 …と続く。starts は、それぞれの季節が始まった日 */
   season: number
   starts: number[]
   /** 譲渡した家の人が入院して、しばらく預かっている猫。over 済みなら、もう起きない */
   over: { cat: Cat; until: number } | null
   overs: number
+  /** 寒い夜のことを決めた、いちばん新しい冬 */
+  chill: number
   /** 町の相談で知り合い、猫を迎えたいと言ってくれた人 */
   friends: FamilyId[]
   /** した事の数。施設とカフェの割合を見る */
   did: Record<Scene['k'], number>
   team: Team
+  site: Site
 }
 export type Action =
   | { type: 'stay'; cat: Cat } | { type: 'way'; way: Way } | { type: 'fetch'; cat: Cat } | { type: 'vet' }
@@ -100,6 +109,7 @@ export type Action =
   | { type: 'cafe'; cats: Cat[] } | { type: 'fair' } | { type: 'intro'; cat: Cat | null }
   | { type: 'close' } | { type: 'formal'; yes: boolean; back?: boolean } | { type: 'buy'; what: Goods } | { type: 'rest'; all?: boolean } | { type: 'next' } | { type: 'season' }
   | { type: 'hire'; who: StaffId; yes: boolean } | { type: 'duty'; who: StaffId; job: Job | 'off'; once?: boolean }
+  | { type: 'begin'; who: StaffId[] } | { type: 'leave'; who: StaffId } | { type: 'build'; what: Build } | { type: 'warm'; yes: boolean }
 
 /** 日替わりだけに使う数列。選んだ後の結果には使わない */
 export function dice(seed: number, day: number, salt: number): (n: number) => number {
@@ -109,7 +119,12 @@ export function dice(seed: number, day: number, salt: number): (n: number) => nu
 const shuffle = <T,>(list: readonly T[], roll: (n: number) => number): T[] => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = roll(i + 1); [a[i], a[j]] = [a[j], a[i]] } return a }
 
 export const catsAt = (s: Loop, ...at: Where[]): Cat[] => CAT_IDS.filter((c) => s.cats[c] && at.includes(s.cats[c].at))
-export const roomOf = (s: Loop) => ({ cell: ROOM.cell + s.goods.cell, hall: ROOM.hall + s.goods.hall * 2, foster: ROOM.foster + s.goods.foster })
+/** 使える個室の番号。四つ目までは建物の中、その先は個室の棟 */
+export const cellSpots = (s: Loop): number[] => [...Array.from({ length: ROOM.cell + s.goods.cell }, (_, i) => i), ...(s.site.built.cells ? [WING, WING + 1] : [])]
+export const WING = 4
+export const roomOf = (s: Loop) => ({ cell: cellSpots(s).length, hall: ROOM.hall + s.goods.hall * 2, foster: ROOM.foster + s.goods.foster })
+/** 一緒に来たきょうだいの、二匹目。相談の電話は、一匹目が受け持つ */
+export const isSecond = (c: Cat): boolean => c === 'arare' || (c in TWIN && Number(c.slice(1)) % 2 === 1)
 /** 同じ所にいる、きょうだい */
 export const mateOf = (s: Loop, c: Cat): Cat | null => { const m = SIBLINGS[c] as Cat | undefined; return m && s.cats[m] && s.cats[c] && s.cats[m].at === s.cats[c].at ? m : null }
 /** きょうだいは一組で数える */
@@ -118,8 +133,14 @@ const withMate = (s: Loop, c: Cat): Cat[] => { const m = mateOf(s, c); return m 
 /** 「ごまとあられ」 */
 export const namesOf = (cats: Cat[]): string => cats.map((c) => CATS[c].name).join('と')
 export const waiting = (s: Loop): Cat[] => leads(s, catsAt(s, 'wait'))
+/** 春 0 / 夏 1 / 秋 2 / 冬 3 */
+export const kindOf = (season: number): number => season % 4
+/** 結びの後の猫は、遊ぶ人ごとに、来る年が変わる。その並び */
+const yearsOf = (seed: number, kind: number): number[] => shuffle(Array.from({ length: YEARS }, (_, i) => i), dice(seed, kind, 98))
+/** その猫が来る季節の番号。冬は結びのすぐ後、春から秋は二年目から */
+export const seasonIn = (s: Loop, c: Cat): number => { if (!(c in POOL)) return seasonOf(c); const { kind, set } = setOf(c as PoolCat); return kind + yearsOf(s.seed, kind).indexOf(set) * 4 + (kind === 3 ? 0 : 4) }
 /** その季節に、行き先を探す猫 */
-export const castOf = (s: Loop, season = s.season): Cat[] => CAT_IDS.filter((c) => seasonOf(c) === season && (season > 0 || !!s.cats[c] || (NEWCOMER_IDS as Cat[]).includes(c)))
+export const castOf = (s: Loop, season = s.season): Cat[] => season > FINALE ? (() => { const kind = kindOf(season), set = yearsOf(s.seed, kind)[Math.floor((season - FINALE - 1) / 4)], from = (kind * YEARS + set) * PER; return POOL_IDS.slice(from, from + PER) })() : CAT_IDS.filter((c) => !(c in POOL) && seasonOf(c) === season && (season > 0 || !!s.cats[c] || (NEWCOMER_IDS as Cat[]).includes(c)))
 /** 猫カフェは、夏から */
 export const hasCafe = (s: Loop): boolean => s.season > 0
 /** 空いている数。トライアル中の猫の寝床は、戻れるように空けておく。きょうだいは、一つの個室で過ごす */
@@ -127,7 +148,7 @@ export const spare = (s: Loop) => { const r = roomOf(s); return { cell: r.cell -
 /** 大部屋にいる猫。しばらく預かっている猫も入る */
 export const inHall = (s: Loop): Cat[] => [...catsAt(s, 'hall'), ...(s.over ? [s.over.cat] : [])]
 /** 季節の何日目か */
-export const dayOf = (s: Loop, day = s.day): { season: string; n: number } => { const i = s.starts.findLastIndex((d) => day >= d); return { season: SEASONS[i], n: day - s.starts[i] + 1 } }
+export const dayOf = (s: Loop, day = s.day): { season: string; year: number; n: number } => { const i = s.starts.findLastIndex((d) => day >= d); return { season: SEASONS[kindOf(i)], year: Math.floor(i / 4) + 1, n: day - s.starts[i] + 1 } }
 export const tired = (s: Loop, c: Cat): boolean => s.cats[c]!.rest <= 0
 export const lively = (s: Loop, c: Cat): boolean => s.cats[c]!.rest >= 2
 /** 今日の様子 */
@@ -138,9 +159,9 @@ export const cafeCats = (s: Loop): Cat[] => !hasCafe(s) ? [] : catsAt(s, 'hall')
 export const readyCats = (s: Loop): Cat[] => catsAt(s, 'hall').filter((c) => s.cats[c]!.vet && s.cats[c]!.stage >= 2)
 /** 譲渡会で、会場へ行ける猫と、写真で紹介する猫 */
 export const byPhoto = (s: Loop, c: Cat): boolean => !!CATS[c].shy || s.cats[c]!.stage < 3
-const fee = (s: Loop) => COINS.vet - s.goods.fund * COINS.fund
+const fee = (s: Loop) => COINS.vet - s.goods.fund * COINS.fund - s.site.built.clinic * COINS.clinic
 /** 検査は、個室ごとに頼む。きょうだいは、一緒に診てもらう */
-export const vetCats = (s: Loop, rooms = 2): Cat[] => leads(s, catsAt(s, 'cell').filter((c) => !s.cats[c]!.vet)).slice(0, Math.min(rooms, Math.floor(s.coins / fee(s)))).flatMap((c) => withMate(s, c))
+export const vetCats = (s: Loop, rooms = 2 + s.site.built.clinic): Cat[] => leads(s, catsAt(s, 'cell').filter((c) => !s.cats[c]!.vet)).slice(0, Math.min(rooms, Math.floor(s.coins / fee(s)))).flatMap((c) => withMate(s, c))
 export const vetCost = (s: Loop, cats = vetCats(s)): number => leads(s, cats).length * fee(s)
 export const stayCats = (s: Loop): Cat[] => [...catsAt(s, 'cell', 'hall'), ...(s.over ? [s.over.cat] : [])].filter((c) => c === s.over?.cat ? !lively(s, c) : s.cats[c]!.stage < 3 || (!lively(s, c) || (s.cats[c]!.vet && !s.cats[c]!.photo && !s.letters.some((l) => l.cat === c))))
 export const isFair = (s: Loop): boolean => s.day % FAIR === 0
@@ -158,16 +179,22 @@ export function talkOf(s: Loop, f: FamilyId, c: Cat, both = false): Talk {
 }
 export const afterOf = (s: Loop, f: FamilyId, c: Cat): string => talkOf(s, f, c, true).after ?? `${CATS[c].name}は、${FAMILIES[f].name}${AFTER}`
 /** 一緒に迎えてもらえる、きょうだい */
-export const partner = (s: Loop, c: Cat): Cat | null => { const m = mateOf(s, c); return m && readyCats(s).includes(m) ? m : null }
-/** この季節に、もう家族か、トライアル中の猫がいる人。前の季節に迎えた家は、もう一匹迎えられる */
-const settled = (s: Loop, f: FamilyId) => catsAt(s, 'trial', 'home').some((c) => s.cats[c]!.family === f && seasonOf(c) === s.season)
-const people = (s: Loop) => FAMILY_IDS.filter((f) => (FAMILIES[f].season ?? 0) <= s.season && (!Object.values(FRIENDS).includes(f) || s.friends.includes(f)))
+export const partner = (s: Loop, c: Cat, f?: FamilyId): Cat | null => { const m = mateOf(s, c); return m && readyCats(s).includes(m) && (!f || !catsOf(s, f).length) ? m : null }
+/** その家にいる猫 */
+export const catsOf = (s: Loop, f: FamilyId): Cat[] => catsAt(s, 'trial', 'home').filter((c) => s.cats[c]!.family === f)
+/** 猫が二匹になって、もう迎えない家。カフェには、顔を出してくれる */
+export const full = (s: Loop, f: FamilyId): boolean => catsOf(s, f).length >= HOME
+/** この季節に、もう家族か、トライアル中の猫がいる人。前の季節に迎えた家は、二匹目まで迎えられる */
+const settled = (s: Loop, f: FamilyId) => full(s, f) || catsOf(s, f).some((c) => seasonIn(s, c) === s.season)
+/** 施設の案内を、ほかの言葉でも出すと、知り合える人 */
+const GUIDED: FamilyId = 'yang'
+const people = (s: Loop) => FAMILY_IDS.filter((f) => (FAMILIES[f].season ?? 0) <= s.season && (!(f === GUIDED || Object.values(FRIENDS).includes(f)) || s.friends.includes(f)))
 const busy = (s: Loop, f: FamilyId) => settled(s, f) || s.letters.some((l) => l.family === f) || s.later.some((l) => l.family === f)
 const free = (s: Loop) => { const open = people(s).filter((f) => !settled(s, f)), calm = open.filter((f) => !busy(s, f)); return { open, calm } }
 
 const change = (s: Loop, c: Cat, to: Partial<Life>): Loop => ({ ...s, cats: { ...s.cats, [c]: { ...s.cats[c]!, ...to } } })
 /** 空いている、いちばん奥の寝床へ移る */
-const settle = (s: Loop, c: Cat, at: 'cell' | 'hall', to: Partial<Life> = {}): Loop => { const taken = [...catsAt(s, ...(at === 'cell' ? ['cell' as const] : ['hall' as const, 'trial' as const])), ...(at === 'hall' && s.over ? [s.over.cat] : [])].map((x) => s.cats[x]!.spot); let spot = 0; while (taken.includes(spot)) spot++; return change(s, c, { ...to, at, spot, since: s.day }) }
+const settle = (s: Loop, c: Cat, at: 'cell' | 'hall', to: Partial<Life> = {}): Loop => { const taken = [...catsAt(s, ...(at === 'cell' ? ['cell' as const] : ['hall' as const, 'trial' as const])), ...(at === 'hall' && s.over ? [s.over.cat] : [])].map((x) => s.cats[x]!.spot); const all = at === 'cell' ? cellSpots(s) : Array.from({ length: 12 }, (_, i) => i), spot = all.find((x) => !taken.includes(x)) ?? all.length; return change(s, c, { ...to, at, spot, since: s.day }) }
 /** きょうだいは、一緒に移る。個室では、同じ部屋 */
 const move = (s: Loop, c: Cat, at: 'cell' | 'hall', to: Partial<Life> = {}): Loop => { const m = mateOf(s, c), t = settle(s, c, at, to); return !m ? t : at === 'cell' ? change(t, m, { ...to, at, spot: t.cats[c]!.spot, since: s.day }) : settle(t, m, at, to) }
 const note = (s: Loop, cat: Cat, text: string, rank: number, pose?: string): Loop => (s.notes.some((n) => n.cat === cat && n.text === text) ? s : { ...s, notes: [...s.notes, { day: s.day, cat, text, rank, pose }] })
@@ -181,26 +208,27 @@ const putOff = (s: Loop, l: Letter): Loop => ({ ...s, letters: s.letters.filter(
 export const goes = (s: Loop, l: Pick<Letter, 'family' | 'cat' | 'again'>, both = false): boolean => !!l.again || !!talkOf(s, l.family, l.cat, both).go
 export const replyOf = (s: Loop, l: Letter, both = false): string => { const t = talkOf(s, l.family, l.cat, both); return l.again ? AGAIN : t.go ?? t.later ?? LATER }
 /** トライアルへ。きょうだいが一緒なら、二匹で */
-const launch = (s: Loop, f: FamilyId, c: Cat, both: boolean): Loop => { const m = both ? partner(s, c) : null, t = start(s, f, c); return m ? start(t, f, m) : t }
+const launch = (s: Loop, f: FamilyId, c: Cat, both: boolean): Loop => { const m = both ? partner(s, c, f) : null, t = start(s, f, c); return m ? start(t, f, m) : t }
 
 /** その日の朝。知らせが届き、部屋の移動が済んでいる */
 export function morning(was: Loop, day: number): Loop {
-  let s: Loop = { ...was, day, used: 0, phase: 'day', scene: null, bought: false, mail: [], opened: false, team: { ...was.team, report: [], paid: 0, mine: [], staff: Object.fromEntries(Object.entries(was.team.staff).map(([k, h]) => [k, { ...h, today: null }])) } }
+  const up = was.site.now && day >= was.site.now.until ? was.site.now.what : null
+  let s: Loop = { ...was, day, used: 0, phase: 'day', scene: null, bought: false, mail: [], opened: false, site: { built: up ? { ...was.site.built, [up]: was.site.built[up] + 1 } : was.site.built, now: up ? null : was.site.now, fresh: up }, team: { ...was.team, report: [], paid: 0, mine: [], staff: Object.fromEntries(Object.entries(was.team.staff).map(([k, h]) => [k, { ...h, today: null }])) } }
   // -1 は昨日カフェに出た猫で、今日は休む。9 は昨日ゆっくり過ごした猫で、今日は元気いっぱい
   for (const c of [...catsAt(s, 'cell'), ...inHall(s)]) { const { rest } = s.cats[c]!; s = change(s, c, { rest: rest === -1 ? 0 : Math.min(2, rest + 1 + s.goods.tower) }) }
   // 前からの約束
   for (const c of leads(s, catsAt(s, 'trial'))) if (day - s.cats[c]!.since === 1) s = mail(s, c, `${FAMILIES[s.cats[c]!.family!].name}から。${NEWS[dice(s.seed, day, 8)(NEWS.length)]}`, 3)
-  for (const c of catsAt(s, 'home')) if (day - s.cats[c]!.since === 3) s = mail(s, c, afterOf(s, s.cats[c]!.family!, c), 5)
+  for (const c of catsAt(s, 'home')) if (day - s.cats[c]!.since === 3) { s = mail(s, c, afterOf(s, s.cats[c]!.family!, c), 5); if (hasCafe(s) && !fromBefore(s, c)) s = { ...s, coins: s.coins + COINS.thanks } }
   // 譲渡した後も、縁は続く
   if (s.over && day >= s.over.until) { const { cat } = s.over; s = mail({ ...s, over: null }, cat, OVER.leave.replace('{family}', FAMILIES[s.cats[cat]!.family!].name).replace('{cat}', CATS[cat].name), 7) }
-  if (s.season === 2 && !s.overs && day - s.starts[2] >= OVER_FROM && spare(s).hall > 0) {
-    const old = catsAt(s, 'home').filter((c) => seasonOf(c) < 2), cat = old.find((c) => s.cats[c]!.family === 'noda') ?? shuffle(old, dice(s.seed, day, 9))[0]
+  if (kindOf(s.season) === 2 && !s.overs && day - s.starts[s.season] >= OVER_FROM && spare(s).hall > 0) {
+    const old = catsAt(s, 'home').filter((c) => seasonIn(s, c) < s.season), cat = (s.season === FINALE ? old.find((c) => s.cats[c]!.family === 'noda') : undefined) ?? shuffle(old, dice(s.seed, day, 9))[0]
     if (cat) { const { since } = s.cats[cat]!; s = change(settle(s, cat, 'hall'), cat, { at: 'home', since, rest: 1 }); s = mail({ ...s, over: { cat, until: day + OVER_DAYS }, overs: 1 }, cat, OVER.come.replace('{family}', FAMILIES[s.cats[cat]!.family!].name).replace('{cat}', CATS[cat].name), 6) }
   }
   // 仲間と町の人が、手の回らない所を引き受ける
   for (const l of s.letters) {
     if (day - l.day < COVER || !s.letters.includes(l)) continue
-    const both = !!partner(s, l.cat)
+    const both = !!partner(s, l.cat, l.family)
     s = goes(s, l, both) ? mail(launch(s, l.family, l.cat, both), l.cat, `仲間が代わりに、${FAMILIES[l.family].name}と会った。トライアルが始まった。`, 7, false) : mail(putOff(s, l), l.cat, `仲間が代わりに、${FAMILIES[l.family].name}と会った。支度をして、また来るという。`, 2, false)
   }
   for (const c of catsAt(s, 'cell', 'foster')) if (!s.cats[c]!.vet && day - s.cats[c]!.came >= VISIT) s = mail({ ...change(s, c, { vet: true }), coins: Math.max(0, s.coins - fee(s)) }, c, '往診の先生が、寄ってくれた。検査が済んだ。', 3)
@@ -217,9 +245,9 @@ export function morning(was: Loop, day: number): Loop {
   for (const c of catsAt(s, 'cell', 'foster', 'hall')) { const l = s.cats[c]!; if (l.stage < 3 && day - l.grew >= SETTLE - s.goods.den) s = mail(grow(s, c), c, ALONE[l.stage], 4) }
   // 新しい相談
   const today = day - s.starts[s.season] + 1, plan = s.season ? CALLS_NEXT : ELDER_IDS.some((c) => s.cats[c]?.came === 1) ? CALLS : CALLS_EMPTY
-  const order: Cat[] = shuffle(s.season ? castOf(s).filter((c) => c !== 'arare') : NEWCOMER_IDS, dice(s.seed, s.season, 2))
+  const order: Cat[] = shuffle(s.season ? castOf(s).filter((c) => !isSecond(c)) : NEWCOMER_IDS, dice(s.seed, s.season, 2))
   // 手伝う人が増えると、受けられる相談も早まる
-  const hands = STAFF_IDS.filter((w) => s.team.staff[w] && s.team.staff[w].duty !== 'off').length > 1
+  const hands = crew(s).filter((w) => s.team.staff[w]!.duty !== 'off').length > 1
   // 一日に一件。季節の初めの日だけ、二件
   for (let n = 0; n < (today === 1 ? 2 : 1) && s.calls < order.length && (today >= plan[s.calls] || (today > (hands ? 2 : 4) && spare(s).cell > 0 && !catsAt(s, 'wait').length && day - s.called >= (hands ? 1 : 2))); n++) {
     const c = order[s.calls], life: Life = { at: 'wait', spot: 0, since: day, came: day, stage: 0, grew: day, vet: false, tried: [], rest: 1 }, m = SIBLINGS[c] as Cat | undefined
@@ -228,8 +256,8 @@ export function morning(was: Loop, day: number): Loop {
   }
   // 会いたいという手紙
   for (const l of s.later) if (day >= backOn(s, l)) { s = { ...s, later: s.later.filter((x) => x !== l) }; if (readyCats(s).includes(l.cat) && !settled(s, l.family)) s = { ...s, letters: [...s.letters, { ...l, day }] } }
-  // 支度をしている人からは、待っている間に重ねて届かない
-  const wants = (c: Cat, salt: number) => { const { open, calm } = free(s), pool = calm.length ? calm : open; const f = shuffle(pool, dice(s.seed, day, salt))[0]; return f && ![...s.letters, ...s.later].some((l) => l.cat === c && l.family === f) ? f : undefined }
+  // 支度をしている人からは、待っている間に重ねて届かない。結びの後は施設が知られて、紹介を読んだ、暮らしの合う人から届きやすい
+  const wants = (c: Cat, salt: number) => { const { open, calm } = free(s), pool = calm.length ? calm : open; const two = shuffle(pool, dice(s.seed, day, salt)).slice(0, 2), f = (s.season > FINALE && two.find((x) => goes(s, { family: x, cat: c }))) || two[0]; return f && ![...s.letters, ...s.later].some((l) => l.cat === c && l.family === f) ? f : undefined }
   for (const c of readyCats(s)) {
     const none = !s.letters.some((l) => l.cat === c), l = s.cats[c]!
     if (!l.photo && !(none && (day - l.grew) % (LETTER - s.goods.board) === LETTER - s.goods.board - 1)) continue
@@ -239,20 +267,26 @@ export function morning(was: Loop, day: number): Loop {
   }
   // 今日カフェに来る人。まだ家族を探している人から
   const { open, calm } = free(s), roll = dice(s.seed, day, 1), first = shuffle(calm, roll)
-  if (hasCafe(s)) s = { ...s, guests: [...first, ...shuffle(open.filter((f) => !first.includes(f)), roll), ...shuffle(people(s).filter((f) => !open.includes(f)), roll)].slice(0, GUESTS) }
+  if (hasCafe(s)) {
+    const all = [...first, ...shuffle(open.filter((f) => !first.includes(f)), roll), ...shuffle(people(s).filter((f) => !open.includes(f)), roll)]
+    // 結びの後の夏は、一組多い。ほかの季節は三日に一度、猫を二匹迎えた家が、近況を話しに寄る
+    const old = s.season > FINALE && kindOf(s.season) !== 1 && day % 3 === 0 ? all.filter((f) => full(s, f)).slice(0, 1) : []
+    s = { ...s, guests: [...all.filter((f) => !old.includes(f)).slice(0, GUESTS + (s.season > FINALE && kindOf(s.season) === 1 ? 1 : 0)), ...old] }
+  }
   return { ...s, coins: s.coins + (day > 1 ? (hasCafe(s) ? COINS.gift : COINS.spring) : 0) }
 }
 /** 第1章の結果。elders は家に残った猫、gone は送り出した猫とその家 */
 export interface Origin { elders: Elder[]; gone: { cat: Elder; family: FamilyId; lent: boolean }[] }
 /** 第1章の猫が来た時の様子。すみは、場所が変わって、また少し隠れている */
 const ARRIVE: Record<Elder, number> = { mugi: 3, sumi: 1, kohaku: 3, kiji: 2 }
-export const noTeam = (): Team => ({ staff: {}, asked: [], report: [], paid: 0, mine: [] })
+export const noTeam = (): Team => ({ staff: {}, asked: [], report: [], paid: 0, mine: [], picked: false })
+export const noSite = (): Site => ({ built: { cells: 0, clinic: 0, staff: 0 }, now: null, fresh: null })
 export function newLoop(seed: number, { elders, gone }: Origin = { elders: ['mugi', 'sumi'], gone: [] }): Loop {
   const life = (to: Partial<Life>): Life => ({ at: 'hall', spot: 0, since: 1, came: 1, stage: 3, grew: 1, vet: true, tried: [], rest: 0, ...to })
   const s: Loop = { v: 2, seed, day: 0, coins: COINS.start, used: 0, phase: 'day', scene: null,
     cats: { ...Object.fromEntries(elders.map((c, spot) => [c, life({ spot, stage: ARRIVE[c] })])), ...Object.fromEntries(gone.map(({ cat, family, lent }) => [cat, life({ at: 'home', since: BEFORE, came: BEFORE, grew: BEFORE, family, ...(lent ? { lent } : {}) })])) },
-    calls: 0, called: 0, letters: [], later: [], season: 0, starts: [1], over: null, overs: 0, friends: [],
-    goods: { cell: 0, hall: 0, foster: 0, den: 0, tower: 0, board: 0, fund: 0 }, bought: false, mail: [], guests: [], opened: false, fairs: 0, did: { stay: 0, fetch: 0, vet: 0, meet: 0, cafe: 0, fair: 0 }, team: noTeam(),
+    calls: 0, called: 0, letters: [], later: [], season: 0, starts: [1], over: null, overs: 0, chill: -1, friends: [],
+    goods: { cell: 0, hall: 0, foster: 0, den: 0, tower: 0, board: 0, fund: 0, town: 0 }, bought: false, mail: [], guests: [], opened: false, fairs: 0, did: { stay: 0, fetch: 0, vet: 0, meet: 0, cafe: 0, fair: 0 }, team: noTeam(), site: noSite(),
     notes: elders.map((cat) => ({ day: 1, cat, text: CAME[cat].came, rank: 1 })) }
   return morning(s, 1)
 }
@@ -262,14 +296,14 @@ export const fromBefore = (s: Loop, c: Cat): boolean => s.cats[c]!.came === BEFO
 /** 夏の開店。町の相談で力を合わせたことが、施設に残る */
 export function openCafe(s: Loop, deep: CaseId[]): Loop {
   const friends = deep.flatMap((id) => FRIENDS[id] ?? [])
-  return step({ ...s, friends, goods: deep.includes('many') ? { ...s.goods, den: 1 } : s.goods }, { type: 'season' })
+  return step({ ...s, friends: [...s.friends, ...friends], goods: deep.includes('many') ? { ...s.goods, den: 1 } : s.goods }, { type: 'season' })
 }
 
 /** カフェの床。5×4 マス */
 export const COLS = 5
 /** カフェの家具は、動かさない */
 export const LAID: Partial<Record<FurnitureId, number>> = { box: 5, tower: 4, plant: 9, cushion: 17, books: 3 }
-export const SEATS = [6, 13]
+export const SEATS = [6, 13, 15]
 export const goodAt = (cell: number): FurnitureId | null => FURNITURE_IDS.find((f) => LAID[f] === cell) ?? null
 /** 猫が自分で選んだ居場所。turn が進むと、別の好きな所へ移る */
 export function spots(s: Loop, cats: Cat[], turn = 0): Partial<Record<Cat, number>> {
@@ -284,18 +318,22 @@ export function spots(s: Loop, cats: Cat[], turn = 0): Partial<Record<Cat, numbe
   }
   return at
 }
+/** 部品から組み立てた猫は、日がたつと、同じ所でも違うしぐさをする */
+const vary = (s: Loop, c: Cat, list: readonly string[], text: string, more = 0): string => (c in POOL ? list[(list.indexOf(text) + more * 3 + Math.floor((s.day - s.cats[c]!.came) / 2)) % list.length] : text)
 /** カフェを開ける。来た人のそばへ、猫が自分から寄っていく */
 function runCafe(s: Loop, cats: Cat[]): Extract<Scene, { k: 'cafe' }> {
   const steps: CafeStep[] = [], letters: Letter[] = [], at = spots(s, cats)
   const slots = cats.flatMap((c) => (lively(s, c) ? [c, c] : [c]))
-  const acts = cats.map((cat): CafeStep => { if (lively(s, cat)) return { kind: 'cat', cat, text: FRESH[cat], pose: `${cat}:fresh` }; const p = goodAt(at[cat]!) ?? 'floor', place = CATS[cat].acts[p] ? p : 'floor'; return { kind: 'cat', cat, text: CATS[cat].acts[place]!, pose: `${cat}:${place}` } })
+  const acts = cats.map((cat): CafeStep => { if (lively(s, cat)) return { kind: 'cat', cat, text: vary(s, cat, LIVELY.a.includes(FRESH[cat]) ? LIVELY.a : LIVELY.q, FRESH[cat]), pose: `${cat}:fresh` }; const p = goodAt(at[cat]!) ?? 'floor', place = CATS[cat].acts[p] ? p : 'floor'; return { kind: 'cat', cat, text: vary(s, cat, place === 'floor' ? FLOOR[CATS[cat].usual] : ACTS[place]!, CATS[cat].acts[place]!), pose: `${cat}:${place}` } })
   s.guests.forEach((family, i) => {
+    const own = s.season > FINALE && full(s, family) ? catsOf(s, family) : null
+    if (own) { const roll = dice(s.seed, s.day, 90 + i); steps.push({ kind: 'open', family, text: `${FAMILIES[family].name}が、顔を出した。` }, { kind: 'idle', family, text: REGULAR[roll(REGULAR.length)].replace('{cat}', CATS[own[roll(own.length)]].name) }); return }
     // 同じ猫に二度会うより、別の猫を先に
     const cat = slots.filter((c, j) => slots.indexOf(c) === j)[i] ?? slots.filter((c, j) => slots.indexOf(c) !== j)[0]
     steps.push({ kind: 'open', family, text: `${FAMILIES[family].name}が来た。` }, ...acts.splice(0, 1))
     if (!cat) { steps.push({ kind: 'idle', family, text: FAMILIES[family].idle }); return }
     const state = stateOf(s, cat)
-    steps.push({ kind: 'come', family, cat, text: MEETS[cat][state], pose: `${cat}@${state}` })
+    steps.push({ kind: 'come', family, cat, text: vary(s, cat, MEET[state], MEETS[cat][state], steps.filter((x) => x.kind === 'come' && x.cat === cat).length), pose: `${cat}@${state}` })
     const ask = !busy(s, family)
     if (ask) letters.push({ family, cat, day: s.day })
     steps.push({ kind: 'glad', family, text: ask ? `${FAMILIES[family].name}は、${CATS[cat].name}のことを聞いて帰った。` : `${FAMILIES[family].name}は、写真を一枚撮った。` })
@@ -303,6 +341,7 @@ function runCafe(s: Loop, cats: Cat[]): Extract<Scene, { k: 'cafe' }> {
   steps.push(...acts)
   const both = PAIRS.find((p) => cats.includes(p.from) && cats.includes(p.to))
   if (both) steps.push({ kind: 'cat', cat: both.to, text: both.text, pose: `${both.from}>${both.to}` })
+  else if (s.season > FINALE && cats.length > 1 && cats.slice(0, 2).every((c) => c in NEW && !NEW[c as PoolCat].needs.includes('alone'))) { const roll = dice(s.seed, s.day, 95); if (roll(3)) steps.push({ kind: 'cat', cat: cats[1], text: MIX[roll(MIX.length)].replace('{a}', CATS[cats[0]].name).replace('{b}', CATS[cats[1]].name), pose: `${cats[0]}>${cats[1]}` }) }
   return { k: 'cafe', cats, steps, letters, earned: s.guests.length * COINS.guest + cats.filter((c) => lively(s, c)).length * COINS.lively }
 }
 
@@ -333,7 +372,25 @@ export const finished = (s: Loop): boolean => !s.over && castOf(s).every((c) => 
 export const known = (s: Loop, c: Cat): string[] => KNOWN[c].slice(0, Math.max(0, (s.cats[c]?.stage ?? 0) - 1))
 
 /** まだ頼んでいない、会える人 */
-export const newFaces = (s: Loop): StaffId[] => STAFF_IDS.filter((w) => { const [season, day] = STAFF[w].from; return !s.team.staff[w] && (s.season > season || (s.season === season && dayOf(s).n >= day)) })
+export const newFaces = (s: Loop): StaffId[] => STAFF_IDS.filter((w) => { const [season, day] = STAFF[w].from; return (!s.team.staff[w] || !!s.team.staff[w].out) && (s.season > season || (s.season === season && dayOf(s).n >= day)) })
+/** 今、来てくれている人。休んで待っている人は入らない */
+export const crew = (s: Loop): StaffId[] => STAFF_IDS.filter((w) => s.team.staff[w] && !s.team.staff[w].out)
+/** 雇える従業員の数と、あと何人か */
+export const seats = (s: Loop): number => SEATS_PAID + s.site.built.staff
+export const openSeats = (s: Loop): number => Math.max(0, seats(s) - crew(s).filter((w) => STAFF[w].wage).length)
+/** はじめの担当。カフェは夏からなので、春は、ほかの仕事を一緒に覚える */
+const firstDuty = (s: Loop, w: StaffId): Job => [...STAFF[w].can, ...STAFF[w].learn].find((j) => j !== 'cafe' || hasCafe(s))!
+const join = (s: Loop, w: StaffId): Loop => ({ ...s, friends: STAFF[w].speaks && !s.friends.includes(GUIDED) ? [...s.friends, GUIDED] : s.friends, team: { ...s.team, staff: { ...s.team.staff, [w]: { today: null, done: {}, ...s.team.staff[w], duty: firstDuty(s, w), out: false } } } })
+/** まだ慣れていない、施設の猫 */
+const unsure = (s: Loop): Cat[] => catsAt(s, 'cell', 'hall').filter((c) => s.cats[c]!.stage < 3)
+/** 冬に一度の、寒い夜。何もしなくても、悪いことは起きない */
+export const coldNight = (s: Loop): boolean => s.phase === 'evening' && s.season > FINALE && kindOf(s.season) === 3 && s.chill < s.season && dayOf(s).n >= COLD.day && unsure(s).length > 0
+/** 結びの後も、続けられるか */
+export const canGoOn = (s: Loop): boolean => s.phase === 'end' && s.season >= FINALE && s.season < LAST
+/** これから建てられる物。夏から、一度に一つ */
+export const buildPrice = (s: Loop, b: Build): number | null => BUILD[b].prices[s.site.built[b]] ?? null
+export const sites = (s: Loop): Build[] => (s.season > 0 && !s.site.now ? BUILD_IDS.filter((b) => buildPrice(s, b) !== null) : [])
+export const canBuild = (s: Loop, b: Build): boolean => s.phase === 'evening' && sites(s).includes(b) && s.coins >= buildPrice(s, b)!
 const FREE_DAY = 5
 /** その日に来るか。ボランティアは、決まった日に来て、たまに用事で休む。来るかどうかは、前の夜に分かる */
 export const comes = (s: Loop, w: StaffId, day = s.day): boolean => !STAFF[w].days || (due(w, day) && dice(s.seed, day, 70 + STAFF_IDS.indexOf(w))(FREE_DAY) > 0)
@@ -341,14 +398,14 @@ const due = (w: StaffId, day: number) => STAFF[w].days!.includes(day % 7)
 /** 次に来るまでの日数。明日のことだけが確かで、その先は決まった日を伝える */
 export const nextVisit = (s: Loop, w: StaffId): number => { let n = 1; while (!(n === 1 ? comes(s, w, s.day + 1) : !STAFF[w].days || due(w, s.day + n))) n++; return n }
 /** 明日は用事で来られない人 */
-export const away = (s: Loop): StaffId[] => STAFF_IDS.filter((w) => s.team.staff[w] && s.team.staff[w].duty !== 'off' && STAFF[w].days && due(w, s.day + 1) && !comes(s, w, s.day + 1))
+export const away = (s: Loop): StaffId[] => crew(s).filter((w) => s.team.staff[w]!.duty !== 'off' && STAFF[w].days && due(w, s.day + 1) && !comes(s, w, s.day + 1))
 /** あと何度、一緒にすれば任せられるか */
 export const lessons = (s: Loop, w: StaffId, job: Job): number => (STAFF[w].can.includes(job) ? 0 : Math.max(0, (STAFF[w].wage ? LEARN.paid : LEARN.free) - (s.team.staff[w]?.done[job] ?? 0)))
 /** 0 見習い / 1 ひとりでできる / 2 ベテラン。回数から決まるので、下がることはない */
 export const rankOf = (s: Loop, w: StaffId, job: Job): number => { const need = STAFF[w].can.includes(job) ? 0 : STAFF[w].wage ? LEARN.paid : LEARN.free, n = s.team.staff[w]?.done[job] ?? 0; return n >= need + BEST ? 2 : n >= need ? 1 : 0 }
 export const dutyOf = (s: Loop, w: StaffId): Job | 'off' => s.team.staff[w]!.today ?? s.team.staff[w]!.duty
 /** 今日の人。来る日で、休みにしていない人 */
-export const onDuty = (s: Loop): StaffId[] => STAFF_IDS.filter((w) => s.team.staff[w] && comes(s, w) && dutyOf(s, w) !== 'off')
+export const onDuty = (s: Loop): StaffId[] => crew(s).filter((w) => comes(s, w) && dutyOf(s, w) !== 'off')
 /** 今日、その仕事を任せてある人 */
 export const handed = (s: Loop, job: Job): StaffId | undefined => onDuty(s).find((w) => dutyOf(s, w) === job && rankOf(s, w, job) > 0)
 /** 夜まで進める。二つ済んだら、任せた仕事の結果が出る */
@@ -363,7 +420,7 @@ function work(s: Loop): Loop {
       const was = rankOf(s, w, job), got = was ? doJob(s, w, job) : s.team.mine.includes(job) ? { s, text: SAID.with.replace('{job}', JOB[job].name), cat: undefined } : null
       if (!got) continue
       // 検査の代金は、先に残しておく。足りない日は、休んでもらう
-      if (wage && got.s.coins < wage + (job === 'cafe' || job === 'vet' || !catsAt(got.s, 'cell').some((c) => !got.s.cats[c]!.vet) ? 0 : fee(s))) { short = true; continue }
+      if (wage && got.s.coins < wage + (job === 'cafe' || job === 'vet' || castOf(got.s).every((c) => got.s.cats[c]?.vet) ? 0 : fee(s))) { short = true; continue }
       short = false
       const h = s.team.staff[w]!, t: Loop = { ...got.s, coins: got.s.coins - wage, team: { ...got.s.team, staff: { ...got.s.team.staff, [w]: { ...h, done: { ...h.done, [job]: (h.done[job] ?? 0) + 1 } } } } }
       const now = rankOf(t, w, job), up = now > was ? (now === 2 ? JOB[job].best : JOB[job].alone).replace('{name}', name) : undefined
@@ -386,7 +443,7 @@ function doJob(s: Loop, w: StaffId, job: Job): { s: Loop; text: string; cat?: Ca
     return { s: closed(s, scene), text: SAID.cafe + (first ? scene.letters.map((l) => SAID.visit.replace('{family}', FAMILIES[l.family].name).replace('{cat}', CATS[l.cat].name)).join('') : SAID.quiet), cat: first?.cat ?? cats[0] }
   }
   if (job === 'vet') {
-    const cats = vetCats(s, best ? 3 : 2)
+    const cats = vetCats(s, 2 + s.site.built.clinic + (best ? 1 : 0))
     return cats.length ? { s: examine(s, cats), text: SAID.vet.replace('{cat}', namesOf(cats)), cat: cats[0] } : null
   }
   if (job === 'fetch') {
@@ -451,9 +508,9 @@ export function step(s: Loop, a: Action): Loop {
     case 'meet': { const letter = s.letters[a.index]; return idle && letter ? go({ k: 'meet', letter, said: null }) : s }
     case 'reply': {
       if (sc?.k !== 'meet' || sc.said) return s
-      const { letter: l } = sc, c = CATS[l.cat].name
-      const both = !!a.both && !!partner(s, l.cat)
-      if (!goes(s, l, both) && !(partner(s, l.cat) && goes(s, l, true))) return { ...note(putOff(s, l), l.cat, `${FAMILIES[l.family].name}と会った。また来ることになった。`, 4), scene: { ...sc, said: 'wait' } }
+      const { letter: l } = sc, c = CATS[l.cat].name, mate = partner(s, l.cat, l.family)
+      const both = !!a.both && !!mate
+      if (!goes(s, l, both) && !(mate && goes(s, l, true))) return { ...note(putOff(s, l), l.cat, `${FAMILIES[l.family].name}と会った。また来ることになった。`, 4), scene: { ...sc, said: 'wait' } }
       // 待ってもらっても、手紙は残る
       return a.yes && goes(s, l, both) ? { ...launch(s, l.family, l.cat, both), scene: { ...sc, said: 'go', both } } : { ...note({ ...s, letters: s.letters.map((x) => (x === l || (x.family === l.family && x.cat === l.cat) ? { ...x, day: s.day } : x)) }, l.cat, `${FAMILIES[l.family].name}に、${c}のことを話した。`, 2), scene: { ...sc, said: 'wait' } }
     }
@@ -473,7 +530,7 @@ export function step(s: Loop, a: Action): Loop {
       const l: Letter = { family, cat, day: s.day }, n = CATS[cat].name
       // 会場に来ていない猫は、後日、施設で会う
       if (byPhoto(s, cat)) return say(note({ ...s, letters: [...s.letters.filter((x) => x.family !== family || x.cat !== cat), l] }, cat, `譲渡会で、写真を見てもらった。`, 3), false, `写真を、長く見ていた。「今度、${n}に会いに行きます」`)
-      const both = !!partner(s, cat)
+      const both = !!partner(s, cat, family)
       return goes(s, l, both) ? say(note(launch(s, family, cat, both), cat, `譲渡会で、${FAMILIES[family].name}に会った。`, 7), true, `${replyOf(s, l, both)}${both ? '二匹一緒に、行くことになった。' : ''}`) : say(note(putOff(s, l), cat, `譲渡会で、${FAMILIES[family].name}に会った。`, 3), false, replyOf(s, l, both))
     }
     case 'close': {
@@ -491,22 +548,32 @@ export function step(s: Loop, a: Action): Loop {
       if (a.back) return { ...all.reduce((t, x) => note(change(t, x, { at: 'hall', since: s.day, family: undefined, rest: 1 }), x, COME_BACK, 6), s), later: [...s.later, { family: f, cat: c, day: s.day + BACK, again: true }] }
       return all.reduce((t, x) => (a.yes ? note(change(t, x, { at: 'home', since: s.day }), x, `${FAMILIES[f].name}の、家族になった。`, 10) : s.cats[x]!.stage < 3 ? note(change(t, x, { since: s.day - TRIAL + 1, stage: 3, grew: s.day }), x, CLOSER, 6) : change(t, x, { since: s.day - TRIAL + 1 })), s)
     }
-    case 'buy': return canBuy(s, a.what) ? { ...s, bought: true, coins: s.coins - priceOf(s, a.what)!, goods: { ...s.goods, [a.what]: s.goods[a.what] + 1 } } : s
-    case 'hire': {
-      if (s.scene || s.phase === 'end' || !newFaces(s).includes(a.who)) return s
-      const team = { ...s.team, asked: [...s.team.asked.filter((x) => x !== a.who), a.who] }
-      return { ...s, team: a.yes ? { ...team, staff: { ...team.staff, [a.who]: { duty: STAFF[a.who].can[0], today: null, done: {} } } } : team }
+    case 'buy': return canBuy(s, a.what) ? { ...s, bought: a.what, coins: s.coins - priceOf(s, a.what)!, goods: { ...s.goods, [a.what]: s.goods[a.what] + 1 } } : s
+    case 'begin': {
+      const who = a.who.filter((w, i) => newFaces(s).includes(w) && STAFF[w].wage && a.who.indexOf(w) === i)
+      return s.team.picked || who.length !== a.who.length || who.length > openSeats(s) ? s : who.reduce(join, { ...s, team: { ...s.team, picked: true } })
     }
+    case 'hire': {
+      if (s.scene || s.phase === 'end' || !newFaces(s).includes(a.who) || (a.yes && STAFF[a.who].wage && !openSeats(s))) return s
+      const t = { ...s, team: { ...s.team, asked: [...s.team.asked.filter((x) => x !== a.who), a.who] } }
+      return a.yes ? join(t, a.who) : t
+    }
+    // 覚えたことは残して、休んで待っていてもらう
+    case 'leave': return s.scene || s.phase === 'end' || !crew(s).includes(a.who) ? s : { ...s, team: { ...s.team, staff: { ...s.team.staff, [a.who]: { ...s.team.staff[a.who]!, today: null, out: true } } } }
+    case 'build': return canBuild(s, a.what) ? { ...s, coins: s.coins - buildPrice(s, a.what)!, site: { ...s.site, now: { what: a.what, until: s.day + BUILD_DAYS } } } : s
+    case 'warm': return !coldNight(s) || (a.yes && s.coins < COLD.coins) ? s : !a.yes ? { ...s, chill: s.season } : unsure(s).reduce((t, c, i) => note(change(t, c, { grew: t.cats[c]!.grew - COLD.days }), c, TEXT.cold.done, i ? 2 : 6), { ...s, chill: s.season, coins: s.coins - COLD.coins })
     case 'duty': {
       const h = s.team.staff[a.who], { can, learn } = STAFF[a.who]
-      if (!h || s.scene || s.phase === 'end' || (a.job !== 'off' && ![...can, ...learn].includes(a.job)) || (a.once && (s.phase !== 'day' || !comes(s, a.who)))) return s
+      if (!h || h.out || s.scene || s.phase === 'end' || (a.job !== 'off' && ![...can, ...learn].includes(a.job)) || (a.job === 'cafe' && !hasCafe(s)) || (a.once && (s.phase !== 'day' || !comes(s, a.who)))) return s
       return { ...s, team: { ...s.team, staff: { ...s.team.staff, [a.who]: a.once ? { ...h, today: a.job === h.duty ? null : a.job } : { ...h, duty: a.job, today: null } } } }
     }
     // 施設も、写真も、記録も、次の季節へ続く
     case 'season': {
-      if (s.phase !== 'end' || s.season >= SEASONS.length - 1) return s
+      if (s.phase !== 'end' || s.season >= LAST) return s
       const day = s.day + 1
-      return morning({ ...s, season: s.season + 1, starts: [...s.starts, day], calls: 0, called: day, letters: [], later: [], coins: s.coins + COINS.season }, day)
+      // 店を開ける日に、カフェのできる人が、店に立つ
+      const host = s.season === 0 ? crew(s).find((w) => STAFF[w].can.includes('cafe')) : undefined, staff = host ? { ...s.team.staff, [host]: { ...s.team.staff[host]!, duty: 'cafe' as const } } : s.team.staff
+      return morning({ ...s, team: { ...s.team, staff }, season: s.season + 1, starts: [...s.starts, day], calls: 0, called: day, letters: [], later: [], overs: 0, coins: s.coins + COINS.season }, day)
     }
     case 'next': return s.phase !== 'evening' || formalOf(s) ? s : finished(s) ? { ...s, phase: 'end' } : morning(s, s.day + 1)
   }

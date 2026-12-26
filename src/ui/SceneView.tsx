@@ -15,6 +15,8 @@ import {
 } from '../game/engine.ts'
 import { fixOf } from '../game/arrange.ts'
 import { Families } from '../loop/Records.tsx'
+import { SEASONS } from '../loop/data.ts'
+import { canGoOn, kindOf } from '../loop/engine.ts'
 import { endingLines, letterFor, letterTargets, placedTrial } from '../game/letters.ts'
 import { canOpen, hasRoom, keepCost } from '../game/rules.ts'
 import type { Action, GameState } from '../game/state.ts'
@@ -288,7 +290,8 @@ function Album({ s, act, restart }: { s: GameState; act: (a: Action) => void; re
       {s.later && <><h2>保護施設で出会った家族</h2><Families s={s.later.shelter} /></>}
       {s.later && <section className="box"><h2>{REAL.title}</h2>{REAL.lines.map((t) => <p key={t}>{t}</p>)}</section>}
       {!s.later && <button className="primary" onClick={() => act({ type: 'next' })}>第2章へ</button>}
-      <button className={s.later ? 'primary' : ''} onClick={restart}>もう一度遊ぶ</button>
+      {s.later && canGoOn(s.later.shelter) && <button className="primary" onClick={() => act({ type: 'next' })}>施設を続ける<small>次は、{SEASONS[kindOf(s.later.shelter.season + 1)]}。建物も、スタッフも、記録も続く</small></button>}
+      <button className={s.later && !canGoOn(s.later.shelter) ? 'primary' : ''} onClick={restart}>もう一度遊ぶ<small>この記録は、消える</small></button>
     </>
   )
 }

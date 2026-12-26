@@ -77,7 +77,7 @@ dialog section { margin: 0 0 1rem; } .tagline { display: flex; justify-content: 
 .count { display: inline; margin-left: .625rem; color: var(--sub); font: 400 .875rem var(--round); }
 .top { display: flex; align-items: center; gap: .875rem; margin: .25rem 0 .875rem; } .top .face { width: 4.5rem; height: 4.5rem; } .top h1 { margin: 0; } .top p { margin: 0; font-size: 1.0625rem; line-height: 1.6; }
 .diary { list-style: none; margin: 0; padding: 0 0 0 .75rem; border-left: 2px solid var(--soft); }
-.diary li { margin: 0 0 .375rem; line-height: 1.5; font-size: .9375rem; } .diary small { display: inline-block; min-width: 4em; color: var(--sub); } .diary .big { font-weight: 700; }
+.diary li { margin: 0 0 .375rem; line-height: 1.5; font-size: .9375rem; } .diary small { display: inline-block; min-width: 4em; margin-right: .5em; color: var(--sub); } .diary .big { font-weight: 700; }
 @media (max-width: 380px) { .loop .chip { padding-inline: .5rem; gap: .25rem; } .loop .chip strong { font-size: .9375rem; } }
 @media (prefers-reduced-motion: no-preference) {
   .bob { animation: bob 2.4s ease-in-out infinite; } .arrive { animation: arrive .7s ease-out; } .peek { animation: peek 5s infinite; transform-box: fill-box; transform-origin: center; }
@@ -92,3 +92,16 @@ dialog section { margin: 0 0 1rem; } .tagline { display: flex; justify-content: 
 .team { width: 100%; min-height: 3.25rem; margin: .5rem 0 0; padding: .375rem .625rem; } .card.team { gap: .25rem; } .team strong { margin-right: auto; font-size: .9375rem; } .team .face { width: 1.875rem; height: 1.875rem; } .team small { font-size: .75rem; }
 .mate { display: flex; flex-direction: column; align-items: center; width: 2.875rem; } .skill strong { display: inline-block; min-width: 4em; }
 .up { display: block; } .card .two { margin-top: .5rem; } .card .two button, .loop .card > button { margin: 0; text-align: center; }
+.person { flex: 1; min-width: 0; } .person > small { display: block; } .can { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .25rem; }
+.can small { padding: .0625rem .5rem; border: 1px dashed var(--sub); border-radius: 1rem; font-size: .8125rem; } .can .yes { border: 1px solid var(--main); background: #dcebe3; font-weight: 700; }
+.pick { width: 100%; margin-bottom: .5rem; } .pick.mine, .sort .mine { border: 2px solid var(--main); background: #dcebe3; opacity: 1; } .pick.mine strong::before, .sort .mine::before { content: '✓ '; }
+.sort { margin: 0 0 .625rem; } .sort button { margin: 0; min-height: 2.75rem; padding: .375rem .25rem; font-size: .875rem; }
+.purse { display: grid; grid-template-columns: 1fr auto; gap: .125rem .75rem; margin: 0 0 .625rem; padding: .5rem .875rem; border-radius: 1rem; background: var(--card); font-size: .9375rem; } .purse dt { color: var(--sub); } .purse dd { margin: 0; font-weight: 700; text-align: right; }
+.card.row > .icon { flex: none; width: 1.5rem; height: 1.5rem; color: var(--main); }
+.loop .card > .caption + button.primary { margin-top: .5rem; }
+/* 結びの後。年は小さく、季節の上に出す */
+.loop .hud .year { display: block; font-size: .7rem; line-height: 1; font-weight: 600; }
+.hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+summary small { margin-left: .5rem; }
+/* 冬の町は、色をうすくする */
+.winter { filter: saturate(.45) brightness(1.1); }
