@@ -73,12 +73,13 @@ export function ThinkView({ s, applicant, act, imagine }: { s: GameState; applic
           </section>
         </>
       )}
-      <p className="note">ぶつかる組に気づけば、先に整えられる。</p>
+      <p className="note">うまくいかなそうな組に気づけば、先に整えられる。</p>
       <button className="link" onClick={decide}>返事を考える</button>
       <div className="slots">
+        <p className="note">この二つは、ぶつかる？</p>
         <div role="group" aria-label="重ねる二つ">
           <button aria-pressed={side === 'cat'} onClick={() => show('cat')}><small>{CATS[cat].name}のこと</small><span>{card ? cardText(s, cat, card) : '選ぶ'}</span></button>
-          <b aria-hidden="true">×</b>
+          <b aria-hidden="true">と</b>
           <button aria-pressed={side === 'talk'} onClick={() => show('talk')}><small>聞いた話</small><span>{topic ? TOPICS[topic].label : '選ぶ'}</span></button>
         </div>
         <button className="primary" disabled={!card || !topic || tried} onClick={choose}>{tried ? 'この組は、もう考えた' : `重ねて考える（あと${iv.triesLeft}回）`}</button>
