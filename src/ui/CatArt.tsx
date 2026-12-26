@@ -4,10 +4,16 @@ import type { Newcomer } from '../data/chapters.ts'
 import { MOOD_LABELS, type Gesture, type Mood } from '../data/reactions.ts'
 import type { CatId } from '../data/types.ts'
 import type { NewCat } from '../loop/more.ts'
+import { POOL, type PoolCat } from '../loop/pool.ts'
 import { Art } from './Art.tsx'
 
 /** kiji は、保護依頼の電話のキジトラ。chacha と gin は、遊んでくれた人の家の二匹 */
-export type Look = CatId | 'kiji' | 'sora' | 'chacha' | 'gin' | Newcomer | NewCat
+export type Look = CatId | 'kiji' | 'sora' | 'chacha' | 'gin' | Newcomer | NewCat | PoolCat
+
+/** 秋の後に来る猫は、毛色ごとの絵を使う */
+export const lookOf = (cat: Look): string => (cat in POOL ? POOL[cat as PoolCat].look! : cat)
+/** 子猫は、少し小さい */
+export const sizeOf = (cat: Look): number => (cat in POOL && POOL[cat as PoolCat].age === 'k' ? .84 : 1)
 
 /** 絵の猫の大きさを、箱庭の寸法に合わせる */
 const FIT = 0.82
@@ -21,7 +27,7 @@ export function Head({ cat, x, y }: { cat: Look; x: number; y: number }) {
   return (
     <g transform={`translate(${x} ${y})`}>
       <clipPath id={clip}><circle r="38" /></clipPath>
-      <g clipPath={`url(#${clip})`}><g transform={`scale(${0.98 / k}) translate(${-cx} ${-cy})`}><Art name={`${cat}-normal`} /></g></g>
+      <g clipPath={`url(#${clip})`}><g transform={`scale(${0.98 / k}) translate(${-cx} ${-cy})`}><Art name={`${lookOf(cat)}-normal`} /></g></g>
     </g>
   )
 }
@@ -29,14 +35,14 @@ export function Head({ cat, x, y }: { cat: Look; x: number; y: number }) {
 /** 足元は (120, 162) */
 export function CatFigure({ cat, mood, gesture = 'still' }: { cat: Look; mood: Mood; gesture?: Gesture }) {
   return (
-    <g transform={`translate(120 162) scale(${FIT})`}>
+    <g transform={`translate(120 162) scale(${FIT * sizeOf(cat)})`}>
       <g className={`cat g-${gesture}`}>
         <g className="bob">
           <g className="breathe">
-            <Art name={`${cat}-${mood}`} />
-            {mood === 'normal' && <Art name={`${cat}-blink`} className="blink" />}
+            <Art name={`${lookOf(cat)}-${mood}`} />
+            {mood === 'normal' && <Art name={`${lookOf(cat)}-blink`} className="blink" />}
           </g>
-          {(mood === 'normal' || mood === 'relaxed') && <g className={`tail ${mood}`}><Art name={`${cat}-${mood}tail`} /></g>}
+          {(mood === 'normal' || mood === 'relaxed') && <g className={`tail ${mood}`}><Art name={`${lookOf(cat)}-${mood}tail`} /></g>}
         </g>
       </g>
     </g>

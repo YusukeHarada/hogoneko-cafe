@@ -11,6 +11,8 @@ import * as kin from '../src/data/kin.ts'
 import * as loop from '../src/loop/data.ts'
 import * as staff from '../src/loop/staff.ts'
 import * as more from '../src/loop/more.ts'
+import * as parts from '../src/loop/parts.ts'
+import { POOL, POOL_FAMILIES } from '../src/loop/pool.ts'
 import * as town from '../src/data/town.ts'
 import * as texts from '../src/data/texts.ts'
 import type { CareAct } from '../src/data/types.ts'
@@ -71,10 +73,15 @@ out.push('', '## 第2章「保護施設」と第3章「保護猫カフェ」', '
 for (const [k, v] of Object.entries(chapters)) if (!k.endsWith('_IDS')) walk(k, v)
 out.push('', '## 施設の一日', '')
 const LOOP = ['WAYS', 'CATS', 'CAME', 'TURNS', 'KNOWN', 'FRESH', 'NIGHT', 'MEETS', 'PAIRS', 'FAMILIES', 'MORE', 'NEWS', 'LAST_DAY', 'CLOSER', 'COME_BACK', 'ALONE', 'AGAIN', 'AFTER', 'SHOP', 'TEXT'] as const
-for (const k of LOOP) walk(k, loop[k])
-for (const k of ['HOMES', 'HAVE', 'TOGETHER', 'LATER', 'FOLLOW', 'OVER'] as const) walk(k, more[k])
-for (const [k, c] of Object.entries(more.NEW)) { walk(`${k}.nod`, c.nod); walk(`${k}.after`, c.after) }
+// 秋の後の猫と人は、組み立てた後の文ではなく、元の部品を書き出す
+const byHand = (v: unknown): unknown => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter(([k]) => !(k in POOL) && !(k in POOL_FAMILIES))) : v)
+for (const k of LOOP) walk(k, byHand(loop[k]))
+for (const k of ['HOMES', 'HAVE', 'TOGETHER', 'LATER', 'FOLLOW', 'OVER'] as const) walk(k, byHand(more[k]))
+for (const [k, c] of Object.entries(more.HAND)) { walk(`${k}.nod`, c.nod); walk(`${k}.after`, c.after) }
 for (const k of ['STAFF', 'JOB', 'RANKS', 'SAID', 'BUILD', 'PAPERS'] as const) walk(k, staff[k])
+out.push('', '## 秋の後に来る猫と、越してくる人の部品', '')
+// 年ごろの印（k・a・s）は、言葉ではないので外す
+for (const [k, v] of Object.entries(parts)) walk(k, k === 'KNOW' ? Object.fromEntries(Object.entries(parts.KNOW).map(([n, x]) => [n, x.map((y) => y[1])])) : k === 'FROM' ? parts.FROM.map(({ call, came, care }) => ({ call, came, care })) : k === 'NAMES' || k === 'SURNAMES' ? (v as string[]).join('、') : v)
 out.push('', '## 町の相談と、決まりのメモ', '')
 for (const [k, v] of Object.entries(town)) if (!k.endsWith('_IDS')) walk(k, v)
 out.push('', '## 相手の家を整える', '')

@@ -3,7 +3,8 @@ import { APPLICANTS } from '../data/applicants.ts'
 import { KIN, TRACE } from '../data/kin.ts'
 import { CASE_IDS, TOWN, type CaseId } from '../data/town.ts'
 import type { ApplicantId } from '../data/types.ts'
-import { dice, fromBefore, namesOf, newLoop, openCafe, step as stepLoop, type Action as LoopAction, type Loop, type Origin } from '../loop/engine.ts'
+import { canGoOn, dice, fromBefore, namesOf, newLoop, openCafe, step as stepLoop, type Action as LoopAction, type Loop, type Origin } from '../loop/engine.ts'
+import { FINALE } from '../loop/data.ts'
 import { validLoop } from '../loop/save.ts'
 import { askKin, deepCount, moveTown, newTown, validTown, type Town, type TownMove } from './town.ts'
 import type { GameState } from './state.ts'
@@ -52,7 +53,10 @@ export const isDays = (step: LaterStep): boolean => step === 'shelter' || step =
 export const finaleLines = (l: Later): string[] => [STORY.finale, deepCount(l.town) >= 2 ? TOWN.finaleQuiet : TOWN.finaleBusy, STORY.next]
 
 /** 今の場面で、先へ進めるか */
-export const ready = (l: Later, step: LaterStep): boolean => !isDays(step) || (l.shelter.phase === 'end' && l.shelter.season === (step === 'shelter' ? 0 : 2))
+export const ready = (l: Later, step: LaterStep): boolean => !isDays(step) || (l.shelter.phase === 'end' && (step === 'shelter' ? l.shelter.season === 0 : l.shelter.season >= FINALE))
+
+/** 記録から、次の季節へ続ける */
+export const goOn = (l: Later | null): { later: Later; to: LaterScene } | null => (l && canGoOn(l.shelter) ? { later: { ...l, shelter: stepLoop(l.shelter, { type: 'season' }) }, to: { type: 'later', step: 'cafe', index: 0 } } : null)
 
 /** 効かない操作なら null。step が 'end' なら、記録へ */
 export function stepLater(l: Later, scene: LaterScene, a: LaterAction): { later: Later; to: LaterScene | 'end' } | null {
@@ -78,7 +82,8 @@ export function stepLater(l: Later, scene: LaterScene, a: LaterAction): { later:
       if (step === 'case') return { later: l, to: at('town') }
       if (step === 'town') return { later: l, to: at('townend') }
       if (step === 'autumn') return { later: { ...l, shelter: openCafe(l.shelter, CASE_IDS.filter((id) => eased(l, id))) }, to: at('cafe') }
-      if (step === 'finale') return { later: l, to: 'end' }
+      // 結びの後の季節は、いつやめても、記録へ
+      if (step === 'finale' || (step === 'cafe' && l.shelter.season > FINALE)) return { later: l, to: 'end' }
       return { later: l, to: at(LATER_STEPS[LATER_STEPS.indexOf(step) + 1]) }
     default: return null
   }

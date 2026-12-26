@@ -1,28 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { CAT_IDS, CATS, FAMILIES, FAMILY_IDS, KNOWN, seasonOf, SEASONS, SHOP_IDS, TURNS, WAY_IDS, type Cat } from '../src/loop/data.ts'
-import { fromBefore, hasCafe, openCafe, type Origin, afterOf, ahead, byPhoto, cafeCats, catsAt, dice, formalOf, goes, inHall, introCats, isFair, mateOf, morning, newLoop, replyOf, spare, step, talkOf, tired, type Action, type Loop } from '../src/loop/engine.ts'
+import { CAT_IDS, CATS, FAMILIES, FAMILY_IDS, KNOWN, FINALE, seasonOf, TURNS, type Cat } from '../src/loop/data.ts'
+import { fromBefore, hasCafe, openCafe, type Origin, afterOf, ahead, byPhoto, cafeCats, catsAt, dice, formalOf, goes, inHall, isFair, mateOf, morning, newLoop, replyOf, spare, step, talkOf, tired, type Loop } from '../src/loop/engine.ts'
 import { HOMES, NEW } from '../src/loop/more.ts'
+import { POOL } from '../src/loop/pool.ts'
 import { validLoop } from '../src/loop/save.ts'
-import { slotsOf } from './shelter.ts'
+import { day } from './shelter.ts'
 
-/** 一日を、pick が選んだことだけで過ごす */
-function day(s: Loop, roll: (n: number) => number, pick: (o: Action[]) => Action | undefined, night?: (s: Loop) => void): Loop {
-  while (s.phase === 'day') {
-    const a = pick(slotsOf(s)) ?? { type: 'rest' }, was = s
-    s = step(s, a)
-    expect(s).not.toBe(was)
-    const sc = s.scene
-    if (sc?.k === 'stay' && !sc.way) { const left = WAY_IDS.filter((w) => !s.cats[sc.cat]!.tried.includes(w)); s = step(s, { type: 'way', way: left[roll(left.length)] }) }
-    if (s.scene?.k === 'meet') s = step(s, { type: 'reply', yes: roll(5) > 0 })
-    while (s.scene?.k === 'fair' && s.scene.said.length < s.scene.families.length) { const l = introCats(s); s = step(s, { type: 'intro', cat: l.length ? l[roll(l.length)] : null }) }
-    s = step(s, { type: 'close' })
-  }
-  if (formalOf(s)) { const was = s; s = step(s, { type: 'next' }); expect(s).toBe(was) }
-  while (formalOf(s)) { const n = roll(12); s = step(s, { type: 'formal', yes: n > 1, back: n === 0 }) }
-  s = step(s, { type: 'buy', what: SHOP_IDS[roll(SHOP_IDS.length)] })
-  night?.(s)
-  return step(s, { type: 'next' })
-}
 const settled = (s: Loop, c: Cat, extra = {}): Loop => ({ ...s, cats: { ...s.cats, [c]: { ...s.cats.mugi!, spot: 1, stage: 3, vet: true, rest: 1, ...extra } } })
 
 /** 第1章の、いろいろな終わり方 */
@@ -50,7 +33,7 @@ describe('保護施設の一日', () => {
       const from = ORIGINS[seed % ORIGINS.length]
       let s = newLoop(seed * 31, from)
       while (s.day < 260) {
-        if (s.phase === 'end') { lengths[s.season].push(s.day - s.starts[s.season]); const n = s.season ? step(s, { type: 'season' }) : openCafe(s, seed % 2 ? ['park', 'lease'] : []); if (n === s) break; expect(n.goods).toEqual(s.goods); expect(n.notes.length).toBeGreaterThanOrEqual(s.notes.length); s = n }
+        if (s.phase === 'end') { lengths[s.season].push(s.day - s.starts[s.season]); if (s.season === FINALE) break; const n = s.season ? step(s, { type: 'season' }) : openCafe(s, seed % 2 ? ['park', 'lease'] : []); if (n === s) break; expect(n.goods).toEqual(s.goods); expect(n.notes.length).toBeGreaterThanOrEqual(s.notes.length); s = n }
         if (s.over) overs++
         s = day(s, roll, seed % 4 === 0 ? () => undefined : seed % 4 === 1 ? (o) => o.find((x) => x.type === 'cafe') : (o) => o[roll(o.length)])
         expect(s.coins).toBeGreaterThanOrEqual(0)
@@ -59,7 +42,7 @@ describe('保護施設の一日', () => {
         const cells = catsAt(s, 'cell').filter((c) => c !== 'arare' || !mateOf(s, c)), beds = [...inHall(s), ...catsAt(s, 'trial')]
         for (const room of [cells, beds]) { const spots = room.map((c) => s.cats[c]!.spot); expect(new Set(spots).size).toBe(spots.length) }
         // 一つの家に迎えるのは、一つの季節に一匹。きょうだいだけは、二匹一緒でもいい
-        for (const n of SEASONS.keys()) { const homes = catsAt(s, 'trial', 'home').filter((c) => seasonOf(c) === n && !fromBefore(s, c) && !(c === 'arare' && s.cats.goma!.family === s.cats.arare!.family)).map((c) => s.cats[c]!.family); expect(new Set(homes).size).toBe(homes.length) }
+        for (const n of [0, 1, 2]) { const homes = catsAt(s, 'trial', 'home').filter((c) => seasonOf(c) === n && !fromBefore(s, c) && !(c === 'arare' && s.cats.goma!.family === s.cats.arare!.family)).map((c) => s.cats[c]!.family); expect(new Set(homes).size).toBe(homes.length) }
         expect(validLoop(s)).toBe(true)
       }
       expect([s.phase, s.season]).toEqual(['end', 2])
@@ -148,7 +131,7 @@ describe('保護施設の一日', () => {
     for (const f of ['sakaki', 'nakano']) expect(seen(openCafe(end, ['many', 'lost']))).not.toContain(f)
   })
   it('どの猫にも、話の進む家が三つ以上あり、文がそろっている', () => {
-    for (const c of CAT_IDS) {
+    for (const c of CAT_IDS.filter((x) => !(x in POOL))) {
       const s = newLoop(1), known = FAMILY_IDS.filter((f) => (FAMILIES[f].season ?? 0) <= seasonOf(c))
       expect(known.filter((f) => goes(s, { family: f, cat: c })).length).toBeGreaterThanOrEqual(3)
       for (const f of known) { const t = talkOf(s, f, c); expect(t.go ?? t.later).toBeTruthy(); expect(replyOf(s, { family: f, cat: c, day: 1 })).toBeTruthy(); if (t.go) expect(afterOf(s, f, c)).toContain(FAMILIES[f].name.slice(0, 2)) }
@@ -165,7 +148,7 @@ describe('保護施設の一日', () => {
       let s = newLoop(n * 31 + 5)
       const roll = dice(n, 3, 3)
       for (let d = 0; d < 130; d++) {
-        if (s.phase === 'end') { const t = s.season ? step(s, { type: 'season' }) : openCafe(s, ['park', 'lease', 'many']); if (t === s) break; s = t }
+        if (s.phase === 'end') { if (s.season === FINALE) break; const t = s.season ? step(s, { type: 'season' }) : openCafe(s, ['park', 'lease', 'many']); if (t === s) break; s = t }
         let night = s
         // 夜の姿を、次の朝へ進む前に取っておく
         const next = day(s, roll, (o) => o[roll(o.length)], (x) => { night = x })
@@ -220,6 +203,6 @@ describe('保護施設の一日', () => {
   it('壊れた記録は読まない', () => {
     const s = newLoop(1)
     expect(validLoop(s)).toBe(true)
-    for (const bad of [null, { ...s, v: 1 }, { ...s, season: 3 }, { ...s, day: null }, { ...s, cats: { mugi: { ...s.cats.mugi, at: 'x' } } }]) expect(validLoop(bad as unknown as Loop)).toBe(false)
+    for (const bad of [null, { ...s, v: 1 }, { ...s, season: 3 }, { ...s, season: 19 }, { ...s, day: null }, { ...s, cats: { mugi: { ...s.cats.mugi, at: 'x' } } }]) expect(validLoop(bad as unknown as Loop)).toBe(false)
   })
 })

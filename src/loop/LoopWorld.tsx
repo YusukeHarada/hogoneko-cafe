@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import type { FurnitureId } from '../data/furniture.ts'
 import { Art } from '../ui/Art.tsx'
-import { CatFigure, Head } from '../ui/CatArt.tsx'
+import { CatFigure, Head, lookOf, sizeOf } from '../ui/CatArt.tsx'
 import { iso, LOTS } from '../ui/view.ts'
 import { At, Furniture, Ground, Hit, type Free } from '../ui/World.tsx'
 import { IconPath, type IconName } from '../ui/Icon.tsx'
@@ -9,7 +9,7 @@ import { CATS, FAMILIES, poseOf, STAGE_SHORT, type Cat, type FamilyId, type Move
 import { tuftArt } from './fur.ts'
 import { NEW, NEW_IDS } from './more.ts'
 import { BUILD_IDS, type Build } from './staff.ts'
-import { byPhoto, catsAt, cellSpots, COLS, goodAt, hasCafe, inHall as hallCats, introCats, waiting, LAID, lively, mateOf, partner, readyCats, SEATS, WING, dutyOf, onDuty, spots, stateOf, tired, type CafeStep, type Loop } from './engine.ts'
+import { byPhoto, catsAt, cellSpots, COLS, goodAt, hasCafe, inHall as hallCats, introCats, kindOf, waiting, LAID, lively, mateOf, partner, readyCats, SEATS, WING, dutyOf, onDuty, spots, stateOf, tired, type CafeStep, type Loop } from './engine.ts'
 
 // 1m = 20。戸は 2m、人は約 1.55m。人・猫・家具をこの縮尺にそろえる（猫だけは、表情が見えるように少し大きい）
 const PERSON = .36, CAT = .128
@@ -34,7 +34,7 @@ const EXAM: [number, number] = [174, 125], MEET = { cat: [173, 190] as [number, 
 
 export function LoopCat({ cat, shape, move = 'still' }: { cat: Cat; shape: Shape; move?: Move }) {
   if (shape === 'normal' || shape === 'relaxed' || shape === 'asleep' || shape === 'wary') return <g className={`mv mv-${move}`}><CatFigure cat={cat} mood={shape} /></g>
-  return <g className={`mv mv-${move}`}><g transform="translate(120 162) scale(.82)"><g className="breathe"><Art name={`${cat}-${shape}`} /></g></g></g>
+  return <g className={`mv mv-${move}`}><g transform={`translate(120 162) scale(${.82 * sizeOf(cat)})`}><g className="breathe"><Art name={`${lookOf(cat)}-${shape}`} /></g></g></g>
 }
 const Puss = ({ cat, shape, move, size = 1 }: { cat: Cat; shape: Shape; move?: Move; size?: number }) => <g transform={`scale(${CAT * size}) translate(-120 -162)`}><LoopCat cat={cat} shape={shape} move={move} /></g>
 const Folk = ({ look, x, y, glad = false }: { look: string; x: number; y: number; glad?: boolean }) => <At x={x} y={y}><g className={glad ? 'glad' : ''}><g transform={`scale(${PERSON})`}><g className={glad ? 'talking' : 'standing'}><Art name={look} /></g></g></g></At>
@@ -91,7 +91,7 @@ export function LoopWorld({ s, free, ready, focus, onSpot, step, beat, sweeping,
   const camera = useRef<SVGGElement>(null)
   const door = useRef<SVGGElement>(null)
   const sc = s.scene, cafe = sc?.k === 'cafe' ? sc : null, meet = sc?.k === 'meet' ? sc : null, fair = sc?.k === 'fair' ? sc : null
-  const mate = meet ? mateOf(s, meet.letter.cat) : null, duo = meet && (meet.said ? meet.both && mate : partner(s, meet.letter.cat)) || null
+  const mate = meet ? mateOf(s, meet.letter.cat) : null, duo = meet && (meet.said ? meet.both && mate : partner(s, meet.letter.cat, meet.letter.family)) || null
   const near = sc?.k === 'stay' || (sc?.k === 'fetch' && sc.to === 'cell') ? sc.cat : focus
   const homeOf = (c: Cat): [number, number] => { const l = s.cats[c]!; return l.at === 'cell' ? [cellAtSpot(l.spot)[0] + 24, cellAtSpot(l.spot)[1] + 14] : BEDS[l.spot] ?? BEDS[0] }
   const arrived = cafe && step ? cafe.steps.slice(0, beat + 1).flatMap((x) => (x.kind === 'open' ? [x.family] : [])) : []
@@ -230,9 +230,9 @@ export function LoopWorld({ s, free, ready, focus, onSpot, step, beat, sweeping,
           {fair.families.filter((f) => f !== turnNow)[2] && <Group family={fair.families.filter((f) => f !== turnNow)[2]} x={queue[2][0]} y={queue[2][1]} />}
         </g> : <>
           <g pointerEvents="none">
-            <g transform="translate(0 20)"><Ground />{(['saeki', 'miura', 'noda'] as const).map((a) => <At key={a} x={LOTS[a].x} y={LOTS[a].y}><Art name={`${a}-lit`} /></At>)}</g>
+            <g transform="translate(0 20)" className={kindOf(s.season) === 3 ? 'winter' : ''}><Ground />{(['saeki', 'miura', 'noda'] as const).map((a) => <At key={a} x={LOTS[a].x} y={LOTS[a].y}><Art name={`${a}-lit`} /></At>)}</g>
             <Art name="loop-room" />
-            {catsAt(s, 'home').map((c, i) => <At key={c} x={44 + (i % 10) * 6.5} y={1} z={42 + Math.floor(i / 10) * 8}><g transform="scale(.066)"><circle r="46" fill="#fff" /><Head cat={c} x={0} y={0} /></g></At>)}
+            {catsAt(s, 'home').sort((a, b) => s.cats[a]!.since - s.cats[b]!.since).slice(-20).map((c, i) => <At key={c} x={44 + (i % 10) * 6.5} y={1} z={42 + Math.floor(i / 10) * 8}><g transform="scale(.066)"><circle r="46" fill="#fff" /><Head cat={c} x={0} y={0} /></g></At>)}
             <Art name="loop-bar" />
           </g>
           <g pointerEvents="none">

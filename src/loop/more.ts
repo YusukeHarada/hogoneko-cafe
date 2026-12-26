@@ -1,12 +1,13 @@
 // 夏と秋に来る猫と、新しく出会う人たち。ここにある言葉はすべて下書き
 import type { Move, Place, Shape, State, Turn } from './data.ts'
+import { POOL, POOL_FAMILIES, POOL_HOMES, TWIN, type PoolCat, type PoolFamily } from './pool.ts'
 
 export type NewCat = 'goma' | 'arare' | 'kinako' | 'konbu' | 'shijimi' | 'monaka' | 'kurumi' | 'warabi' | 'yuzu' | 'tsukushi' | 'okoge' | 'ame'
 /** 暮らしの中で、その猫に要ること。家の話は、これに答える */
 export type Need = 'quiet' | 'company' | 'play' | 'care' | 'alone' | 'door'
 
 export interface NewLife {
-  name: string; season: 1 | 2; usual: State; note: string; shy?: boolean
+  name: string; /** 春 0 / 夏 1 / 秋 2 / 冬 3 */ season: number; usual: State; note: string; shy?: boolean
   acts: Partial<Record<Place, string>>; rest: string; fresh: string; night: string
   meets: Record<State, string>
   call: string; came: string
@@ -18,8 +19,10 @@ export interface NewLife {
   after: string
   fur: string; eye: string
   poses?: Record<string, [Shape, Move]>
+  /** 部品から組み立てた猫の、年ごろと毛色 */
+  age?: 'k' | 'a' | 's'; look?: string
 }
-export const NEW: Record<NewCat, NewLife> = {
+export const HAND: Record<NewCat, NewLife> = {
   goma: {
     name: 'ごま', season: 1, usual: 'play', note: 'いつも、あられの前を歩く',
     acts: { floor: '一周して、あられのいる所を確かめた。', tower: '塔の上から、下の道を案内している。', box: '箱に入り、すぐ出て、また入った。' }, rest: '寝ながら、足だけ走っている。', fresh: '助走をつけて、床をすべった。', night: '羽根を、自分の寝床まで運んでいった。',
@@ -127,9 +130,11 @@ export const NEW: Record<NewCat, NewLife> = {
     poses: { 'ame:floor': ['rub', 'nuzzle'], 'ame:tower': ['jump', 'hop'], 'ame:fresh': ['jump', 'spin'], 'ame@pet': ['rub', 'nuzzle'] },
   },
 }
-export const NEW_IDS = Object.keys(NEW) as NewCat[]
+/** 夏と秋の十二匹と、秋の後に来る猫 */
+export const NEW: Record<NewCat | PoolCat, NewLife> = { ...HAND, ...POOL }
+export const NEW_IDS = Object.keys(NEW) as (NewCat | PoolCat)[]
 /** 一緒に来たきょうだい。個室は、一つで足りる */
-export const SIBLINGS: Partial<Record<string, string>> = { goma: 'arare', arare: 'goma' }
+export const SIBLINGS: Partial<Record<string, string>> = { goma: 'arare', arare: 'goma', ...TWIN }
 export const NEW_PAIRS: { from: NewCat; to: NewCat; text: string }[] = [
   { from: 'goma', to: 'arare', text: 'ごまの通った道を、あられが確かめて歩いた。' },
   { from: 'kinako', to: 'goma', text: 'きなこの鼻先を、ごまが三回走り抜けた。' },
@@ -140,7 +145,8 @@ export const NEW_PAIRS: { from: NewCat; to: NewCat; text: string }[] = [
 
 /** 夏と秋に、新しく出会う人 */
 export type NewFamily = 'aoki' | 'terada' | 'fujii' | 'ono' | 'hori' | 'nishimura' | 'yang'
-export const NEW_FAMILIES: Record<NewFamily, { name: string; season: 1 | 2; looks: string[]; facts: [string, string]; idle: string }> = {
+export const NEW_FAMILIES: Record<NewFamily | PoolFamily, { name: string; season: number; looks: string[]; facts: [string, string]; idle: string }> = {
+  ...POOL_FAMILIES,
   aoki: { name: '青木さん', season: 1, looks: ['s-aoki'], facts: ['消防署に勤める。一日おきに、丸一日家にいる', '一人暮らし。体を動かすのが好き'], idle: '猫の高さまで、ずっと伏せていた。' },
   terada: { name: '寺田さん夫婦', season: 1, looks: ['s-terada1', 's-terada2'], facts: ['一階がパン屋。二階で暮らす', '朝が早く、夜も早い。戸の開け閉めが多い'], idle: '猫の形のパンの、相談をした。' },
   fujii: { name: '藤井さん姉弟', season: 1, looks: ['s-fujii1', 's-fujii2'], facts: ['大学生の姉と弟。交代で家にいる', '小さな部屋で、物が少ない'], idle: 'どちらに来るか、二人で待っていた。' },
@@ -151,7 +157,8 @@ export const NEW_FAMILIES: Record<NewFamily, { name: string; season: 1 | 2; look
   yang: { name: 'ヤンさん', season: 1, looks: ['s-yang'], facts: ['大学で、建築を教えている', '天井の高い部屋に、一人暮らし。週の半分は、家で仕事'], idle: '猫の塔の、柱の太さを測って帰った。' },
 }
 /** 家の話。＋は支度ができていること、－はこれから支度すること */
-export const HOMES: Record<NewFamily | 'yamaguchi' | 'ogawa' | 'hayashi' | 'sakaki' | 'nakano' | 'miura' | 'saeki' | 'mizuno' | 'noda' | 'kataoka', Record<Need, string>> = {
+export const HOMES: Record<NewFamily | PoolFamily | 'yamaguchi' | 'ogawa' | 'hayashi' | 'sakaki' | 'nakano' | 'miura' | 'saeki' | 'mizuno' | 'noda' | 'kataoka', Record<Need, string>> = {
+  ...POOL_HOMES,
   yamaguchi: { quiet: '+鳥の声くらいしか、しない家だよ', company: '-昼は畑で、ずっとは居てやれないな', play: '-走り回る相手は、この年だと難しいな', care: '+薬の時間なら、畑仕事より正確だよ', alone: '+猫は、この子だけにするよ', door: '-縁側を、開けたままにする癖があってね' },
   ogawa: { quiet: '-子どもの声が、朝から響くんです', company: '+家には、いつも誰かがいます', play: '+遊ぶ係は、もう決まっています', care: '+薬の表を作って、冷蔵庫に貼ります', alone: '-うちには、二歳の猫がいて', door: '+玄関の内側に、柵を付けてあります' },
   hayashi: { quiet: '+昼は、家じゅう寝静まっています', company: '-夜の間、ひとりにしてしまいます', play: '+帰った朝に、一時間遊べます', care: '-夜勤の日の薬を、どうしようか', alone: '+自分と猫、ひとりずつがいいです', door: '+窓には、全部鍵を足しました' },

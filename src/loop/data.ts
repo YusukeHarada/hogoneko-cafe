@@ -3,11 +3,12 @@ import type { FurnitureId } from '../data/furniture.ts'
 import type { Elder, Newcomer } from '../data/chapters.ts'
 import type { CaseId } from '../data/town.ts'
 import { NEW, NEW_FAMILIES, NEW_IDS, NEW_PAIRS, type NewCat, type NewFamily, type NewLife } from './more.ts'
+import { YEARS, type PoolCat, type PoolFamily } from './pool.ts'
 
 /** 第1章から来る猫と春の四匹、夏・秋の十二匹 */
 export type OldCat = Elder | Newcomer
-export type Cat = OldCat | NewCat
-const fromNew = <T,>(get: (c: NewLife) => T) => Object.fromEntries(NEW_IDS.map((c) => [c, get(NEW[c])])) as Record<NewCat, T>
+export type Cat = OldCat | NewCat | PoolCat
+const fromNew = <T,>(get: (c: NewLife) => T) => Object.fromEntries(NEW_IDS.map((c) => [c, get(NEW[c])])) as Record<NewCat | PoolCat, T>
 /** 猫の今日の様子 */
 export type State = 'play' | 'pet' | 'sleep' | 'calm'
 export const STATE_IDS: State[] = ['play', 'pet', 'sleep', 'calm']
@@ -43,8 +44,12 @@ const OLD: Record<OldCat, CatInfo> = {
 }
 export const CATS: Record<Cat, CatInfo> = { ...OLD, ...fromNew(({ name, usual, note, shy, acts, rest }) => ({ name, usual, note, shy, acts, rest })) }
 export const CAT_IDS = Object.keys(CATS) as Cat[]
-export const SEASONS = ['春', '夏', '秋'] as const
+export const SEASONS = ['春', '夏', '秋', '冬'] as const
+/** 結びまでの、三つの季節の猫。その後に来る猫の季節は、engine の seasonIn が決める */
 export const seasonOf = (c: Cat): number => (c in NEW ? NEW[c as NewCat].season : 0)
+/** 結びになる秋と、続けて遊べる最後の秋 */
+export const FINALE = 2
+export const LAST = FINALE + 4 * YEARS
 /** 二日続けて休んで、元気いっぱいの日のしぐさ */
 export const FRESH: Record<Cat, string> = { ...fromNew((c) => c.fresh),
   mugi: '伸びをしてから、店じゅうの人に声をかけた。', kohaku: '走って、跳んで、また走った。', sumi: '自分から、店の真ん中まで歩いてきた。', kiji: '扉に背を向けて、思いきり伸びをした。',
@@ -109,7 +114,7 @@ export const PAIRS: { from: Cat; to: Cat; text: string }[] = [
 export const FUR: Record<Cat, string> = { ...fromNew((c) => c.fur), mugi: '#e0924a', kohaku: '#f3e6d2', sumi: '#4a4650', kiji: '#9b8468', azuki: '#8a4f38', shiratama: '#fbf8f2', hachi: '#6b6770', maru: '#d9c3a0' }
 
 /** 家族になるかもしれない人。facts は、応募の時に聞いた暮らし */
-export type FamilyId = 'yamaguchi' | 'ogawa' | 'hayashi' | 'sakaki' | 'nakano' | 'miura' | 'saeki' | 'mizuno' | 'noda' | 'kataoka' | NewFamily
+export type FamilyId = 'yamaguchi' | 'ogawa' | 'hayashi' | 'sakaki' | 'nakano' | 'miura' | 'saeki' | 'mizuno' | 'noda' | 'kataoka' | NewFamily | PoolFamily
 /** 町の相談を、町の人と進めた時だけ、夏から来る人 */
 export const FRIENDS: Partial<Record<CaseId, FamilyId>> = { park: 'sakaki', lease: 'nakano' }
 export const FAMILIES: Record<FamilyId, { name: string; looks: string[]; facts: [string, string]; idle: string; season?: number }> = {
@@ -228,7 +233,7 @@ export const MORE: Record<'miura' | 'saeki' | 'mizuno' | 'noda' | 'kataoka', Rec
 export const AGAIN = '「この前の話、家で考えて、支度してきました」写真を見せながら、ひとつずつ話してくれた。'
 export const AFTER = 'の家で、新しい居場所を見つけた。'
 
-export type Goods = 'cell' | 'hall' | 'foster' | 'den' | 'tower' | 'board' | 'fund'
+export type Goods = 'cell' | 'hall' | 'foster' | 'den' | 'tower' | 'board' | 'fund' | 'town'
 /** season は、並び始める季節 */
 export const SHOP: Record<Goods, { name: string; note: string; prices: number[]; season?: number }> = {
   cell: { name: '個室を増やす', note: '受け入れられる猫が、一匹増える', prices: [22, 45] },
@@ -238,6 +243,8 @@ export const SHOP: Record<Goods, { name: string; note: string; prices: number[];
   tower: { name: '猫の塔', note: '大部屋の猫が、一日休めば元気になる', prices: [20], season: 1 },
   board: { name: '町の掲示板', note: '会いたいという手紙が、早く届く', prices: [18], season: 1 },
   fund: { name: '治療の積み立て', note: '検査が、三枚安くなる', prices: [24], season: 1 },
+  // 建てる物と買う物が済んだ後も、町のために使える
+  town: { name: '町の猫の手術', note: '外で暮らす猫の、手術の日に使う', prices: Array<number>(120).fill(24), season: 3 },
 }
 export const SHOP_IDS = Object.keys(SHOP) as Goods[]
 
@@ -268,12 +275,29 @@ export const BACK = 5
 export const SETTLE = 5
 /** 掲示の写真を見て、手紙が届く間 */
 export const LETTER = 4
+/** 一つの家で暮らす猫は、二匹まで */
+export const HOME = 2
+/** 寒い夜が来る日と、毛布を配る代金と、早く落ち着く日数 */
+export const COLD = { day: 3, coins: 6, days: 2 }
 /** カフェに一度に出る猫と、来る人の組 */
 export const OUT = 3
 export const GUESTS = 2
 
 export const TEXT = {
   first: { sumi: '施設の朝。仲間が、ごはんと掃除を始めている。\nすみは、また少し隠れている。そばに行ってみよう。', elder: '施設の朝。仲間が、ごはんと掃除を始めている。\n家族を探すために、写真を撮ってみよう。', none: '施設の朝。洗った毛布を敷いた個室が、空いている。\n電話が鳴った。迎えに行こう。' },
+  /** 結びの後の、季節の始まり。年ごとに変わる */
+  more: [
+    ['春。庭の水が、ぬるくなった。\n子猫の相談が、続きそうだ。', '春。種の袋を配る車が、町を回っている。\n電話が、朝から鳴っている。', '春。去年の子猫の家から、写真が届いた。\n今年の電話も、鳴り始めた。', '春。施設の看板を、塗り直した。\n新しい猫を迎えよう。'],
+    ['夏。学校が休みになった。\n見学の人が、一組多く来る。', '夏。すだれを、窓にかけた。\nカフェに来る人が、一組多い。', '夏。氷を、水の皿に一つずつ入れた。\n休みの間は、一組多く来る。', '夏。入口の打ち水が、すぐ乾く。\n見学の人が、一組多く来る。'],
+    ['秋。毛布を、日に干した。\n前に送り出した家からも、電話が来る。', '秋。窓を、少しだけ開けておく。\n涼しい風に、猫の鼻が動いた。', '秋。庭の柿が、色づいた。\n相談の電話が、また鳴る。', '秋。長く続けた施設に、五度目の秋が来た。\nこの季節で、一区切りにしよう。'],
+    ['冬。窓が、朝は少しくもる。\n寒い夜の支度をしながら、電話を待つ。', '冬。暖かい部屋に、猫が集まる。\n外の猫の相談が、増えてきた。', '冬。町に、毛糸の帽子が増えた。\n電話の向こうで、雪の話をしている。', '冬。湯たんぽを、数えて並べた。\n今年も、迎えに行こう。'],
+  ],
+  then: ['日が、少し長くなった。\n空いた個室に、洗った毛布を敷く。', '夕方の風が、涼しくなった。\n空いた個室に、洗った毛布を敷く。', '壁の写真を、並べ直した。\n空いた個室に、洗った毛布を敷く。', '寒い朝が、減ってきた。\n空いた個室に、洗った毛布を敷く。'],
+  /** 最後の秋の、終わり */
+  close: '施設を開いてから、五度目の秋が終わる。\n送り出した猫は、町のあちこちで寝ている。\n明日の当番は、若い人たちが決めた。電話は、だれかが取ってくれる。',
+  cold: { title: '今夜は、冷えるという', text: '毛布を配れば、まだ慣れていない猫も、少し早く落ち着く。', yes: '毛布を配る', no: '仲間の湯たんぽで過ごす', done: '寒い夜。もらった毛布の上で、朝まで同じ形で寝ていた。' },
+  /** 町の手術に使った回数ごとの、町の様子 */
+  town: { bought: '町の獣医さんの、手術の日に使われる。', steps: { 1: '駅の裏の三匹が、手術を済ませて、元の場所に戻った。', 3: '餌やりの当番表に、名前が増えた。', 6: '町内会が、手術の日の車を出してくれるようになった。', 10: '隣の町から、やり方を教えてほしいと電話が来た。', 15: '町の猫の、ほとんどの耳に、手術の印がある。', 25: '餌場の猫が、去年より二匹少ない。みんな、よく太っている。', 40: '町の外猫は、年を取った猫ばかりになった。当番の人が、毛布を配っている。' } as Record<number, string>, calls: '町の手術が進んで、外で生まれる子猫の相談は、前より減ったという。' },
   starts: ['', '夏。町の人から、寄付が届いた。\n今日から、奥の部屋で猫カフェを開ける。', '秋。台風の後で、相談の電話が増えた。'],
   ends: ['春の猫に、みんな家族ができた。', '夏の六匹も、行き先が決まった。', '秋の六匹も、行き先が決まった。'],
   next: ['空いた個室に、洗った毛布を敷いた。\n電話が鳴る。町の人からの、相談だった。', '譲渡会の札をしまうと、風が涼しい。\n電話が鳴る。', '壁の写真が、二段になった。\n朝になれば、また電話が鳴る。'],

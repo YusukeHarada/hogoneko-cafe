@@ -1,4 +1,4 @@
-"""猫の絵。姿 4 つ＋まばたき、毛色 21 種。「保護施設の一日」だけで使う、しぐさの姿 5 つ（POSES）。python cats.py 出力先 [毛色 ...]"""
+"""猫の絵。姿 4 つ＋まばたき、毛色 30 種。「保護施設の一日」だけで使う、しぐさの姿 5 つ（POSES）。python cats.py 出力先 [毛色 ...]"""
 import sys
 import os
 sys.path.insert(0, os.path.dirname(__file__))
@@ -31,11 +31,21 @@ COATS = {
     'tsukushi': dict(base='#cfb591', dark='#80613f', light='#fbf3e4', eye='#a3b65a', nose='#c67f6d', stripes=1),
     'okoge': dict(base='#5d4031', dark='#432c21', light='#7d5a46', eye='#dba940', nose='#6a463c'),
     'ame': dict(base='#e39245', dark='#a8551f', light='#f6c98d', eye='#c79a35', nose='#c26a55', stripes=1),
+    # 秋の後に来る猫の、八つの毛色。サビ、白黒の長毛、茶白、灰色の長毛、うす三毛、焦げ茶と白、クリーム、キジ白
+    'sabi': dict(base='#332a28', dark='#a9602f', light='#5d463a', eye='#d8b44a', nose='#5f4540', tortie=1),
+    'hachiware': dict(base='#35333b', dark='#25232a', light='#ffffff', eye='#a9bf4e', nose='#dd8d88', tuxedo=1, long=1.9),
+    'chashiro': dict(base='#eba85e', dark='#cb7a33', light='#fffdf8', eye='#a9a245', nose='#e08c7e', stripes=1, tuxedo=1),
+    'haiiro': dict(base='#9aa2ad', dark='#7c848f', light='#d3d8dd', eye='#d9b84e', nose='#8d7a80', long=1.9),
+    'usumike': dict(base='#fdf8f0', dark='#a9a5a6', light='#ffffff', eye='#8db48a', nose='#eaa197', patch='#efc792'),
+    'kogecha': dict(base='#6a4b39', dark='#4f3628', light='#fffaf2', eye='#c9b04a', nose='#cf8b7c', tuxedo=1),
+    'cream': dict(base='#f3e2c6', dark='#8a6a55', light='#fff8ea', eye='#7fb2d4', nose='#a87a6c', point='#8f6d57'),
+    'kijishiro': dict(base='#a38c6f', dark='#4b3b2e', light='#fffdf8', eye='#b5b94a', nose='#d98d80', stripes=1, tuxedo=1),
 }
 
 # しぐさの姿。伸び、跳ぶ、前足を出す、おなかを見せる、頬を寄せる
 POSES = {'stretch': -4, 'jump': -2, 'reach': 24, 'belly': -34, 'rub': 8}
-LOOP = ('mugi', 'kohaku', 'sumi', 'kiji', 'azuki', 'shiratama', 'hachi', 'maru', 'goma', 'arare', 'kinako', 'konbu', 'shijimi', 'monaka', 'kurumi', 'warabi', 'yuzu', 'tsukushi', 'okoge', 'ame')
+NEW = ('sabi', 'hachiware', 'chashiro', 'haiiro', 'usumike', 'kogecha', 'cream', 'kijishiro')
+LOOP = ('mugi', 'kohaku', 'sumi', 'kiji', 'azuki', 'shiratama', 'hachi', 'maru', 'goma', 'arare', 'kinako', 'konbu', 'shijimi', 'monaka', 'kurumi', 'warabi', 'yuzu', 'tsukushi', 'okoge', 'ame') + NEW
 AWAKE = ('normal', 'wary', 'jump', 'reach')
 
 
@@ -246,6 +256,10 @@ def build(coat, mood, part='all', detail=.014, hairs=150000):
             col = mix(col, dark, smooth(a, .16, .34) * .95)
             col = mix(col, C('#e0a566'), smooth(a, .62, .8) * .7)
             col = mix(col, dark, np.where(inhead & (q[:, 1] > 0) & (q[:, 0] > .05), smooth(q[:, 1], .0, .03) * smooth(-np.abs(q[:, 2] + .02), -.12, -.05) * .9, 0))
+        if c.get('point'):        # 顔の中ほど、耳、尾、足先だけ濃い
+            pt = C(c['point'])
+            col = mix(col, pt, np.where(inhead & (nm != 'ear'), smooth(.20 - np.hypot(side, q[:, 2] + .07), 0, .12) * (q[:, 0] > .05) * .8, 0))
+            col = mix(col, pt, np.where(np.isin(nm, ['ear', 'tail']), .9, np.where(nm == 'paw', .8, np.where(nm == 'leg', smooth(.34 - p[:, 2], 0, .22) * .7, 0))))
         # 口元、胸、足先
         if c.get('tuxedo'):
             blaze = smooth(.035 + np.clip(.08 - q[:, 2], 0, 1) * 1.15 - side, -.012, .012) * (q[:, 0] > .02) * (q[:, 2] < .16)
@@ -261,21 +275,21 @@ def build(coat, mood, part='all', detail=.014, hairs=150000):
             col = mix(col, dark, np.where(nm == 'muzzle', dots * .5, 0))
             if c.get('toes'):
                 col = mix(col, C(c['toes']), np.where(nm == 'paw', .85, 0))
-        elif coat not in ('sumi', 'azuki', 'okoge'):
+        elif coat not in ('sumi', 'azuki', 'okoge', 'sabi', 'cream'):
             m = smooth(-q[:, 2] + (q[:, 0] - .2) * .5, .035, .085) * (q[:, 0] > .1) * (side < .17)
             col = mix(col, light, np.where(inhead, m, 0))
             col = mix(col, light, np.where(nm == 'muzzle', 1.0, 0))
             col = mix(col, light, np.where(nm == 'chest', .9, 0) * smooth(p[:, 0], .06, .16))
             col = mix(col, light, np.where(nm == 'paw', .85, 0))
         else:
-            col = mix(col, light, np.where(np.isin(nm, ['muzzle', 'chest']), .5, 0))
+            col = mix(col, light, np.where(np.isin(nm, ['chest'] if c.get('point') else ['muzzle', 'chest']), .5, 0))
         # 耳の内側
         tz = np.array([.20, .20] if mood == 'wary' else [.08, .275])
         h = np.clip(((side - .195) * tz[0] + (q[:, 2] - .13) * tz[1]) / (tz @ tz), 0, 1)
         off = np.abs((side - .195 - tz[0] * h) * tz[1] - (q[:, 2] - .13 - tz[1] * h) * tz[0]) / np.linalg.norm(tz)
         rad = .155 - .133 * h
         inner = (nm == 'ear') * smooth(q[:, 0] + .02 + .015 * h, .08 * rad, .22 * rad) * smooth(.66 * rad - off, -.012, .012) * smooth(.93 - h, 0, .08)
-        col = mix(col, C(c['nose']) * .55 + .45 * (C('#cdb7a6') if c.get('real') else C('#ffd9cc')) if coat not in ('sumi', 'azuki', 'okoge') else C('#7a5a58'), inner * (.6 if c.get('real') else .85))
+        col = mix(col, C(c['nose']) * .55 + .45 * (C('#cdb7a6') if c.get('real') else C('#ffd9cc')) if coat not in ('sumi', 'azuki', 'okoge', 'sabi') else C('#7a5a58'), inner * (.6 if c.get('real') else .85))
         return col
 
     skin = color_of(v, near)
@@ -303,7 +317,9 @@ def build(coat, mood, part='all', detail=.014, hairs=150000):
             g[tl] = tailP[i + 1] - tailP[i]
         return g
     L = {'head': .024, 'cheek': .036, 'muzzle': .013, 'bridge': .009, 'ear': .015, 'body': .036, 'chest': .056, 'thigh': .034, 'leg': .022, 'paw': .015, 'tail': .046}
-    table = np.array([L[x] for x in names])
+    # 長い毛は、胸と頬と尾で、よく伸びる
+    long = c.get('long', 1)
+    table = np.array([L[x] * (long if x in ('cheek', 'chest', 'tail', 'body', 'thigh') else 1) for x in names])
     tail = (names[near] == 'tail')[faces].all(1)
     made = {}
     for key, sel, n in (('body', ~tail, .84), ('tail', tail, .16)):
@@ -333,7 +349,7 @@ def build(coat, mood, part='all', detail=.014, hairs=150000):
             ball(at(e) + Re @ np.array([.074 * big, -.022, .030]), (.012, .018, .018), shine, Re, 10)
             ball(at(e) + Re @ np.array([.077 * big, .020, -.024]), (.007, .009, .009), shine, Re, 10)
     else:
-        lid = mat('#2a1c18' if coat not in ('sumi', 'hachi', 'azuki') else ('#d9c9b8' if coat != 'hachi' else '#1a1210'), .6)
+        lid = mat('#2a1c18' if coat not in ('sumi', 'hachi', 'azuki', 'sabi') else ('#d9c9b8' if coat != 'hachi' else '#1a1210'), .6)
         up = -1 if mood == 'asleep' else 1
         for s in (1, -1):
             pts = []
@@ -352,7 +368,7 @@ def build(coat, mood, part='all', detail=.014, hairs=150000):
             wire([q + Rn @ np.array([0, 0, h]) for q in ring], .016, band)
         ball(np.array(a) + Rn @ np.array([rr + .03, 0, -.04]), (.032, .032, .032), mat('#e9c25a', .25, metal=.8))
     ball(at([.322, 0, -.046]), (.020, .030, .019), mat(c['nose'], .35, coat=.4), R)
-    mouth = mat('#5b3a34' if coat not in ('sumi', 'azuki', 'okoge') else '#120e10', .7)
+    mouth = mat('#5b3a34' if coat not in ('sumi', 'azuki', 'okoge', 'sabi') else '#120e10', .7)
     for s in (1, -1):
         wire([at([.333, 0, -.082]), at([.338, s * .020, -.108]), at([.330, s * .052, -.106])], .0052, mouth)
         w = mat('#ffffff' if coat != 'shiratama' else '#cfc4b8', .4)

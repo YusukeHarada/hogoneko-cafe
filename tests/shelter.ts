@@ -1,5 +1,6 @@
-import { OUT, WAY_IDS } from '../src/loop/data.ts'
-import { cafeCats, canBuild, canBuy, catsAt, formalOf, introCats, isFair, crew, newFaces, onSale, openSeats, sites, readyCats, spare, stayCats, vetCats, type Action, type Loop } from '../src/loop/engine.ts'
+import { expect } from 'vitest'
+import { OUT, SHOP_IDS, WAY_IDS } from '../src/loop/data.ts'
+import { cafeCats, canBuild, canBuy, catsAt, formalOf, introCats, isFair, crew, newFaces, onSale, openSeats, sites, readyCats, spare, stayCats, step, vetCats, type Action, type Loop } from '../src/loop/engine.ts'
 
 import { STAFF } from '../src/loop/staff.ts'
 
@@ -29,3 +30,22 @@ export const helpOf = (s: Loop): Action[] => s.scene || s.phase === 'end' ? [] :
   ...sites(s).filter((b) => canBuild(s, b)).map((what): Action => ({ type: 'build', what })),
   ...crew(s).flatMap((who) => [...STAFF[who].can, ...STAFF[who].learn, 'off' as const].filter((j) => j !== 'cafe' || s.season > 0).map((job): Action => ({ type: 'duty', who, job }))),
 ]
+
+/** 一日を、pick が選んだことだけで過ごす */
+export function day(s: Loop, roll: (n: number) => number, pick: (o: Action[]) => Action | undefined, night?: (s: Loop) => void): Loop {
+  while (s.phase === 'day') {
+    const a = pick(slotsOf(s)) ?? { type: 'rest' }, was = s
+    s = step(s, a)
+    expect(s).not.toBe(was)
+    const sc = s.scene
+    if (sc?.k === 'stay' && !sc.way) { const left = WAY_IDS.filter((w) => !s.cats[sc.cat]!.tried.includes(w)); s = step(s, { type: 'way', way: left[roll(left.length)] }) }
+    if (s.scene?.k === 'meet') s = step(s, { type: 'reply', yes: roll(5) > 0 })
+    while (s.scene?.k === 'fair' && s.scene.said.length < s.scene.families.length) { const l = introCats(s); s = step(s, { type: 'intro', cat: l.length ? l[roll(l.length)] : null }) }
+    s = step(s, { type: 'close' })
+  }
+  if (formalOf(s)) { const was = s; s = step(s, { type: 'next' }); expect(s).toBe(was) }
+  while (formalOf(s)) { const n = roll(12); s = step(s, { type: 'formal', yes: n > 1, back: n === 0 }) }
+  s = step(s, { type: 'buy', what: SHOP_IDS[roll(SHOP_IDS.length)] })
+  night?.(s)
+  return step(s, { type: 'next' })
+}

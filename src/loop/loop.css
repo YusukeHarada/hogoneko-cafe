@@ -99,3 +99,9 @@ dialog section { margin: 0 0 1rem; } .tagline { display: flex; justify-content: 
 .purse { display: grid; grid-template-columns: 1fr auto; gap: .125rem .75rem; margin: 0 0 .625rem; padding: .5rem .875rem; border-radius: 1rem; background: var(--card); font-size: .9375rem; } .purse dt { color: var(--sub); } .purse dd { margin: 0; font-weight: 700; text-align: right; }
 .card.row > .icon { flex: none; width: 1.5rem; height: 1.5rem; color: var(--main); }
 .loop .card > .caption + button.primary { margin-top: .5rem; }
+/* 結びの後。年は小さく、季節の上に出す */
+.loop .hud .year { display: block; font-size: .7rem; line-height: 1; font-weight: 600; }
+.hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+summary small { margin-left: .5rem; }
+/* 冬の町は、色をうすくする */
+.winter { filter: saturate(.45) brightness(1.1); }
