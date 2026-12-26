@@ -38,7 +38,7 @@ export function LoopApp() {
     o.observe(el); addEventListener('resize', measure)
     return () => { o.disconnect(); removeEventListener('resize', measure) }
   }, [])
-  useEffect(() => { const t = setTimeout(() => setReady(true), 80); const u = setTimeout(() => { preloadArt(); preloadArt(/^loop-(fair|pen)$|-(stretch|jump|reach|belly|rub)$/) }, 900); return () => { clearTimeout(t); clearTimeout(u) } }, [])
+  useEffect(() => { const t = setTimeout(() => setReady(true), 80); const u = setTimeout(() => { preloadArt(/^(loop-|s-(ogawa|sakaki|hayashi|yamaguchi)|p-(staff|friend|kataoka|miura[23]|mizuno|noda|saeki)|(mugi|kohaku|sumi|maru|shiratama|azuki|hachi|kiji)-)/) }, 900); return () => { clearTimeout(t); clearTimeout(u) } }, [])
 
   const act = (a: Action) => { setS((x) => advance(x, a)); setMenu(null); setCat(null) }
   const cafe = s.scene?.k === 'cafe' ? s.scene : null
