@@ -5,9 +5,9 @@ import { CatFigure, Head } from '../ui/CatArt.tsx'
 import { iso, LOTS } from '../ui/view.ts'
 import { At, Flat, Furniture, Ground, Hit, type Free } from '../ui/World.tsx'
 import { IconPath } from '../ui/Icon.tsx'
-import { CATS, GOODS, GUESTS, STATES, TOOLS, type Cat, type State } from './data.ts'
+import { CATS, GOODS, GUESTS, poseOf, STATES, TOOLS, type Cat, type Move, type Shape, type State } from './data.ts'
 import { tuftArt } from './fur.ts'
-import { catsOf, COLS, FLOOR, goodAt, goodsOf, happy, isCat, outOf, pairs, put, rankOf, shy, spots, stateOf, type Loop, type Seat, type Step } from './engine.ts'
+import { catsOf, COLS, FLOOR, goodAt, extraOf, goodsOf, happy, intake, isCat, lively, outOf, pairs, put, rankOf, shy, spots, stateOf, tired, type Loop, type Seat, type Step } from './engine.ts'
 
 export type Held = Cat | FurnitureId | null
 /** 様子の印。猫と客で同じ絵を使い、形・色・言葉で分ける。12×12 */
@@ -43,12 +43,20 @@ const cellAt = (cell: number): [number, number] => [32 + (cell % COLS) * 30, 59 
 const Item = ({ id, x, y, children }: { id: FurnitureId; x: number; y: number; children: ReactNode }) => { const [a, b] = iso(x, y); return <g transform={`translate(${a} ${b}) scale(${sizeOf(id)}) translate(${-a} ${-b})`}>{children}</g> }
 /** 家具の上での、猫の足元のずれと高さ */
 const ON: Partial<Record<FurnitureId, [number, number, number]>> = { box: [0, 1, 1], cushion: [0, 1, 2], tower: [0, 0, 22], plant: [8, 8, 0], books: [8, 8, 0], counter: [9, 9, 0], table1: [9, 9, 0], table2: [9, 9, 0] }
-/** 施設の寝床。art/props.py の LOOP_BEDS と同じ */
-const BACK: [number, number][] = [2, 3, 4, 1, 5, 0, 6, 7].map((i) => [18 + i * 19, 29])
+/** 施設の寝床と、新しい猫の個室の寝床。art/props.py の LOOP_BEDS と同じ */
+const BACK: [number, number][] = [14, 31].flatMap((y) => [0, 1, 2, 3].map((i): [number, number] => [50 + i * 17, y]))
+const CELL: [number, number] = [21, 22]
+/** 猫の通る戸の、施設側とカフェ側 */
+const DOOR: [number, number][] = [[112, 34], [112, 52]]
 /** 相手をしていない時の、好きな所。壁の段・高い通り道・ソファ。猫ごとに決まっていて、重ならない */
 const PERCH: Record<Cat, [number, number, number]> = {
-  kohaku: [4.5, 70, 42], hachi: [4.5, 112, 42], sumi: [4.5, 91, 42], shiratama: [4.5, 134, 21],
-  mugi: [8.5, 96, 8.4], maru: [8.5, 62, 8.4], azuki: [8.5, 118, 8.4], kiji: [8.5, 78, 8.4],
+  kohaku: [4.5, 66, 42], hachi: [4.5, 84, 42], sumi: [4.5, 101, 42], shiratama: [4.5, 54, 21],
+  mugi: [8.5, 94, 8.4], maru: [8.5, 69, 8.4], azuki: [8.5, 106, 8.4], kiji: [8.5, 81, 8.4],
+}
+/** 試作だけの、しぐさの姿も描ける猫。足元は CatFigure と同じ */
+export function LoopCat({ cat, shape, move = 'still' }: { cat: Cat; shape: Shape; move?: Move }) {
+  if (shape === 'normal' || shape === 'relaxed' || shape === 'asleep' || shape === 'wary') return <g className={`mv mv-${move}`}><CatFigure cat={cat} mood={shape} /></g>
+  return <g className={`mv mv-${move}`}><g transform="translate(120 162) scale(.82)"><g className="breathe"><Art name={`${cat}-${shape}`} /></g></g></g>
 }
 /** 猫や客の前にあると、姿を隠してしまう背の高い家具 */
 const TALL: FurnitureId[] = ['tower', 'books', 'plant', 'counter', 'table1', 'table2']
@@ -69,6 +77,7 @@ export function fluffs(s: Loop): Fluff[] {
       let p: [number, number] = [x, y]
       for (let i = 0; i < 9; i++) {
         p = [Math.min(Math.max(x + (next() - .5) * 62, 22), 165), Math.min(Math.max(y + (next() - .5) * 54, 50), 166)]
+        if (p[0] < 38 && p[1] > 132) continue // 前室には猫が入らない
         if (laid.every(([u, v]) => Math.hypot(p[0] - u, p[1] - v) > 13)) break
       }
       const [a, b] = iso(...p)
@@ -77,7 +86,7 @@ export function fluffs(s: Loop): Fluff[] {
   })
 }
 /** ふた付きのごみ箱。集めた毛は、すぐ捨てる */
-const BIN = iso(12, 178)
+const BIN = iso(46, 178)
 const Bin = () => <g transform={`translate(${BIN[0]} ${BIN[1]})`}><ellipse cy="1" rx="9" ry="4" fill="#26332f" opacity=".25" /><path d="M-7-14L-6 0Q0 3 6 0L7-14Z" fill="#7fa79a" /><ellipse cy="-14" rx="7.500" ry="3.500" fill="#245447" /><ellipse cy="-15.500" rx="7.500" ry="3.500" fill="#3f7565" /></g>
 const Spark = ({ x, y }: { x: number; y: number }) => <path className="spark" d="M0-6Q1-1 6 0Q1 1 0 6Q-1 1-6 0Q-1-1 0-6Z" transform={`translate(${x} ${y})`} fill="#fff" />
 
@@ -197,29 +206,43 @@ export function LoopWorld({ s, free, ready, held, setHeld, onPut, onShow, step, 
     const [x, y, z] = spotOf(s, cell), [a, b] = cellAt(cell)
     return { p: [x, y, z], depth: a + b + (x >= a + 8 ? 6 : 2) }
   }
-  const moodArt = (c: Cat, on: boolean): 'normal' | 'relaxed' | 'asleep' | 'wary' => {
-    if (now && 'cat' in now && now.cat === c) return stateOf(s, c) === 'sleep' && now.kind === 'come' ? 'asleep' : 'normal'
-    if (!open) return 'asleep'
-    return on && shy(s, c) ? 'wary' : stateOf(s, c) === 'sleep' ? 'asleep' : !on || stateOf(s, c) === 'calm' ? 'relaxed' : 'normal'
+  /** 猫の姿と動き。しぐさの文がある時は、それに合わせる */
+  const look = (c: Cat, on: boolean): [Shape, Move] => {
+    if (now && 'cat' in now && now.cat === c) return poseOf(now.ids[0])
+    if (!open) return s.night === c ? poseOf(`${c}:night`) : ['asleep', 'still']
+    if (!on) return [stateOf(s, c) === 'sleep' ? 'asleep' : 'relaxed', 'still']
+    if (shy(s, c)) return ['wary', 'still']
+    const state = stateOf(s, c)
+    if (withWhom(c)) return state === 'play' ? ['reach', 'bat'] : state === 'pet' ? ['rub', 'nuzzle'] : [state === 'sleep' ? 'asleep' : 'relaxed', 'still']
+    return [state === 'sleep' ? 'asleep' : state === 'calm' ? 'relaxed' : lively(s, c) && ((turn[c] ?? 0) & 1) === 0 ? 'stretch' : 'normal', 'still']
   }
-  // カフェと施設の間を、歩いて移る
-  const steps = useRef(new Map<Cat, { el: Element; to: string }>())
+  // カフェと施設の間は、戸を通って歩く。戸は、通る時だけ開く
+  const steps = useRef(new Map<Cat, { el: Element; to: string; on: boolean }>())
+  const door = useRef<SVGGElement>(null)
   useLayoutEffect(() => {
+    let through = false
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches
     for (const el of svg.current!.querySelectorAll<SVGGElement>('.actor[data-what]')) {
-      const c = el.dataset.what as Cat, was = steps.current.get(c), to = el.style.transform
-      if (was && was.el !== el && was.to !== to && !matchMedia('(prefers-reduced-motion: reduce)').matches) el.animate([{ transform: was.to }, { transform: to }], { duration: 800, easing: 'ease-in-out' })
-      steps.current.set(c, { el, to })
+      const c = el.dataset.what as Cat, was = steps.current.get(c), to = el.style.transform, on = el.dataset.on === '1'
+      if (was && was.el !== el && was.to !== to && !still) {
+        const cross = was.on !== on, way = cross ? (on ? DOOR : [...DOOR].reverse()).map((p) => { const [a, b] = iso(...p); return { transform: `translate(${a}px, ${b}px)` } }) : []
+        through ||= cross
+        el.animate([{ transform: was.to }, ...way, { transform: to }], { duration: cross ? 1100 : 800, easing: 'ease-in-out' })
+      }
+      steps.current.set(c, { el, to, on })
     }
+    if (through) door.current?.animate([{ transform: 'none' }, { transform: 'translate(-15px, -8.7px)', offset: .25 }, { transform: 'translate(-15px, -8.7px)', offset: .75 }, { transform: 'none' }], { duration: 1200 })
   })
   const figure = (c: Cat, x: number, y: number, z: number, on: boolean) => {
     const [a, b] = iso(x, y, z)
     const acts = !!now && 'cat' in now && now.cat === c
-    const label = `${CATS[c].name}。${STATES[stateOf(s, c)].cat}。${on ? 'カフェにいる' : '保護施設にいる'}`
+    const label = `${CATS[c].name}。${tired(s, c) ? '今日はお休み' : STATES[stateOf(s, c)].cat}。${on ? 'カフェにいる' : '保護施設にいる'}`
+    const [shape, mv] = look(c, on)
     return (
-      <g key={c} className="actor" data-what={c} style={{ transform: `translate(${a.toFixed(1)}px, ${b.toFixed(1)}px)`, opacity: ghost && held === c ? .35 : 1 }} pointerEvents={held && edit ? 'none' : undefined}>
+      <g key={c} className="actor" data-what={c} data-on={on ? 1 : 0} style={{ transform: `translate(${a.toFixed(1)}px, ${b.toFixed(1)}px)`, opacity: ghost && held === c ? .35 : 1 }} pointerEvents={held && edit ? 'none' : undefined}>
         <Hit label={label} selected={held === c} onSelect={() => { if (edit) onShow(c) }}>
           <rect x="-14" y="-24" width="28" height="30" fill="transparent" />
-          <g key={acts ? beat : ''} className={acts ? 'leap' : ''} pointerEvents="none"><g transform={`scale(${CAT}) translate(-120 -162)`}><CatFigure cat={c} mood={moodArt(c, on)} /></g></g>
+          <g key={acts ? beat : shape} pointerEvents="none"><g transform={`scale(${CAT}) translate(-120 -162)`}><LoopCat cat={c} shape={shape} move={mv} /></g></g>
         </Hit>
       </g>
     )
@@ -252,7 +275,9 @@ export function LoopWorld({ s, free, ready, held, setHeld, onPut, onShow, step, 
     while (Object.values(bubbles).some(([u, v]) => Math.abs(u - a) < 60 && Math.abs(v - y) < 18)) y -= 6
     bubbles[id] = [a, y]
   }
-  const back = catsOf(s).filter((c) => !place(c))
+  const back = catsOf(s).filter((c) => !place(c)), fresh = intake(s)
+  /** 施設で寝ている猫の寝顔を、だれかが見ているか */
+  const watched = (c: Cat) => edit && Object.values(who).includes(c)
   return (
     <svg ref={svg} className={`world day${ready ? ' ready' : ''}${ghost ? ' moving' : ''}`} role="group" aria-label="保護猫カフェ" onClick={() => setHeld(null)}
       onClickCapture={(e: MouseEvent) => { if (swallow.current) { e.stopPropagation(); swallow.current = false } }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel}>
@@ -261,10 +286,17 @@ export function LoopWorld({ s, free, ready, held, setHeld, onPut, onShow, step, 
           <Ground />
           {(['saeki', 'miura', 'noda'] as const).map((a) => <At key={a} x={LOTS[a].x} y={LOTS[a].y}><Art name={`${a}-lit`} /></At>)}
           <Art name="loop-room" />
-          {s.homes.slice(-5).map((m, i) => <At key={m.cat} x={122 + i * 9.5} y={1} z={35}><g transform="scale(.085)"><circle r="46" fill="#fff" /><Head cat={m.cat} x={0} y={0} /></g></At>)}
+          {s.homes.slice(-5).map((m, i) => <At key={m.cat} x={50 + i * 11} y={1} z={43}><g transform="scale(.085)"><circle r="46" fill="#fff" /><Head cat={m.cat} x={0} y={0} /></g></At>)}
         </g>
-        {back.map((c, i) => ({ c, p: BACK[i % BACK.length] })).sort((a, b) => a.p[0] + a.p[1] - b.p[0] - b.p[1]).map(({ c, p }) => figure(c, p[0], p[1], 0, false))}
-        <g pointerEvents="none"><Art name="loop-wall" /></g>
+        <g pointerEvents="none">
+          {fresh && <g role="img" aria-label="個室で過ごす、新しい猫" transform={`translate(${iso(...CELL).join(' ')}) scale(${CAT}) translate(-120 -162)`}><LoopCat cat={fresh.cat} shape={fresh.day - s.day > 1 ? 'wary' : 'relaxed'} /></g>}
+          <Art name="loop-cell" />
+        </g>
+        {back.map((c) => ({ c, p: BACK[catsOf(s).indexOf(c) % BACK.length] })).sort((a, b) => a.p[0] + a.p[1] - b.p[0] - b.p[1]).map(({ c, p }) => figure(c, p[0], p[1], 0, false))}
+        <g pointerEvents="none">
+          <At x={146} y={28}><g transform={`scale(${PERSON})`}><g className="standing"><Art name="p-staff" /></g></g></At>
+          <Art name="loop-wall" /><g ref={door}><Art name="loop-door" /></g>
+        </g>
         {edit && held && FLOOR.map((i) => { const [x, y] = cellAt(i); return <Flat key={i} x={x - 14} y={y - 14} w={28} h={28} fill="#fff" o={ghost && isCat(held) ? .7 : .16} /> })}
         {cells.map((i) => { const [x, y] = cellAt(i); return <Hit key={i} label={`${`奥から${Math.floor(i / COLS) + 1}列目`}の、左から${(i % COLS) + 1}番目に置く`} selected={false} onSelect={() => press(i)}><g className="cell"><Flat x={x - 14} y={y - 14} w={28} h={28} fill="#fff" o={.8} /></g></Hit> })}
         {s.clean > 0 && <g pointerEvents="none" className="gloss">{[24, 78, 132].map((x) => <Flat key={x} x={x} y={46} w={9} h={122} fill="#fff" o={.035 * rankOf(s.clean)} />)}</g>}
@@ -275,17 +307,20 @@ export function LoopWorld({ s, free, ready, held, setHeld, onPut, onShow, step, 
         </g>}
         {/* 物が多い店では、陰の床が見えるように透かす */}
         <g className={sweeping && laid.length > 4 ? 'see' : ''}>{items.map((x) => x.node)}</g>
+        <g pointerEvents="none"><Art name="loop-lobby" /></g>
         {sweeping && brush && <circle className="brush" pointerEvents="none" cx={brush[0]} cy={brush[1]} r={reach} />}
         {cleaned && <g pointerEvents="none">{[[26, 136], [60, 66], [88, 156], [126, 96], [150, 150]].map(([x, y]) => <Spark key={x} x={iso(x, y)[0]} y={iso(x, y)[1]} />)}</g>}
         {(edit || playing) && <g pointerEvents="none" opacity={ghost ? .55 : 1}>
           {edit && catsOf(s).map((c) => {
             const at = place(c), rest = shy(s, c)
-            if (!at) return null
-            const [a, b] = iso(...at.p)
-            // 札が重ならないように、猫が増えたら絵だけにする。言葉は下の一覧にある
-            const text = rest ? '猫が多い' : s.treated === c ? 'だれとでも' : catsOf(s).length > 2 ? '' : STATES[stateOf(s, c)].cat, wide = text.length * 7.200 + (rest ? 8 : 17)
+            // 施設の猫は、寝顔が見られている時だけ印を出す
+            if (!at) { if (!watched(c)) return null; const [a, b] = iso(...BACK[catsOf(s).indexOf(c) % BACK.length]); return <g key={c} className="tag" transform={`translate(${a} ${b + 7})`}><circle r="7.500" fill="#fff" /><Glyph kind="sleep" /></g> }
+            const [a, b] = iso(...at.p), extra = extraOf(s, c)
             return <g key={c} className="actor tag" style={{ transform: `translate(${a.toFixed(1)}px, ${(b + 9).toFixed(1)}px)` }}>
-              {!text ? <><circle r="7.500" fill="#fff" /><Glyph kind={stateOf(s, c)} /></> : <><rect x={-wide / 2} y="-6" width={wide} height="12" rx="6" fill="#fff" />{!rest && <g transform={`translate(${-wide / 2 + 6.500} 0) scale(.8)`}><Glyph kind={stateOf(s, c)} /></g>}<text className="tiny" x={rest ? 0 : 5} y="2.600">{text}</text></>}</g>
+              {rest ? <><rect x="-22" y="-6" width="44" height="12" rx="6" fill="#fff" /><text className="tiny" y="2.600">猫が多い</text></> : <>
+                {extra && <g transform="translate(11 1) scale(.72)"><circle r="7.500" fill="#fff" /><Glyph kind={extra} /></g>}
+                <circle r="7.500" fill="#fff" /><Glyph kind={stateOf(s, c)} />
+                {lively(s, c) && <path d="M0-5Q.8-.8 5 0Q.8.8 0 5Q-.8.8-5 0Q-.8-.8 0-5Z" transform="translate(-7 -6)" fill="#ffc93c" stroke="#fff" strokeWidth="1" />}</>}</g>
           })}
           {s.today.guests.map((g, i) => {
             const [a, b] = bubbles[g.id]

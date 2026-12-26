@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { FURNITURE_IDS } from '../src/data/furniture.ts'
-import { BOND, CAT_IDS, CATS, PAIRS, SIZES, STATE_IDS, type Cat } from '../src/loop/data.ts'
-import { askOf, BOOK, canBuy, catsOf, dice, entry, FLOOR, goodAt, goodsOf, guestAt, happy, newLoop, offers, outOf, pairs, put, runDay, shineOf, show, spots, stateOf, step, type Loop, type Wish } from '../src/loop/engine.ts'
+import { BOND, CAT_IDS, CATS, FAVOR, PAIRS, poseOf, TRIAL, SIZES, STATE_IDS, type Cat } from '../src/loop/data.ts'
+import { askOf, BOOK, canBuy, catsOf, dice, entry, FLOOR, goodAt, goodsOf, guestAt, happy, newLoop, offers, outOf, pairs, intake, lively, newsOf, nightCats, put, runDay, shineOf, show, spots, step, tired, type Loop, type Wish } from '../src/loop/engine.ts'
 import { parseLoop } from '../src/loop/save.ts'
 
 /** でたらめに選んで、一日を進める */
@@ -9,9 +9,10 @@ const day = (s: Loop, roll: (n: number) => number, yes = true): Loop => {
   const cells = FLOOR.filter((c) => !guestAt(s, c)), what = goodsOf(s), cats = catsOf(s)
   for (let i = 0; i < 4; i++) s = put(s, what[roll(what.length)], cells[roll(cells.length)]) ?? s
   for (let i = 0; i < 6; i++) s = show(s, cats[roll(cats.length)]) ?? s
-  if (!outOf(s).length) s = show(s, cats[0])!
   s = step(s, { type: 'open' })
   for (let i = 0; askOf(s) && i < 30; i++) s = step(s, { type: 'answer', yes })
+  const night = nightCats(s)
+  if (night.length && roll(2)) s = step(s, { type: 'night', cat: night[roll(night.length)] })
   const buy = offers(s).find((o) => canBuy(s, o))
   if (buy) s = step(s, { type: 'buy', offer: buy })
   return step(s, { type: 'next' })
@@ -52,18 +53,21 @@ describe('カフェの一日', () => {
     }
   })
   const all = (cats: Cat[]) => Object.fromEntries(CAT_IDS.map((c) => [c, cats.includes(c)]))
-  const base: Loop = { ...newLoop(1), size: 3, cats: all([]), goods: Object.fromEntries(FURNITURE_IDS.map((f) => [f, null])) }
+  const base: Loop = { ...newLoop(1), size: 3, cats: all([]), goods: Object.fromEntries(FURNITURE_IDS.map((f) => [f, null])), rest: {} }
   const room = (cats: Cat[], wishes: Wish[], more: Partial<Loop> = {}): Loop =>
     ({ ...base, cats: all(cats), today: { guests: wishes.map((wish, i) => ({ id: (['mori', 'guest1', 'neighbor'] as const)[i], cell: i * 2, wish })), moods: {}, arrived: null }, ...more })
-  it('昨日休んだ猫がいる朝は、必ず一人は喜ばせられる。前の日の予告の通りに来る', () => {
+  it('出せる猫がいる朝は、必ず一人は喜ばせられる。前の日の予告の通りに来る', () => {
     for (let g = 0; g < 60; g++) {
       const roll = dice(g, 2, 2)
       let s = newLoop(g)
       for (let d = 1; d <= 25; d++) {
-        const some = (n: number, t: Loop): boolean => t.today.guests.some((x) => happy(t, x)) || (n > 0 && catsOf(t).some((c) => !t.cats[c] && some(n - 1, { ...t, cats: { ...t.cats, [c]: true } })))
-        if (catsOf(s).some((c) => !s.last.includes(c) && c !== s.today.arrived)) expect(some(3, s), `${g}-${d}`).toBe(true)
-        const told = s.plan
+        const some = (n: number, t: Loop): boolean => t.today.guests.some((x) => happy(t, x)) || (n > 0 && catsOf(t).some((c) => !t.cats[c] && !tired(t, c) && some(n - 1, { ...t, cats: { ...t.cats, [c]: true } })))
+        if (catsOf(s).some((c) => !tired(s, c) && c !== s.today.arrived)) expect(some(3, s), `${g}-${d}`).toBe(true)
+        const told = s.plan, near = intake(s)
+        // 個室の猫は、まだ出せない
+        if (near) { expect(s.cats[near.cat]).toBeUndefined(); expect(show(s, near.cat)).toBeNull() }
         s = day(s, roll)
+        if (s.today.arrived && !s.homes.length && !s.trials.length) expect(near?.cat).toBe(s.today.arrived)
         told.forEach((p, i) => { expect(s.today.guests[i].id).toBe(p.id); if (s.today.guests[i].wish.k !== 'any') expect(s.today.guests[i].wish).toEqual(p.wish) })
       }
     }
@@ -87,13 +91,16 @@ describe('カフェの一日', () => {
     for (let d = 1; d < 60; d++) {
       for (const c of CAT_IDS) for (const f of FURNITURE_IDS) see(room([c], [{ k: 'any' }], { day: d, goods: { [f]: 3 } }))
       for (const c of CAT_IDS) for (const state of STATE_IDS) see(room([c], [{ k: 'any' }], { day: d, today: { guests: [{ id: 'mori', cell: 0, wish: { k: 'any' } }], moods: { [c]: state }, arrived: null } }))
+      for (const c of CAT_IDS) see(room([c], [{ k: 'any' }], { day: d, rest: { [c]: 2 } }))
+      for (const c of CAT_IDS) see({ ...room([], [{ k: 'any' }], { day: d }), cats: { [c]: false } })
       for (const p of PAIRS) see(room([p.from, p.to], [{ k: 'any' }], { day: d }))
     }
+    for (const c of CAT_IDS) step({ ...room([], [{ k: 'any' }]), phase: 'evening', night: null, cats: { [c]: false } }, { type: 'night', cat: c }).found.forEach((x) => seen.add(x))
     expect(BOOK.filter((b) => !seen.has(b.id)).map((b) => b.id)).toEqual([])
     expect(new Set(BOOK.map((b) => b.id)).size).toBe(BOOK.length)
   })
   it('合う猫がカフェに出ると喜ぶ。一匹が相手をするのは、一人', () => {
-    const glad = (s: Loop) => runDay(s).smiles.length
+    const glad = (s: Loop) => runDay({ ...s, cats: Object.fromEntries(outOf(s).map((c) => [c, true])) }).smiles.length
     for (const state of STATE_IDS) for (const c of CAT_IDS) expect(glad(room([c], [{ k: 'state', state }]))).toBe(CATS[c].usual === state ? 1 : 0)
     const pet: Wish = { k: 'state', state: 'pet' }
     expect(glad(room(['mugi'], [pet, pet]))).toBe(1)
@@ -103,14 +110,37 @@ describe('カフェの一日', () => {
     expect(pairs(room(['mugi', 'kohaku'], [{ k: 'any' }, { k: 'cat', cat: 'mugi' }]))).toEqual({ mori: 'kohaku', guest1: 'mugi' })
     expect(glad(room(['mugi', 'kohaku'], [{ k: 'many' }]))).toBe(0)
     expect(glad(room(['mugi', 'kohaku', 'sumi'], [{ k: 'many' }]))).toBe(1)
-    expect(glad(room(['kohaku'], [pet], { treated: 'kohaku' }))).toBe(1)
+    // 元気いっぱいなら二人まで。三人は無理
+    expect(glad(room(['mugi'], [pet, pet, pet], { rest: { mugi: 2 } }))).toBe(2)
+    // 好きな家具が店にあれば、もう一つの様子の人にも合う
+    for (const c of CAT_IDS) {
+      const { good, state } = FAVOR[c], w: Wish = { k: 'state', state }
+      expect(CATS[c].usual).not.toBe(state)
+      expect(glad(room([c], [w], { goods: { [good]: 3 } }))).toBe(1)
+      expect(glad(room([c], [w], { goods: { [good]: null } }))).toBe(0)
+    }
+    expect(new Set(CAT_IDS.map((c) => FAVOR[c].good)).size).toBe(FURNITURE_IDS.length)
   })
-  it('カフェに出た猫は次の日ねむく、休むと元に戻る', () => {
-    const s = step(step(step(newLoop(1), { type: 'show', cat: 'kohaku' }), { type: 'open' }), { type: 'next' })
-    expect(stateOf(s, 'kohaku')).toBe('sleep')
-    expect(stateOf(s, 'mugi')).toBe('pet')
-    const t = step(step(step(s, { type: 'show', cat: 'mugi' }), { type: 'open' }), { type: 'next' })
-    expect(t.last).toEqual(['mugi'])
+  it('カフェに出た猫は次の日は休み、寝顔を見てもらえる。二日休むか、夜そばにいると、元気になる', () => {
+    let s = step(step(newLoop(1), { type: 'show', cat: 'kohaku' }), { type: 'open' })
+    expect(step(s, { type: 'night', cat: 'kohaku' })).toBe(s)
+    s = step(s, { type: 'night', cat: 'sumi' })
+    expect(step(s, { type: 'night', cat: 'mugi' })).toBe(s)
+    s = step(s, { type: 'next' })
+    expect([tired(s, 'kohaku'), lively(s, 'sumi'), lively(s, 'mugi')]).toEqual([true, true, true])
+    expect(show(s, 'kohaku')).toBeNull()
+    const doze: Loop = { ...s, cats: { kohaku: false }, today: { ...s.today, guests: [{ id: 'mori', cell: 2, wish: { k: 'state', state: 'sleep' } }] } }
+    expect(pairs(doze)).toEqual({ mori: 'kohaku' })
+    expect(runDay(doze).fresh).toContain('kohaku:rest')
+    // だれも出さなくても、店は開けられる
+    expect(step(s, { type: 'open' }).phase).toBe('evening')
+    s = step(step(s, { type: 'open' }), { type: 'next' })
+    expect([tired(s, 'kohaku'), lively(s, 'kohaku')]).toEqual([false, false])
+  })
+  it('しぐさの文には、合う姿が決まっている', () => {
+    for (const b of BOOK) expect(poseOf(b.id)).toHaveLength(2)
+    for (const id of ['kohaku:tower', 'shiratama:fresh', 'hachi:floor']) expect(poseOf(id)[0]).toBe('jump')
+    for (const id of ['maru@pet', 'azuki:fresh']) expect(poseOf(id)[0]).toBe('belly')
   })
   it('あずきは、猫が多いと休む', () => {
     expect(runDay(room(['azuki', 'mugi', 'sumi', 'maru'], [{ k: 'cat', cat: 'azuki' }])).smiles).toEqual([])
@@ -118,34 +148,48 @@ describe('カフェの一日', () => {
   })
   it('猫をマスに置いていた頃の記録は、その日の朝から続けられる', () => {
     const s = day(day(newLoop(4), dice(1, 1, 1)), dice(2, 2, 2))
-    const { plan: _p, last: _l, ...rest } = s
+    const { plan: _p, rest: _l, trials: _t, night: _n, early: _e, ...rest } = s
     const old = { ...rest, cats: Object.fromEntries(catsOf(s).map((c, i) => [c, i ? null : 7])), today: { ...s.today, guests: s.today.guests.map((g) => ({ ...g, wish: { k: 'place', good: 'box' } })) } }
-    for (const x of [old, { ...old, phase: 'evening', result: { steps: [], best: 3, smiles: 9, fresh: [], fur: [], shine: 0, swept: true } }]) {
+    for (const x of [old, { ...old, treats: 0, phase: 'evening', result: { steps: [], best: 3, smiles: 9, fresh: [], fur: [], shine: 0, swept: true } }]) {
       const got = parseLoop(JSON.stringify(x))!
       expect(got).toMatchObject({ day: s.day, coins: s.coins, goods: s.goods, found: s.found, phase: 'morning' })
       expect(catsOf(got)).toEqual(expect.arrayContaining(catsOf(s)))
       expect(outOf(got)).toEqual([])
       expect(step(step(got, { type: 'show', cat: 'mugi' }), { type: 'open' }).phase).toBe('evening')
+      expect(parseLoop(JSON.stringify({ ...x, treats: 2, last: ['mugi'] }))).toMatchObject({ coins: s.coins + 16, rest: { mugi: 0 } })
     }
   })
-  it('待ってもらうとまた聞かれ、送り出すと次の猫が早く来て、写真が届く', () => {
+  it('待ってもらうとまた聞かれ、トライアルを経て家族になる。途中で知らせが、後で写真が届く', () => {
     let s: Loop = { ...newLoop(1), cats: { mugi: true, kohaku: false, sumi: false, hachi: false }, phase: 'evening', bonds: { 'yamaguchi:sumi': BOND } }
     s = step({ ...s, result: runDay(s) }, { type: 'answer', yes: false })
     expect(s.bonds['yamaguchi:sumi']).toBe(BOND - 2)
     const asks = (['yamaguchi', 'ogawa', 'hayashi', 'sakaki'] as const).flatMap((g) => CAT_IDS.map((c) => askOf({ ...s, cats: { ...s.cats, [c]: false }, bonds: { [`${g}:${c}`]: BOND } }))).filter((a) => a?.go)
-    expect(asks.length).toBeGreaterThan(0)
     const { guest, cat } = asks[0]!
-    const sent = step({ ...s, cats: { ...s.cats, [cat]: false }, bonds: { [`${guest}:${cat}`]: BOND } }, { type: 'answer', yes: true })
-    expect(sent.homes).toHaveLength(1)
-    const next = step(sent, { type: 'next' })
-    expect(next.today.arrived).not.toBeNull()
+    s = step({ ...s, cats: { ...s.cats, [cat]: false }, bonds: { [`${guest}:${cat}`]: BOND } }, { type: 'answer', yes: true })
+    expect(s).toMatchObject({ homes: [], trials: [{ cat, guest }] })
+    expect(s.cats[cat]).toBeUndefined()
+    const pass = (x: Loop) => step(step(x, { type: 'next' }), { type: 'open' })
+    // 空いた分の新しい猫は、早めに個室へ入る
+    expect(intake(step(s, { type: 'next' }))).not.toBeNull()
+    s = pass(s)
+    expect(newsOf(s)).toMatchObject({ cat, guest })
+    for (let i = 1; i < TRIAL; i++) s = pass({ ...s, bonds: {} })
+    expect(askOf(s)).toEqual({ guest, cat, go: true, formal: true })
+    // 延ばしても、また同じように聞かれる
+    const more = step(s, { type: 'answer', yes: false })
+    expect(more.trials).toEqual([{ cat, guest, day: s.day }])
+    const home = step(s, { type: 'answer', yes: true })
+    expect(home).toMatchObject({ trials: [], homes: [{ cat, guest }] })
+    const next = step(home, { type: 'next' })
     expect(entry(runDay({ ...next, today: { ...next.today, guests: [{ id: guest, cell: 2, wish: { k: 'any' } }] } }).photos[0]).id).toContain(cat)
   })
   it('決まった数を超えて、猫も家具も出せない。前から多く置いていた家具は、次の朝にしまわれる', () => {
     let s: Loop = { ...newLoop(1), cats: { mugi: true, kohaku: true, sumi: false } }
+    // 前室には、家具を置けない
+    expect(put(s, 'box', 15)).toBeNull()
     expect(show(s, 'sumi')).toBeNull()
     expect(show(show(s, 'mugi')!, 'sumi')?.cats).toMatchObject({ sumi: true, mugi: false })
-    expect(put(s, 'box', FLOOR.length)).toBeNull()
+    expect(put(s, 'box', 20)).toBeNull()
     expect(put(s, 'box', 14)?.goods).toMatchObject({ box: 14, cushion: 1 })
     s = { ...s, goods: { ...s.goods, plant: null } }
     expect(put(s, 'plant', 7)).toBeNull()

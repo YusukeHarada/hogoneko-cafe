@@ -5,7 +5,19 @@
 .loop .sheet { animation: none; }
 .loop .sheet-body { padding-top: 1rem; min-height: 16rem; }
 @media (min-width: 900px) { .loop .sheet-body { min-height: 0; } }
-.loop .leap { animation: leap .6s ease-out; }
+/* しぐさの動き */
+.mv { transform-box: fill-box; transform-origin: 50% 90%; }
+.mv-hop { animation: mv-hop .55s ease-out 2; } .mv-dash { animation: mv-dash 1.1s ease-in-out; } .mv-spin { animation: mv-spin 1s ease-in-out; }
+.mv-roll { animation: mv-roll 1.3s ease-in-out; } .mv-bat { animation: mv-bat .32s ease-in-out 4; } .mv-nuzzle { animation: mv-nuzzle .9s ease-in-out 2; }
+.mv-call { animation: mv-call .4s ease-in-out 3; } .mv-shake { animation: mv-shake .16s linear 6; } .mv-wiggle { animation: mv-shake .3s ease-in-out 4; }
+@keyframes mv-hop { 45% { transform: translateY(-62px); } }
+@keyframes mv-dash { from { transform: translateX(-190px); } 60% { transform: translateX(46px) translateY(-26px); } }
+@keyframes mv-spin { 25% { transform: translate(40px, -20px) scaleX(-1); } 50% { transform: translate(0, -34px) scaleX(1); } 75% { transform: translate(-40px, -12px) scaleX(-1); } }
+@keyframes mv-roll { 30% { transform: rotate(-14deg); } 65% { transform: rotate(12deg); } }
+@keyframes mv-bat { 50% { transform: translateX(9px) rotate(4deg); } }
+@keyframes mv-nuzzle { 50% { transform: translateX(-16px) rotate(-5deg); } }
+@keyframes mv-call { 50% { transform: scaleY(1.06); } }
+@keyframes mv-shake { 25% { transform: rotate(-3deg); } 75% { transform: rotate(3deg); } }
 .loop .glad { animation: leap .5s ease-out 2; }
 @keyframes leap { 30% { transform: translateY(-13px) scale(1.06); } 55% { transform: translateY(0) scale(1.04, .94); } 75% { transform: translateY(-4px); } }
 .st-play { --c: #b8501a; } .st-pet { --c: #b8364f; } .st-sleep { --c: #4a5bb0; } .st-calm { --c: #2f7d4a; }
@@ -35,6 +47,11 @@
 .soon .sttag svg { flex: none; width: 1.125rem; height: 1.125rem; }
 .tray .stword { color: var(--c); font-weight: 700; }
 .tray .out { background: #dcebe3; border: 2px solid var(--main); }
+.tray .off { background: #e9e7e0; border-style: dashed; } .tray .off .face { filter: saturate(.45) opacity(.7); }
+.here.up { background: #ffd24d; color: var(--ink); }
+.sigs small { font-size: .8125rem; }
+.news { margin: 0 0 .75rem; } .news small, .night small { display: block; color: var(--sub); font-size: .8125rem; }
+.night { margin: 0 0 .75rem; padding: .625rem .875rem; border-radius: 1rem; background: #e6e8f4; } .night h2 { margin: 0 0 .25rem; font-size: 1.0625rem; } .night p { margin: 0; }
 .tray .new { margin: auto; font: 700 .9375rem var(--round); }
 .loop button.primary { margin-top: .75rem; }
 @media (max-width: 899px) { .loop .sheet-body:has(.foot) { max-height: 72dvh; } }

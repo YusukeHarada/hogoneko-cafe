@@ -24,6 +24,7 @@ P = {
     'ogawa1': dict(hair='bob', color='#3f2f2a', top='#d9a45f', bottom='#4b5a70'),
     'ogawa2': dict(hair='bob', color='#4a352c', top='#c96f6a', bottom='#56606b'),
     'hayashi': dict(hair='short', color='#2c2a30', top='#5f6f96', bottom='#3c414d', glasses=1),
+    'staff': dict(hair='bun', color='#4b352b', top='#e9dfc9', bottom='#4a5166', apron='#3f7565'),
 }
 KID = ('miura3', 'ogawa2')
 # 「カフェの一日」で、床に座る人（絵の名前は s-）
@@ -60,6 +61,8 @@ def shoot(who, out, px=4, samples=40, sit=False):
     # 上着
     put([(ell((0, 0, .40), (.135, .168, .15)), .02), (ell((-.005, 0, .53), (.108, .145, .10)), .08), (cone((0, -.05, .60), (0, .05, .60), .062, .062), .05)], top)
     put([(ell((.0, 0, .635), (.075, .085, .028)), .0)], mat(c['top'], .9, sheen=.3))
+    if c.get('apron'):
+        put([(ell((.03, 0, .37), (.128, .150, .165)), .02), (ell((.035, 0, .52), (.085, .085, .085)), .05)], cloth(c['apron'], 60, .4))
     for s in (1, -1):
         put([(cone((-.005, s * .135, .55), (.035, s * .205, .38), .055, .05), .0), (cone((.035, s * .205, .38), (.085, s * .185, .315), .05, .047), .03)], top)
         put([(ell((.105, s * .178, .293), (.04, .034, .042)), 0), (ell((.115, s * .155, .305), (.018, .014, .02)), .02)], skin)

@@ -11,8 +11,11 @@ export function Art({ name, className }: { name: string; className?: string }) {
 }
 
 let asked = false
-export function preloadArt() {
+/** 「カフェの一日」だけの絵 */
+const LOOP = /^(loop|s)-|^p-staff$|-(stretch|jump|reach|belly|rub)$/
+/** only を渡すと、名前が合う絵だけを先に読む */
+export function preloadArt(only?: RegExp) {
   if (asked) return
   asked = true
-  for (const name of Object.keys(table)) if (!/^(loop|s)-/.test(name)) new Image().src = artUrl(name)
+  for (const name of Object.keys(table)) if (only ? only.test(name) : !LOOP.test(name)) new Image().src = artUrl(name)
 }
