@@ -1,0 +1,19 @@
+import { FURNITURE_IDS } from '../data/furniture.ts'
+import { CATS, GUESTS, SIZES } from './data.ts'
+import type { Loop } from './engine.ts'
+
+/** 本編の記録とは別の場所に置く */
+const KEY = 'hogineko-loop:v1'
+export function parseLoop(raw: string | null): Loop | null {
+  try {
+    const s = JSON.parse(raw ?? 'null') as Loop | null
+    const cell = (x: unknown) => x === null || (Number.isInteger(x) && SIZES[s!.size].cells.includes(x as number))
+    const ok = s && s.v === 1 && [s.seed, s.day, s.coins, s.treats, s.arrivals].every(Number.isInteger) && !!SIZES[s.size]
+      && Object.entries(s.cats).every(([c, x]) => c in CATS && cell(x)) && Object.entries(s.goods).every(([f, x]) => (FURNITURE_IDS as string[]).includes(f) && cell(x))
+      && [s.found, s.homes, s.answered, s.today.guests].every(Array.isArray) && s.today.guests.every((g) => g.id in GUESTS && cell(g.cell))
+      && ['morning', 'evening'].includes(s.phase) && (s.phase === 'morning' || Array.isArray(s.result?.steps)) && typeof s.bonds === 'object'
+    return ok ? s : null
+  } catch { return null }
+}
+export const loadLoop = (): Loop | null => { try { return parseLoop(localStorage.getItem(KEY)) } catch { return null } }
+export const saveLoop = (s: Loop): boolean => { try { localStorage.setItem(KEY, JSON.stringify(s)); return true } catch { return false } }

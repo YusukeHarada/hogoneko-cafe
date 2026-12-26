@@ -19,3 +19,7 @@ npm run drafts   # 下書きの一覧 docs/DRAFTS.md を作り直す
 - `docs/DRAFTS.md`：仕様書になく、書き足した言葉の一覧
 - `docs/REVIEW.md`：試遊で聞くことと、公開前に確認してもらうこと
 - `docs/PROPOSALS.md`：仕様に入れていない提案
+
+## 試作：カフェの一日
+
+`npm run dev` の後、`/cafe.html` を開くと、猫を置いて一日を繰り返す小さな試作が動きます。本編とは記録も入口も別です（`src/loop/`）。文章と数はすべて下書きです。
