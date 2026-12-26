@@ -24,11 +24,27 @@ P = {
     'ogawa1': dict(hair='bob', color='#3f2f2a', top='#d9a45f', bottom='#4b5a70'),
     'ogawa2': dict(hair='bob', color='#4a352c', top='#c96f6a', bottom='#56606b'),
     'hayashi': dict(hair='short', color='#2c2a30', top='#5f6f96', bottom='#3c414d', glasses=1),
+    'aoki': dict(hair='short', color='#3a2a22', top='#a9503f', bottom='#3f4a5a'),
+    'terada1': dict(hair='short', color='#5b4a40', top='#f3ead8', bottom='#6b5a4a'),
+    'terada2': dict(hair='bun', color='#6a4a38', top='#e2b46a', bottom='#5c5148'),
+    'fujii1': dict(hair='bob', color='#332a2c', top='#7fb0b0', bottom='#4d5468'),
+    'fujii2': dict(hair='short', color='#332a2c', top='#8c7fb0', bottom='#4a4d57'),
+    'ono': dict(hair='bob', color='#b3ada8', top='#5f6f8c', bottom='#4c4a50', glasses=1),
+    'hori1': dict(hair='bun', color='#40302a', top='#8fa36a', bottom='#46505c'),
+    'hori2': dict(hair='short', color='#40302a', top='#d98a5c', bottom='#5a6474'),
+    'nishimura1': dict(hair='short', color='#6d6058', top='#7b9bb5', bottom='#55504a'),
+    'nishimura2': dict(hair='bob', color='#6b4b3a', top='#cf9a8c', bottom='#4f5560'),
+    'staff': dict(hair='bun', color='#4b352b', top='#e9dfc9', bottom='#4a5166', apron='#3f7565'),
+    'nakano': dict(hair='bob', color='#6b4630', top='#f1e6cf', bottom='#a5744d'),
 }
-KID = ('miura3', 'ogawa2')
+KID = ('miura3', 'ogawa2', 'hori2')
+# 「保護施設の一日」で、床に座る人（絵の名前は s-）
+SIT = ('guest1', 'guest2', 'yamaguchi', 'ogawa1', 'ogawa2', 'hayashi', 'sakaki', 'mori', 'neighbor', 'aoki', 'terada1', 'terada2', 'fujii1', 'fujii2', 'ono', 'hori1', 'hori2', 'nishimura1', 'nishimura2')
+# 座った絵しか使わない人
+SEATED = SIT[SIT.index('aoki'):]
 
 
-def shoot(who, out, px=4, samples=40):
+def shoot(who, out, px=4, samples=40, sit=False):
     c = P[who]
     kid = who in KID
     reset(samples)
@@ -46,12 +62,20 @@ def shoot(who, out, px=4, samples=40):
         return mesh(v, f, m)
     h = np.array([.0, 0, .845])       # 頭の中心
     # 足、ズボン
-    for s in (1, -1):
-        put([(ell((.035, s * .078, .028), (.085, .052, .036)), 0), (cone((.0, s * .075, .03), (.0, s * .075, .06), .045, .045), .03)], mat('#5b4436', .5))
-    put([(cone((0, s * .078, .055), (0, s * .07, .28), .056, .072), .02) for s in (1, -1)] + [(ell((0, 0, .31), (.115, .145, .09)), .05)], bottom)
+    if sit:   # 床にあぐら
+        for s in (1, -1):
+            put([(ell((.20, -s * .085, .034), (.052, .080, .034)), 0)], mat('#fbf6ea', .9))
+        put([(ell((0, 0, .10), (.125, .155, .095)), .05)] + [p for s in (1, -1) for p in ((cone((.02, s * .085, .085), (.19, s * .185, .070), .072, .060), .04), (cone((.19, s * .185, .062), (.21, -s * .02, .048), .056, .046), .03))], bottom)
+    else:
+        for s in (1, -1):
+            put([(ell((.035, s * .078, .028), (.085, .052, .036)), 0), (cone((.0, s * .075, .03), (.0, s * .075, .06), .045, .045), .03)], mat('#5b4436', .5))
+        put([(cone((0, s * .078, .055), (0, s * .07, .28), .056, .072), .02) for s in (1, -1)] + [(ell((0, 0, .31), (.115, .145, .09)), .05)], bottom)
+    low = set(bpy.context.scene.collection.objects)
     # 上着
     put([(ell((0, 0, .40), (.135, .168, .15)), .02), (ell((-.005, 0, .53), (.108, .145, .10)), .08), (cone((0, -.05, .60), (0, .05, .60), .062, .062), .05)], top)
     put([(ell((.0, 0, .635), (.075, .085, .028)), .0)], mat(c['top'], .9, sheen=.3))
+    if c.get('apron'):
+        put([(ell((.03, 0, .37), (.128, .150, .165)), .02), (ell((.035, 0, .52), (.085, .085, .085)), .05)], cloth(c['apron'], 60, .4))
     for s in (1, -1):
         put([(cone((-.005, s * .135, .55), (.035, s * .205, .38), .055, .05), .0), (cone((.035, s * .205, .38), (.085, s * .185, .315), .05, .047), .03)], top)
         put([(ell((.105, s * .178, .293), (.04, .034, .042)), 0), (ell((.115, s * .155, .305), (.018, .014, .02)), .02)], skin)
@@ -115,7 +139,7 @@ def shoot(who, out, px=4, samples=40):
     from mathutils import Matrix
     M = Matrix.Rotation(math.radians(-45 + 6), 4, 'Z') @ Matrix.Scale(64 * (.76 if kid else 1), 4)
     for o in set(bpy.context.scene.collection.objects) - before:
-        o.matrix_world = M @ o.matrix_world
+        o.matrix_world = M @ (Matrix.Translation((0, 0, -.2 if sit and o not in low else 0)) @ o.matrix_world)
     catcher()
     camera(20, -36, 104, 98, px)
     render(out)
@@ -123,4 +147,5 @@ def shoot(who, out, px=4, samples=40):
 
 if __name__ == '__main__':
     for w in sys.argv[2:] or P:
-        shoot(w, f'{sys.argv[1]}/p-{w}.png', px=float(os.environ.get('PX', 4)), samples=int(os.environ.get('SPP', 40)))
+        sit = w.startswith('s-')
+        shoot(w[2:] if sit else w, f"{sys.argv[1]}/{w if sit else 'p-' + w}.png", sit=sit, px=float(os.environ.get('PX', 4)), samples=int(os.environ.get('SPP', 40)))

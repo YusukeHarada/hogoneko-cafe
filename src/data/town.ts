@@ -3,7 +3,7 @@ export type CaseId = 'lost' | 'park' | 'many' | 'lease'
 export const CASE_IDS: CaseId[] = ['many', 'park', 'lease', 'lost']
 /** 動ける日。四件すべてに力を合わせる道を通すには、手伝いの順番を考える必要がある */
 export const TOWN_DAYS = 10
-export const COST = { look: 1, rush: 1, light: 1, deep: 2 }
+export const COST = { look: 1, rush: 1, light: 1, deep: 3 }
 
 export interface TownCase {
   title: string
@@ -71,7 +71,7 @@ export const CASES: Record<CaseId, TownCase> = {
 }
 
 export const TOWN = {
-  open: '施設ができると、電話が増えた。ぜんぶには、手が回らないかもしれない。',
+  open: '施設が知られるようになって、電話が増えた。ぜんぶには、手が回らないかもしれない。',
   hint: 'ひとつの相談で会った人が、別の相談を助けてくれることがある。',
   left: '今回は、動けなかった。',
   finaleQuiet: '夕方、店の電話が鳴らない日があった。町の誰かが、先に気づいてくれたのだと思う。',

@@ -17,17 +17,17 @@ type P3 = [number, number, number]
 const d = (points: P3[]) => points.map(([x, y, z]) => iso(x, y, z).map((n) => n.toFixed(1)).join(' ')).join(' ')
 const Poly = ({ p, fill, o }: { p: P3[]; fill: string; o?: number }) => <polygon points={d(p)} fill={fill} opacity={o} />
 /** 床。z の高さに置く */
-const Flat = ({ x, y, w, h, z = 0, fill, o }: { x: number; y: number; w: number; h: number; z?: number; fill: string; o?: number }) => <Poly p={[[x, y, z], [x + w, y, z], [x + w, y + h, z], [x, y + h, z]]} fill={fill} o={o} />
-const At = ({ x, y, z = 0, children }: { x: number; y: number; z?: number; children: ReactNode }) => { const [a, b] = iso(x, y, z); return <g transform={`translate(${a.toFixed(1)} ${b.toFixed(1)})`}>{children}</g> }
+export const Flat = ({ x, y, w, h, z = 0, fill, o }: { x: number; y: number; w: number; h: number; z?: number; fill: string; o?: number }) => <Poly p={[[x, y, z], [x + w, y, z], [x + w, y + h, z], [x, y + h, z]]} fill={fill} o={o} />
+export const At = ({ x, y, z = 0, children }: { x: number; y: number; z?: number; children: ReactNode }) => { const [a, b] = iso(x, y, z); return <g transform={`translate(${a.toFixed(1)} ${b.toFixed(1)})`}>{children}</g> }
 
-function Hit({ label, onSelect, selected, children }: { label: string; onSelect?: () => void; selected: boolean; children: ReactNode }) {
+export function Hit({ label, onSelect, selected, children }: { label: string; onSelect?: () => void; selected: boolean; children: ReactNode }) {
   if (!onSelect) return <g>{children}</g>
   const key = (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect() } }
   return <g className="hit" role="button" tabIndex={0} aria-label={label} aria-pressed={selected} onClick={(e) => { e.stopPropagation(); onSelect() }} onKeyDown={key}>{children}</g>
 }
 
 /** 町。遠くは粗い絵、近くは細かい絵を重ねる */
-const Ground = () => <><rect x="-3000" y="-3000" width="6000" height="6000" fill="#6fa44e" /><Art name="far" /><Art name="ground" /></>
+export const Ground = () => <><rect x="-3000" y="-3000" width="6000" height="6000" fill="#6fa44e" /><Art name="far" /><Art name="ground" /></>
 
 function House({ id, open, s }: { id: ApplicantId; open: boolean; s: GameState }) {
   const { x, y, base } = LOTS[id]
@@ -79,7 +79,7 @@ function Shop({ opened, stage }: { opened: boolean; stage: number }) {
 
 const TALL: FurnitureId[] = ['tower', 'books', 'plant']
 /** 店に置く物。マスの中心が (0, 0)。開店すると、机にカップが並ぶ */
-function Furniture({ id, x, y, opened }: { id: FurnitureId; x: number; y: number; opened: boolean }) {
+export function Furniture({ id, x, y, opened }: { id: FurnitureId; x: number; y: number; opened: boolean }) {
   const cups: P3[] = !opened ? [] : id === 'counter' ? [[-3, 6, 21], [7, 4, 21]] : id === 'table1' || id === 'table2' ? [[-3, 4, 17], [5, -4, 17]] : []
   return <><Flat x={x - 13} y={y - 13} w={26} h={26} fill="transparent" /><At x={x} y={y}><rect x="-15" y={TALL.includes(id) ? -38 : -16} width="30" height={TALL.includes(id) ? 38 : 16} fill="transparent" /><Art name={id === 'box' ? 'boxback' : id} /></At>{cups.map((c) => <At key={c.join()} x={x + c[0]} y={y + c[1]} z={c[2]}><Art name="cup" /></At>)}</>
 }

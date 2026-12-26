@@ -1,7 +1,7 @@
-import { NEWCOMER_IDS, ROOM_IDS, RULE_IDS, TOOL_IDS } from '../src/data/chapters.ts'
 import { CASE_IDS } from '../src/data/town.ts'
-import { canMove, movesOf } from '../src/game/town.ts'
-import { finaleLines, ready, staying } from '../src/game/chapters.ts'
+import { canMove, kinFor, movesOf } from '../src/game/town.ts'
+import { finaleLines, isDays, ready } from '../src/game/chapters.ts'
+import { optionsOf } from './shelter.ts'
 import { describe, expect, it } from 'vitest'
 import { CAT_IDS } from '../src/data/cats.ts'
 import { GOODS_IDS, SPOT_IDS, type Layout } from '../src/data/rooms.ts'
@@ -61,18 +61,10 @@ function options(s: GameState): Action[] {
     case 'rescue': return rescueChoices(s).map((choice) => ({ type: 'rescue', choice }))
     case 'later': {
       const l = s.later!
-      const go: Action[] = ready(l, sc.step) ? next : []
-      switch (sc.step) {
-        case 'rooms': return [...go, ...NEWCOMER_IDS.flatMap((cat) => ROOM_IDS.filter((r) => r !== l.rooms[cat]).map((room): Action => ({ type: 'room', cat, room })))]
-        case 'adjust': return [...go, ...TOOL_IDS.filter((t) => l.tools.length < 2 || l.tools.includes(t)).map((tool): Action => ({ type: 'tool', tool }))]
-        case 'rules': return [...go, ...RULE_IDS.filter((r) => l.rules.length < 3 || l.rules.includes(r)).map((rule): Action => ({ type: 'rule', rule }))]
-        case 'floor': return [...go, ...NEWCOMER_IDS.filter((c) => l.floor.length < 3 || l.floor.includes(c)).map((cat): Action => ({ type: 'floor', cat }))]
-        case 'open': return [...go, ...(l.rules.length === 3 ? RULE_IDS.filter((r) => !l.rules.includes(r)) : []).map((rule): Action => ({ type: 'rule', rule }))]
-        case 'town': return [...next, ...CASE_IDS.filter((id) => !l.town!.cases[id].done && l.town!.days > 0).map((id): Action => ({ type: 'openCase', id }))]
-        case 'case': return [...next, ...movesOf(l.town!, CASE_IDS[sc.index]).filter((m) => canMove(l.town!, CASE_IDS[sc.index], m)).map((move): Action => ({ type: 'town', move }))]
-        case 'guest': return [...staying(l), 'none' as const].map((cat) => ({ type: 'introduce', cat }))
-        default: return next
-      }
+      if (isDays(sc.step)) return ready(l, sc.step) ? next : optionsOf(l.shelter).map((x): Action => ({ type: 'shelter', do: x }))
+      if (sc.step === 'town') return [...next, ...CASE_IDS.filter((id) => !l.town.cases[id].done && l.town.days > 0).map((id): Action => ({ type: 'openCase', id }))]
+      if (sc.step === 'case') return [...next, ...movesOf(l.town, CASE_IDS[sc.index]).filter((m) => canMove(l.town, CASE_IDS[sc.index], m)).map((move): Action => ({ type: 'town', move })), ...kinFor(l.town, CASE_IDS[sc.index]).map(({ who }): Action => ({ type: 'kin', who }))]
+      return next
     }
     case 'self': return [0, 1, 2].map((index) => ({ type: 'selfAnswer', index }))
     default: return next
@@ -143,13 +135,15 @@ const trial = (cat: CatId, conditions: TopicId[] = []): Action => ({ type: 'prop
 describe('通しで遊ぶ', () => {
   it('どの選択でも行き止まりにならず、お金と規則が合う（3000通り）', () => {
     const seen = new Set<string>()
-    let late = 0
+    let late = 0, done = 0
     for (let seed = 0; seed < 3000; seed++) {
       const pick = sequence(seed)
       let s = newGame()
       let n = 0
-      while (s.scene?.type !== 'album') {
-        if (n++ >= 900) throw new Error(`seed ${seed}: 終わらない`)
+      // 第1章は3000通り、第2章からの続きは、そのうち200通り
+      const stop = seed % 15 === 0 ? (x: GameState) => x.scene?.type === 'album' : (x: GameState) => x.scene?.type === 'later'
+      while (!stop(s)) {
+        if (n++ >= 3000) throw new Error(`seed ${seed}: 終わらない`)
         const all = options(s)
         // 家では日を進める方を選びやすくする
         const a = !s.scene && pick(2) === 0 ? all[0] : all[pick(all.length)]
@@ -177,11 +171,13 @@ describe('通しで遊ぶ', () => {
         if (l.trial.status === 'formal') expect(trialRemaining(s, l.trial).count).toBeLessThanOrEqual(1)
       }
       expect(finaleLines(s.later!).join('')).not.toMatch(/undefined|\{/)
+      if (s.scene?.type === 'album') { done++; expect(s.later!.shelter).toMatchObject({ season: 2, phase: 'end' }); for (const x of s.later!.shelter.notes) expect(x.text).not.toMatch(/undefined|\{/) }
       expect(endingLines(s).join('')).not.toMatch(/undefined/)
     }
     expect([...seen].sort()).toEqual(['arrange', 'cat', 'deadline', 'ending', 'formal', 'home', 'interview', 'intro', 'later', 'letters', 'neighbor', 'notice', 'payment', 'preview', 'report', 'rescue', 'retest', 'return', 'self', 'sendoff', 'surgery', 'tabby'])
     expect(late).toBeGreaterThan(0)
-  }, 60000)
+    expect(done).toBe(200)
+  }, 90000)
 
   it('同じ選択なら同じ結果になる', () => {
     const script = { decide: { miura: trial('mugi') } }

@@ -754,8 +754,377 @@ def ground(near):
             ball((cx + 33.8, cy + b, 6), (.6, 1.3, 1.1), mat('#fff6d8', .3, emit=.6), seg=8)
 
 
+def loop_room():
+    """「保護施設の一日」の建物。1m = 20 で、10m 四方。手前の 5m が保護施設、奥の 5m がカフェ"""
+    L, H, S = LOOP_W, 52, 99            # 壁 2.6m、境の位置
+    wallm, trim, brown = mat(WALLC, .95, bump=.1, scale=.3), mat('#fffaf0', .55), wood('#a87449', .45, 'x')
+    rbox(-5, -5, -7, L + 10, L + 10, 6, wood('#b98a5c', .6, 'x'), .8)
+    rbox(-5, -5, -1.6, L + 10, L + 10, .7, wood('#e3c79a', .5, 'x'), .3)
+    # カフェは板の床、施設は拭きやすい明るい床。個室・大部屋・診察と面会で、少しずつ色を変える
+    rng = np.random.default_rng(1)
+    for i in range(16):
+        d = S / 16
+        cut = [0, *sorted((rng.uniform(.1, .3) * L, rng.uniform(.4, .6) * L, rng.uniform(.7, .9) * L)), L]
+        for a, b in zip(cut, cut[1:]):
+            q = np.clip(srgb('#ecd3ac') * rng.uniform(.95, 1.04), 0, 1)
+            rbox(a, i * d, -1, b - a - .1, d - .1, 1, wood('#%02x%02x%02x' % tuple(int(255 * (1.055 * t ** (1 / 2.4) - .055)) for t in q), .4, 'x', .84), .1)
+    rng = np.random.default_rng(4)
+    for i in range(20):
+        for j in range(10):
+            x, y = i * 10, S + j * 10.1
+            tone = ['#d5e4e6', '#cfdfe1', '#dae8ea'] if x < 40 else ['#ead9c4', '#e5d3bd', '#eedeca'] if x >= 144 and y > 144 else ['#dde6e0', '#d7e1da', '#e2eae5'] if x >= 144 else ['#eae7da', '#e5e2d4', '#eeebe0']
+            rbox(x, y, -1, 9.9, 10, 1, mat(tone[rng.integers(3)], .55), .12)
+    # 左の壁。手前は、個室ごとに窓がある
+    win = [(CELL_Y[k] + 5, 15, 21, 41) for k in range(4)]
+    y = -4
+    for a, w, z0, z1 in win:
+        rbox(-4, y, 0, 4, a - y, H, wallm, 0)
+        rbox(-4, a, 0, 4, w, z0, wallm, 0)
+        rbox(-4, a, z1, 4, w, H - z1, wallm, 0)
+        y = a + w
+    rbox(-4, y, 0, 4, L - y, H, wallm, 0)
+    rbox(-4, -4, 0, L + 4, 4, H, mat('#4f8273', .95, bump=.08, scale=.3), 0)
+    sky = mat('#cfe9f3', .9, emit=.42)
+    for a, w, z0, z1 in win:
+        rbox(-3.7, a, z0, .3, w, z1 - z0, sky, 0).visible_shadow = False
+        for yy in (a - 1, a + w - 1):
+            rbox(-3, yy, z0, 4, 1.6, z1 - z0, trim, .2)
+        for z in (z0 - 1, z1 - .6):
+            rbox(-3, a - 1, z, 4.4, w + 2.2, 1.5, trim, .2)
+    # 奥の壁の窓
+    for a in (104, 128):
+        rbox(a, -.2, 20, 20, .5, 22, sky, 0)
+        for x in (a - 1, a + 9.4, a + 19.6):
+            rbox(x, -.2, 20, 1.5, 1.4, 22, trim, .2)
+        for z in (19, 41.6):
+            rbox(a - 1.4, -.2, z, 23, 1.8, 1.5, trim, .2)
+    # カフェの壁は、下が木、上が深い緑。施設は、下が拭ける板
+    rbox(-.2, 0, 15, .7, S, H - 15, mat('#4f8273', .95, bump=.08, scale=.3), 0)
+    for i in range(16):
+        rbox(0, i * S / 16, 0, 1, S / 16 - .1, 15, wood('#b98558', .5, 'z', .8), .1)
+    for i in range(26):
+        rbox(i * 158 / 26, 0, 0, 158 / 26 - .1, 1, 15, wood('#b98558', .5, 'z', .8), .1)
+    rbox(0, 0, 15, 1.5, S, 1, wood('#94663f', .45, 'y'), .2)
+    rbox(0, 0, 15, 158, 1.5, 1, wood('#94663f', .45, 'x'), .2)
+    for i in range(16):
+        rbox(0, S + 2 + i * 99 / 16, 0, .6, 99 / 16 - .12, 14, mat('#fbf3e2', .7), .15)
+    rbox(0, S + 2, 14, 1.1, L - S - 2, 1.1, mat('#8fb3a4', .6), .2)
+    rbox(-4.5, -4.5, H, L + 5, 5, 1.5, trim, .3)
+    rbox(-4.5, -4.5, H, 5, L + 5, 1.5, trim, .3)
+    # 猫の段と、高い通り道と、くぐれる箱
+    pine = wood('#e8c48f', .5, 'y', .86)
+    for a, z in ((36, 21), (44, 28), (52, 35)):
+        rbox(.6, a, z, 7, 8, .9, pine, .25)
+        rbox(.6, a + 3.5, z - 2.5, 4, .9, 2.5, pine, .1)
+    rbox(.6, 6, 41, 7, 46, 1, pine, .25)
+    for a in (8, 28, 49):
+        rbox(.6, a, 38.5, 4, .9, 2.5, pine, .1)
+    for a, z in ((8, 27), (22, 29)):
+        rbox(.6, a, z, 8, 9.5, 8.5, pine, .5)
+        ball((8.55, a + 4.75, z + 4.2), (.35, 3, 3), mat('#6b4a30', 1), seg=18)
+    # 奥の壁沿いのソファ。座面 40cm
+    sofa_x(40, 2.6, 3, '#c47c45', ('#8fb3bd', '#f1e6cf'))
+    for i in range(2):
+        rbox(46 + i * 24, 0, 27, 16, 4.4, .9, brown, .2)
+        books(47 + i * 24, 3.9, 27.9, 10, h=5, deep=3.4, seed=i)
+    litterbox(9, 10)
+    waterbowl(8, 28)
+    # 手洗い場
+    white, steel = mat('#fbfaf6', .3, coat=.5), mat('#c3c9cb', .22, metal=.9)
+    rbox(.8, 47, 0, 10, 14, 14.5, wood('#dcb27e', .42, 'z', .8), .3)
+    rbox(.4, 46.4, 14.5, 11, 15.2, 2.2, white, .7, 4)
+    ball((6, 54, 16.6), (3.7, 5, .5), mat('#c9d6d8', .2, coat=.6), seg=24)
+    wire([(1.8, 54, 16.6), (1.8, 54, 21.5), (3.2, 54, 22.6), (5, 54, 21.6)], .55, steel)
+    # 入口。高さ 2m
+    rbox(-.5, 71, 0, 2.2, 21, 42, wood('#8a5a38', .5, 'z'), .3)
+    rbox(.9, 72.6, .4, 1.4, 17.8, 39.6, wood('#e0b888', .45, 'z', .85), .3)
+    rbox(2, 75, 12, .6, 13, 25, lit_glass(False), .2)
+    ball((3.4, 88.4, 17.5), (.7, .7, .7), mat('#e9c66e', .2, metal=.9), seg=10)
+    rbox(3, 72, 0, 12, 19, .5, cloth('#8a9f7c', 1.2, .6), .3)
+    for i in range(5):
+        for j in range(3):
+            rbox(70 + i * 12, 40 + j * 12, -.2, 11.9, 11.9, .6, mat(['#e6decd', '#c4ae95'][(i + j) % 2], .95, bump=.15, scale=1.2), .15)
+    # 飲み物の小部屋
+    wd = wood('#dcb27e', .42, 'x', .8)
+    rbox(160, .8, 0, 39, 10, 16.4, wd, .4)
+    rbox(159.6, .6, 16.4, 39.8, 10.8, 1, white, .3)
+    rbox(163, 2.6, 17.4, 9, 7, 9.5, mat('#4d5a58', .3, coat=.5), .8, 3)
+    tube(177, 6, 17.4, 2.5, 1.7, 4.2, steel, 30, .4)
+    rbox(184, 2.6, 17.35, 11, 6.6, .5, steel, .2)
+    wire([(189.5, 1.8, 17.4), (189.5, 1.8, 22.4), (189.5, 3.4, 23.4), (189.5, 5, 22.4)], .5, steel)
+    for z in (28, 36):
+        rbox(162, 0, z, 34, 4.6, .9, brown, .2)
+        for i in range(6):
+            tube(165 + i * 5.4, 2.4, z + .9, 1.1, 1.4, 2.5, mat(['#fffaf0', '#8fb3bd', '#e3c07a', '#dc9a86'][(i + z) % 4], .35, coat=.4), 20, .2)
+    # 大部屋。寝床と、手前にトイレと水、洗った布のかご
+    for i in range(4):
+        bed(*LOOP_BEDS[i], ['#dc7f6d', '#7fb3a9', '#dfae4f', '#9d94b8'][i])
+    litterbox(66, 189)
+    litterbox(80, 189)
+    waterbowl(96, 189)
+    rbox(110, 182, 0, 14, 10, 7, wood('#d9b98a', .7, 'x', .8), 1, 3)
+    for i, c in enumerate(('#fbeedb', '#dc9a86', '#8fb3bd')):
+        rbox(111 + i * 4, 183, 5, 3.6, 8, 4.4, cloth(c, .9, .5), .8, 3)
+    # 面会の部屋の、敷物と低い机
+    rbox(154, 160, -.1, 40, 32, .6, cloth('#c9d6bd', 1.1, .6), .3)
+    catcher(-7)
+
+
+LOOP_W = 200
+CELL_Y = [101 + k * 24.5 for k in range(4)]   # 個室の奥の端
+LOOP_BEDS = [(64, 130), (90, 130), (64, 155), (90, 155), (116, 130), (116, 155)]
+TALL = 34                           # 間仕切りの高さ
+
+
+def bed(x, y, c):
+    v, f, n, _ = blend([(cone((x + 6.8 * math.cos(t), y + 6.8 * math.sin(t), 1.6), (x + 6.8 * math.cos(t + .42), y + 6.8 * math.sin(t + .42), 1.6), 1.6, 1.6), .7, '') for t in np.arange(15) * .42], .4, 0)
+    mesh(v, f, cloth(c, .9, .5))
+    tube(x, y, 0, 6.4, 6.4, .9, cloth('#fbeedb'))
+
+
+def sofa_x(x, y, n, color, pads):
+    """壁に背を向けた長椅子。一人分 80cm"""
+    sofa, leg = mat(color, .5, bump=.12, scale=.9, coat=.15), mat('#3b3530', .5)
+    for k in range(n):
+        rbox(x + k * 16, y, 5.2, 15.8, 11, 3, sofa, 1, 4)
+        rbox(x + k * 16, y - .8, 8.4, 15.8, 2.6, 8, sofa, 1, 4)
+    rbox(x, y - .2, 4.2, n * 16 - .2, 11, 1.3, wood('#8a5a38', .5, 'x'), .3)
+    for a in (x + 1, x + n * 16 - 2):
+        for b in (y + .8, y + 9.4):
+            rbox(a, b, 0, .9, .9, 4.4, leg, .1)
+    for k, c in enumerate(pads):
+        rbox(x + 4 + k * (n * 16 - 16), y + 2.8, 8.2, 6.6, 2.2, 6.2, cloth(c, .9, .4), 1, 4)
+
+
+def litterbox(x, y):
+    """ふた付きの猫のトイレ。入口は手前"""
+    rbox(x - 5.5, y - 6, 0, 11, 12, 4.2, mat('#8fa9a4', .5), .8, 3)
+    rbox(x - 5.2, y - 5.7, 4, 10.4, 11.4, 5.2, mat('#e9efec', .45), 1.4, 4)
+    rbox(x + 4.9, y - 2.8, 3, .6, 5.6, 4.6, mat('#46534f', .9), .5, 3)
+
+
+def waterbowl(x, y):
+    rbox(x - 4.5, y - 4, -.1, 9, 8, .5, mat('#9db5a8', .9), .3)
+    tube(x, y, .4, 3, 2.7, 1.7, mat('#fbfaf6', .3, coat=.5), 30, .3)
+    tube(x, y, 1.75, 2.35, 2.35, .4, mat('#8cc3d6', .05, coat=1), 30, .05)
+
+
+def pane():
+    gl = mat('#d9eef0', .1)
+    gl.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value = .13
+    return gl, mat('#fffaf0', .5), wood('#c99763', .5, 'x', .85)
+
+
+def glass_x(a, b, y, base=6, posts=()):
+    gl, fr, wd = pane()
+    rbox(a + .8, y + .6, base, b - a - 1.6, .3, TALL - base, gl, 0).visible_shadow = False
+    rbox(a, y, 0, b - a, 1.6, base, wd, .2)
+    for p in (a, *posts, b - 1.4):
+        rbox(p, y - .1, 0, 1.4, 1.8, TALL, fr, .2)
+    rbox(a, y - .2, TALL, b - a, 2, 1.6, fr, .2)
+
+
+def glass_y(x, a, b, base=6, posts=(), top=True):
+    gl, fr, _ = pane()
+    rbox(x + .6, a, base, .3, b - a, TALL - base, gl, 0).visible_shadow = False
+    rbox(x, a, 0, 1.6, b - a, base, wood('#c99763', .5, 'y', .85), .2)
+    for p in (a, *posts, b - 1.4):
+        rbox(x - .1, p, 0, 1.8, 1.4, TALL, fr, .2)
+    if top:
+        rbox(x - .2, a, TALL, 2, b - a, 1.6, fr, .2)
+
+
+def loop_wall():
+    """カフェと施設の境。施設側には、電話の机と、薬の棚が並ぶ。猫の通る戸は loop-door"""
+    y = 98
+    _, fr, wd = pane()
+    glass_x(0, 102, y, 9, (38, 70))
+    glass_x(121, 200, y, 9, (144, 172))
+    rbox(100, y - .2, TALL, 24, 2, 1.6, fr, .2)
+    # 電話の机。相談の控えと、暦
+    d = wood('#dcb27e', .42, 'x', .8)
+    rbox(122, 101, 0, 20, 10, 14, d, .3)
+    rbox(121.4, 100.6, 14, 21.2, 11, 1.1, mat('#fbfaf6', .4), .3)
+    rbox(125, 103, 15.1, 6, 5, 2, mat('#4f8273', .4, coat=.4), .6, 3)
+    wire([(124.6, 105.5, 18.6), (128, 105.5, 19.4), (131.4, 105.5, 18.6)], .9, mat('#4f8273', .4, coat=.4))
+    rbox(134, 103, 15.1, 6, 7, .8, mat('#fffaf0', .8), .1)
+    # 薬と道具の棚
+    rbox(148, 101, 0, 34, 8, 17, mat('#f4f7f4', .45), .5, 3)
+    for i in range(3):
+        rbox(149 + i * 11, 108.8, 1.4, 10, .6, 14, mat('#dfe9e4', .5), .3)
+        rbox(153 + i * 11, 109.4, 8, 2, .5, 1, mat('#9aa7aa', .3, metal=.7), .1)
+    for i, c in enumerate(('#8fb3bd', '#fffaf0', '#dc9a86', '#e3c07a', '#fffaf0')):
+        tube(152 + i * 5, 105, 17, 1.7, 1.7, 4 + i % 2, mat(c, .3, coat=.4), 20, .3)
+    catcher(0)
+
+
+def loop_door():
+    """猫の通る引き戸。閉めた所"""
+    gl, fr, wd = pane()
+    y, T = 100, TALL - 2
+    rbox(103, y + .5, 6, 18, .3, T - 7, gl, 0).visible_shadow = False
+    rbox(102, y, .6, 20, 1.3, 6, wd, .2)
+    for a in (102, 120.6):
+        rbox(a, y, .6, 1.4, 1.4, T, fr, .2)
+    rbox(102, y, T - .6, 20, 1.4, 1.4, fr, .2)
+    rbox(104.4, y + 1.2, 13, .9, .9, 6, mat('#a87449', .5), .2)
+
+
+def loop_nest():
+    """個室の中。奥の左にトイレ、右に水"""
+    litterbox(7.5, 8)
+    waterbowl(8, 19)
+    catcher(0)
+
+
+def loop_den():
+    """怖がりの猫が隠れる、布張りの箱。手前が開いている。x=-9..9、y=-7..6"""
+    out, dark, rim = cloth('#d98a63', .9, .5), mat('#3a332c', 1), cloth('#f3c9a4', .9, .4)
+    rbox(-9, -7, 0, 18, 1.4, 15, out, .5, 3)
+    for x in (-9, 7.6):
+        rbox(x, -7, 0, 1.4, 13, 15, out, .5, 3)
+    rbox(-9, -7, 13.8, 18, 13, 1.4, out, .5, 3)
+    rbox(-7.7, -5.7, .3, 15.4, .3, 13.4, dark, 0)
+    rbox(-7.7, -5.6, .2, 15.4, 11.4, .3, cloth('#c9b79a', .9, .4), 0)
+    for a, b, w, h in ((-9.3, 0, 1.9, 15.3), (7.4, 0, 1.9, 15.3), (-9.3, 13.6, 18.6, 1.9)):
+        rbox(a, 5.2, b, w, 1.2, h, rim, .5, 3)
+    catcher(0)
+
+
+def loop_cell():
+    """個室ひとつ分の、手前と右の仕切り。x=0..38、y=0..24.5"""
+    glass_y(38, 0, 24.5, 9)
+    glass_x(0, 39.4, 23, 5)
+    ball((40.4, 5, 16), (.6, .6, 1.6), mat('#e9c66e', .2, metal=.9), seg=10)
+    catcher(0)
+
+
+def loop_store():
+    """まだ個室になっていない所の、荷物"""
+    card = wood('#d2a773', .8, 'x', .88)
+    rbox(4, 3, 0, 14, 11, 10, card, .3)
+    rbox(6, 4, 10, 11, 9, 8, card, .3)
+    rbox(20, 4, 0, 12, 10, 8, card, .3)
+    for i, c in enumerate(('#8fb3a4', '#dc9a86')):
+        rbox(21 + i * 6, 5, 8, 5.4, 4, 9, mat(c, .6), 1.2, 4)
+    catcher(0)
+
+
+def loop_exam():
+    """大部屋と診察の間の仕切りと、診察の台"""
+    glass_y(144, 100, 118, 9)
+    glass_y(144, 131, 172, 9)
+    glass_y(144, 186, 200, 9)
+    _, fr, _ = pane()
+    rbox(143.8, 100, TALL, 2, 100, 1.6, fr, .2)
+    steel = mat('#c3c9cb', .25, metal=.85)
+    rbox(161, 118, 14.4, 26, 14, 1.4, steel, .5, 3)
+    rbox(162, 119, 15.7, 24, 12, .7, cloth('#a9cfc4', 1, .4), .3)
+    for a in (163, 183):
+        for b in (120, 129):
+            rbox(a, b, 0, 1.4, 1.4, 14.4, steel, .2)
+    rbox(162, 119, 4, 24, 12, .8, steel, .2)
+    tube(191, 124, 0, 3, 3, 1, mat('#4d5a58', .5), 24, .3)
+    tube(191, 124, 1, .7, .7, 24, steel, 12)
+    ball((187.6, 124, 26.4), (4, 4, 1.8), mat('#fffaf0', .4, emit=.3), seg=20)
+    wire([(191, 124, 25), (190, 124, 27.4), (188, 124, 27.6)], .5, steel)
+    catcher(0)
+
+
+def loop_meet():
+    """静かな面会の部屋の、奥の仕切りと長椅子"""
+    glass_x(144, 200, 144, 9, (172,))
+    sofa_x(158, 147.4, 2, '#7f9f8f', ('#f1e6cf',))
+    leaf = LOOP_W - 7
+    tube(leaf, 153, 0, 3.4, 4.2, 6.5, mat('#c9745a', .7), 30, .4)
+    leaf_plant(leaf, 153, 6.5, 13, '#5f9668', 14, 3)
+    catcher(0)
+
+
+def loop_bar():
+    """飲み物の小部屋の仕切りと、渡し口"""
+    glass_y(158, 0, 42, 16, (20,))
+    glass_x(158, 200, 41, 16, (178,))
+    rbox(160, 42.4, 15.6, 40, 5, 1.1, wood('#e8c48f', .4, 'x', .86), .3)
+    for i, c in enumerate(('#fffaf0', '#8fb3bd')):
+        tube(187 + i * 4.4, 45, 16.7, 1.1, 1.4, 2.5, mat(c, .35, coat=.4), 20, .2)
+    catcher(0)
+
+
+def loop_lobby():
+    """入口の前室。外の戸と、この中の戸は、同時に開けない"""
+    glass_x(0, 32, 66, 6)
+    glass_y(31, 66, 98, 6, (74, 91))
+    ball((33, 88.5, 16), (.6, .6, 1.6), mat('#e9c66e', .2, metal=.9), seg=10)
+    catcher(0)
+
+
+def loop_fair():
+    """町の集会所。譲渡会の日の部屋。160×116"""
+    w, d, H = 160, 116, 50
+    wallm, trim, wd = mat('#f3ead6', .95, bump=.1, scale=.3), mat('#fffaf0', .55), wood('#c99763', .5, 'x', .85)
+    rbox(-5, -5, -7, w + 10, d + 10, 6, wood('#b98a5c', .6, 'x'), .8)
+    rng = np.random.default_rng(3)
+    for i in range(14):
+        q = ['#d9b98a', '#d3b182', '#dfc094'][rng.integers(3)]
+        rbox(0, i * d / 14, -1, w, d / 14 - .1, 1, wood(q, .35, 'x', .86), .1)
+    rbox(-4, -4, 0, w + 4, 4, H, wallm, 0)
+    rbox(-4, 0, 0, 4, d, H, wallm, 0)
+    rbox(-4.5, -4.5, H, w + 5, 5, 1.5, trim, .3)
+    rbox(-4.5, -4.5, H, 5, d + 5, 1.5, trim, .3)
+    rbox(0, 0, 0, w, .8, 12, wd, .2)
+    rbox(0, 0, 0, .8, d, 12, wood('#c99763', .5, 'y', .85), .2)
+    sky = mat('#cfe9f3', .9, emit=.42)
+    for a in (22, 66):
+        rbox(-.2, a, 18, .5, 30, 24, sky, 0)
+        for y in (a - 1, a + 14.3, a + 29.5):
+            rbox(-.2, y, 18, 1.4, 1.5, 24, trim, .2)
+        for z in (17, 41.6):
+            rbox(-.2, a - 1.4, z, 1.8, 33, 1.5, trim, .2)
+    # 三角の旗
+    wire([(8, 1.4, 44), (44, 1.4, 40), (80, 1.4, 44), (116, 1.4, 40), (152, 1.4, 44)], .3, trim)
+    for i in range(17):
+        x = 12 + i * 8.5
+        z = 42 + 2 * math.cos((x - 8) / 36 * math.pi)
+        mesh([[x - 3, 1.6, z], [x + 3, 1.6, z], [x, 1.6, z - 7]], [(0, 1, 2)], mat(['#dc9a86', '#8fb3a4', '#e3c07a', '#8fb3bd'][i % 4], .8), smooth=False)
+    # 受付の机と椅子
+    rbox(118, 82, 13, 34, 13, 1.2, cloth('#8fb3a4', 1, .4), .3)
+    rbox(118, 94.4, 2, 34, .6, 11.4, cloth('#8fb3a4', 1, .4), .2)
+    for i in range(3):
+        rbox(122 + i * 9, 85, 14.2, 6, 7, .7, mat('#fffaf0', .8), .1)
+    for i in range(4):
+        rbox(20 + i * 34, 24, -.1, 28, 24, .5, cloth(['#efe0c6', '#dfe9d8'][i % 2], 1.1, .6), .3)
+        tube(42 + i * 34, 30, 0, 5.6, 5.6, 1.6, cloth('#dc9a86' if i % 2 else '#8fb3bd', .9, .5), 30, .6)
+    catcher(-7)
+
+
+def loop_pen():
+    """集会所の、猫の囲い。手前と右の柵"""
+    fr = mat('#fffaf0', .5)
+    wd = wood('#c99763', .5, 'x', .85)
+    for k in range(14):
+        rbox(k * 2.1, 24, 2, .5, .5, 14, fr, .1)
+    for k in range(11):
+        rbox(28, k * 2.2, 2, .5, .5, 14, fr, .1)
+    for z in (0, 15.6):
+        rbox(-.6, 23.7, z, 29.6, 1.2, 2, wd, .3)
+        rbox(27.7, 0, z, 1.2, 24, 2, wood('#c99763', .5, 'y', .85), .3)
+    catcher(0)
+
+
+def loop_beds():
+    """大部屋を広げた時の、寝床二つ"""
+    for i, c in ((4, '#e3a24f'), (5, '#8fb3bd')):
+        bed(*LOOP_BEDS[i], c)
+    catcher(0)
+
+
 # 名前: (描く範囲の中心 x, y, 幅, 高さ, 1 あたりの点の数, 作り方)
 JOBS = {
+    'loop-room': (0, 72, 376, 300, 6, loop_room), 'loop-wall': (42, 122, 210, 170, 6, loop_wall), 'loop-door': (10, 92, 44, 76, 6, loop_door),
+    'loop-nest': (4, 14, 70, 60, 6, loop_nest), 'loop-cell': (6, 12, 80, 84, 6, loop_cell), 'loop-den': (4, -4, 52, 44, 7, loop_den), 'loop-store': (6, 8, 70, 64, 6, loop_store),
+    'loop-exam': (28, 122, 150, 150, 6, loop_exam), 'loop-meet': (26, 146, 100, 90, 6, loop_meet), 'loop-bar': (136, 84, 100, 100, 6, loop_bar),
+    'loop-lobby': (-44, 46, 80, 90, 6, loop_lobby), 'loop-fair': (19, 60, 300, 230, 6, loop_fair), 'loop-pen': (4, 12, 70, 60, 6, loop_pen), 'loop-beds': (-22, 130, 60, 60, 6, loop_beds),
     'ground': (0, 60, 640, 620, 3.2, lambda: ground(True)),
     'far': (0, 60, 1500, 1300, 1.25, lambda: ground(False)),
     'home': (0, 46, 330, 268, 6, home),

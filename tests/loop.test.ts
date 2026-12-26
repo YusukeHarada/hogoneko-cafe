@@ -1,0 +1,225 @@
+import { describe, expect, it } from 'vitest'
+import { CAT_IDS, CATS, FAMILIES, FAMILY_IDS, KNOWN, seasonOf, SEASONS, SHOP_IDS, TURNS, WAY_IDS, type Cat } from '../src/loop/data.ts'
+import { fromBefore, hasCafe, openCafe, type Origin, afterOf, ahead, byPhoto, cafeCats, catsAt, dice, formalOf, goes, inHall, introCats, isFair, mateOf, morning, newLoop, replyOf, spare, step, talkOf, tired, type Action, type Loop } from '../src/loop/engine.ts'
+import { HOMES, NEW } from '../src/loop/more.ts'
+import { validLoop } from '../src/loop/save.ts'
+import { slotsOf } from './shelter.ts'
+
+/** 一日を、pick が選んだことだけで過ごす */
+function day(s: Loop, roll: (n: number) => number, pick: (o: Action[]) => Action | undefined, night?: (s: Loop) => void): Loop {
+  while (s.phase === 'day') {
+    const a = pick(slotsOf(s)) ?? { type: 'rest' }, was = s
+    s = step(s, a)
+    expect(s).not.toBe(was)
+    const sc = s.scene
+    if (sc?.k === 'stay' && !sc.way) { const left = WAY_IDS.filter((w) => !s.cats[sc.cat]!.tried.includes(w)); s = step(s, { type: 'way', way: left[roll(left.length)] }) }
+    if (s.scene?.k === 'meet') s = step(s, { type: 'reply', yes: roll(5) > 0 })
+    while (s.scene?.k === 'fair' && s.scene.said.length < s.scene.families.length) { const l = introCats(s); s = step(s, { type: 'intro', cat: l.length ? l[roll(l.length)] : null }) }
+    s = step(s, { type: 'close' })
+  }
+  if (formalOf(s)) { const was = s; s = step(s, { type: 'next' }); expect(s).toBe(was) }
+  while (formalOf(s)) { const n = roll(12); s = step(s, { type: 'formal', yes: n > 1, back: n === 0 }) }
+  s = step(s, { type: 'buy', what: SHOP_IDS[roll(SHOP_IDS.length)] })
+  night?.(s)
+  return step(s, { type: 'next' })
+}
+const settled = (s: Loop, c: Cat, extra = {}): Loop => ({ ...s, cats: { ...s.cats, [c]: { ...s.cats.mugi!, spot: 1, stage: 3, vet: true, rest: 1, ...extra } } })
+
+/** 第1章の、いろいろな終わり方 */
+const gone = (cat: 'mugi' | 'sumi' | 'kohaku', family: 'miura' | 'saeki' | 'noda') => ({ cat, family, lent: family === 'saeki' })
+const ORIGINS: Origin[] = [
+  { elders: [], gone: [] },
+  { elders: [], gone: [gone('mugi', 'miura'), gone('sumi', 'saeki'), gone('kohaku', 'miura')] },
+  { elders: ['sumi'], gone: [gone('mugi', 'noda')] },
+  { elders: ['mugi', 'sumi', 'kohaku'], gone: [] },
+  { elders: ['mugi', 'sumi', 'kohaku', 'kiji'], gone: [] },
+]
+/** 来たばかりで、検査がまだの猫が、個室にいる施設 */
+const start = (): Loop => { const s = newLoop(3); return { ...s, cats: { mugi: s.cats.mugi, sumi: { ...s.cats.sumi!, at: 'cell', spot: 0, stage: 0, vet: false } }, mail: [] } }
+/** 夏の、店が開いた施設 */
+const summer = (): Loop => ({ ...start(), season: 1, starts: [1, 2], day: 2 })
+/** 店が開いた朝。来る人が決まっている */
+const opening = (): Loop => morning(summer(), 3)
+
+describe('保護施設の一日', () => {
+  it('どう遊んでも行き詰まらず、三つの季節で、二十匹の行き先が決まる', () => {
+    const lengths: number[][] = [[], [], []]
+    let twice = 0, together = 0, apart = 0, overs = 0
+    for (let seed = 1; seed <= 160; seed++) {
+      const roll = dice(seed, 9, 9)
+      const from = ORIGINS[seed % ORIGINS.length]
+      let s = newLoop(seed * 31, from)
+      while (s.day < 260) {
+        if (s.phase === 'end') { lengths[s.season].push(s.day - s.starts[s.season]); const n = s.season ? step(s, { type: 'season' }) : openCafe(s, seed % 2 ? ['park', 'lease'] : []); if (n === s) break; expect(n.goods).toEqual(s.goods); expect(n.notes.length).toBeGreaterThanOrEqual(s.notes.length); s = n }
+        if (s.over) overs++
+        s = day(s, roll, seed % 4 === 0 ? () => undefined : seed % 4 === 1 ? (o) => o.find((x) => x.type === 'cafe') : (o) => o[roll(o.length)])
+        expect(s.coins).toBeGreaterThanOrEqual(0)
+        // 個室と大部屋は、寝床の数を超えず、場所も重ならない
+        expect(Math.min(spare(s).cell, spare(s).hall)).toBeGreaterThanOrEqual(0)
+        const cells = catsAt(s, 'cell').filter((c) => c !== 'arare' || !mateOf(s, c)), beds = [...inHall(s), ...catsAt(s, 'trial')]
+        for (const room of [cells, beds]) { const spots = room.map((c) => s.cats[c]!.spot); expect(new Set(spots).size).toBe(spots.length) }
+        // 一つの家に迎えるのは、一つの季節に一匹。きょうだいだけは、二匹一緒でもいい
+        for (const n of SEASONS.keys()) { const homes = catsAt(s, 'trial', 'home').filter((c) => seasonOf(c) === n && !fromBefore(s, c) && !(c === 'arare' && s.cats.goma!.family === s.cats.arare!.family)).map((c) => s.cats[c]!.family); expect(new Set(homes).size).toBe(homes.length) }
+        expect(validLoop(s)).toBe(true)
+      }
+      expect([s.phase, s.season]).toEqual(['end', 2])
+      expect(catsAt(s, 'home')).toHaveLength(16 + from.elders.length + from.gone.length)
+      if (s.cats.goma!.family === s.cats.arare!.family) together++; else apart++
+      if (CAT_IDS.some((c) => seasonOf(c) > 0 && CAT_IDS.some((d) => s.cats[d] && seasonOf(d) < seasonOf(c) && s.cats[d]!.family === s.cats[c]!.family))) twice++
+    }
+    for (const l of lengths) expect(Math.max(...l)).toBeLessThan(75)
+    // きょうだいの一緒と別々、二匹目を迎える家、しばらくの預かりは、どれも起きる
+    expect(Math.min(twice, together, apart, overs)).toBeGreaterThan(0)
+  }, 30000)
+  it('一日にできるのは、二つまで', () => {
+    let s = start()
+    for (let i = 0; i < 2; i++) { s = step(step(step(s, { type: 'stay', cat: 'sumi' }), { type: 'way', way: TURNS.sumi[i].way }), { type: 'close' }); expect(s.used).toBe(i + 1) }
+    expect(s.phase).toBe('evening')
+    expect(step(s, { type: 'stay', cat: 'sumi' })).toBe(s)
+  })
+  it('合う過ごし方で一歩近づき、合わない時も後戻りしない', () => {
+    const s = step(start(), { type: 'stay', cat: 'sumi' })
+    expect(step(s, { type: 'way', way: 'still' }).cats.sumi!.stage).toBe(1)
+    const no = step(s, { type: 'way', way: 'toy' })
+    expect(no.cats.sumi).toMatchObject({ stage: 0, tried: ['toy'] })
+    expect(step(s, { type: 'close' })).toBe(s)
+  })
+  it('検査が済むと大部屋へ移り、個室が空く', () => {
+    const s = start(), t = step(s, { type: 'vet' })
+    expect(t.cats.sumi).toMatchObject({ at: 'hall', vet: true })
+    expect(spare(t).cell).toBe(spare(s).cell + 1)
+    expect(t.coins).toBe(s.coins - 8)
+  })
+  it('個室がいっぱいなら預かりさんに頼み、そこもいっぱいなら待ってもらう', () => {
+    let s = settled(settled(start(), 'hachi', { at: 'cell', stage: 0, vet: false }), 'maru', { at: 'wait', stage: 0, vet: false })
+    const t = step(s, { type: 'fetch', cat: 'maru' })
+    expect(t.cats.maru!.at).toBe('foster')
+    s = settled(s, 'azuki', { at: 'foster' })
+    expect(step(s, { type: 'fetch', cat: 'maru' })).toBe(s)
+    // 待つ間に、町の人が迎えに行ってくれる
+    expect(morning(s, 6).cats.maru!.at).not.toBe('wait')
+  })
+  it('大勢が苦手な猫は、カフェに出ず、写真で紹介する', () => {
+    const s = settled(start(), 'azuki')
+    expect(cafeCats({ ...s, season: 1 })).toEqual(['mugi'])
+    expect(byPhoto(s, 'azuki')).toBe(true)
+    const t = morning(step(step(s, { type: 'stay', cat: 'azuki' }), { type: 'close' }), 2)
+    expect(t.letters.some((l) => l.cat === 'azuki')).toBe(true)
+  })
+  it('カフェに出た猫は次の日に休み、来た人から手紙が届く', () => {
+    const s = opening(), t = step(s, { type: 'cafe', cats: ['mugi'] })
+    expect(t.letters.filter((l) => l.cat === 'mugi').length).toBeGreaterThan(0)
+    expect(tired(morning(t, 4), 'mugi')).toBe(true)
+    expect(tired(morning(morning(t, 4), 5), 'mugi')).toBe(false)
+    expect(step(step(t, { type: 'close' }), { type: 'cafe', cats: ['mugi'] }).scene).toBeNull()
+  })
+  it('譲渡会は七日ごと。会場の猫はすぐ話が進み、写真の猫は後日会う', () => {
+    let s = morning(settled(start(), 'azuki'), 7)
+    expect(step({ ...s, day: 6 }, { type: 'fair' }).scene).toBeNull()
+    s = step({ ...s, letters: [], cats: { mugi: s.cats.mugi, sumi: s.cats.sumi, azuki: s.cats.azuki } }, { type: 'fair' })
+    const sc = s.scene as Extract<Loop['scene'], { k: 'fair' }>
+    expect(sc.families).toHaveLength(4)
+    const a = step(s, { type: 'intro', cat: 'azuki' })
+    expect(a.cats.azuki!.at).toBe('hall')
+    expect(a.letters.some((l) => l.cat === 'azuki' && l.family === sc.families[0])).toBe(true)
+    const m = step(s, { type: 'intro', cat: 'mugi' })
+    expect(m.cats.mugi!.at).toBe(goes(s, { family: sc.families[0], cat: 'mugi' }) ? 'trial' : 'hall')
+    expect(step(m, { type: 'intro', cat: 'mugi' })).toBe(m)
+  })
+  it('合わない時も断られず、支度をしてまた来る', () => {
+    const letter = { family: 'saeki' as const, cat: 'mugi' as const, day: 2 }
+    expect(goes(start(), letter)).toBe(false)
+    let s = step(step({ ...start(), letters: [letter] }, { type: 'meet', index: 0 }), { type: 'reply', yes: true })
+    expect(s.cats.mugi!.at).toBe('hall')
+    expect(s.later).toHaveLength(1)
+    s = morning({ ...s, scene: null }, 6)
+    expect(s.letters.find((l) => l.family === 'saeki')).toMatchObject({ cat: 'mugi', again: true })
+  })
+  it('春は、まだカフェを開けない', () => {
+    expect(hasCafe(start())).toBe(false)
+    expect(cafeCats(start())).toEqual([])
+    expect(morning(start(), 2).guests).toEqual([])
+    expect(opening().guests).toHaveLength(2)
+  })
+  it('榊さんと中野さんは、町の相談で知り合った時だけ、夏から来る', () => {
+    const end: Loop = { ...newLoop(3), phase: 'end' }, seen = (s: Loop) => { const all = new Set<string>(); for (let d = 0; d < 40; d++) for (const f of morning(s, d + 30).guests) all.add(f); return all }
+    expect(seen(openCafe(end, ['park', 'lease']))).toContain('sakaki')
+    expect(seen(openCafe(end, ['park', 'lease']))).toContain('nakano')
+    for (const f of ['sakaki', 'nakano']) expect(seen(openCafe(end, ['many', 'lost']))).not.toContain(f)
+  })
+  it('どの猫にも、話の進む家が三つ以上あり、文がそろっている', () => {
+    for (const c of CAT_IDS) {
+      const s = newLoop(1), known = FAMILY_IDS.filter((f) => (FAMILIES[f].season ?? 0) <= seasonOf(c))
+      expect(known.filter((f) => goes(s, { family: f, cat: c })).length).toBeGreaterThanOrEqual(3)
+      for (const f of known) { const t = talkOf(s, f, c); expect(t.go ?? t.later).toBeTruthy(); expect(replyOf(s, { family: f, cat: c, day: 1 })).toBeTruthy(); if (t.go) expect(afterOf(s, f, c)).toContain(FAMILIES[f].name.slice(0, 2)) }
+      expect(KNOWN[c]).toHaveLength(2)
+    }
+  })
+  it('責める言葉や、死を思わせる言葉を使わない', () => {
+    const all = JSON.stringify([CATS, TURNS, KNOWN, FAMILIES, NEW, HOMES])
+    expect(all).not.toMatch(/失敗|見捨て|殺|死/)
+  })
+  it('夜に見せた「明日」は、必ず起きる', () => {
+    const seen = new Set<string>()
+    for (let n = 0; n < 24; n++) {
+      let s = newLoop(n * 31 + 5)
+      const roll = dice(n, 3, 3)
+      for (let d = 0; d < 130; d++) {
+        if (s.phase === 'end') { const t = s.season ? step(s, { type: 'season' }) : openCafe(s, ['park', 'lease', 'many']); if (t === s) break; s = t }
+        let night = s
+        // 夜の姿を、次の朝へ進む前に取っておく
+        const next = day(s, roll, (o) => o[roll(o.length)], (x) => { night = x })
+        const told = ahead(night)
+        expect(told.length).toBeLessThanOrEqual(2)
+        s = next
+        if (s.phase === 'end') continue
+        for (const t of told) {
+          if (t.text.includes('譲渡会')) { expect(isFair(s)).toBe(true); seen.add('fair') }
+          else if (t.text.includes('最後の日')) { expect(formalOf({ ...s, phase: 'evening' })).not.toBeNull(); seen.add('last') }
+          else if (t.text.includes('迎えに来る')) { expect(s.over).toBeNull(); expect(s.mail.some((m) => m.cat === t.cat)).toBe(true); seen.add('over') }
+          else if (t.text.includes('支度をして')) { expect(s.letters.some((l) => l.cat === t.cat && l.again)).toBe(true); seen.add('again') }
+          else { expect(s.mail.some((m) => m.cat === t.cat)).toBe(true); seen.add('mail') }
+        }
+      }
+    }
+    expect([...seen].sort()).toEqual(['again', 'fair', 'last', 'mail', 'over'])
+  }, 30000)
+  it('きょうだいは一つの個室で過ごし、後を追って慣れ、二匹一緒に迎えてもらえる', () => {
+    let s: Loop = { ...newLoop(3), season: 1, starts: [1, 2], day: 2 }
+    s = settled(settled(s, 'goma', { at: 'wait', stage: 0, vet: false, since: 2, came: 2, grew: 2 }), 'arare', { at: 'wait', stage: 0, vet: false, since: 2, came: 2, grew: 2 })
+    const free = spare(s).cell
+    s = step(step(s, { type: 'fetch', cat: 'goma' }), { type: 'close' })
+    expect([s.cats.goma!.at, s.cats.arare!.at, spare(s).cell]).toEqual(['cell', 'cell', free - 1])
+    s = step(step(s, { type: 'stay', cat: 'goma' }), { type: 'way', way: 'still' })
+    s = morning({ ...s, scene: null }, 3)
+    expect([s.cats.goma!.stage, s.cats.arare!.stage]).toEqual([1, 1])
+    // 昼に留守の家でも、二匹なら話が進む
+    s = settled(settled(s, 'goma', { at: 'hall', spot: 1 }), 'arare', { at: 'hall', spot: 2 })
+    const letter = { family: 'hayashi' as const, cat: 'goma' as const, day: 3 }
+    expect([goes(s, letter), goes(s, letter, true)]).toEqual([false, true])
+    const t = step(step({ ...s, letters: [letter] }, { type: 'meet', index: 0 }), { type: 'reply', yes: true, both: true })
+    expect([t.cats.goma!.at, t.cats.arare!.family]).toEqual(['trial', 'hayashi'])
+  })
+  it('前の季節に猫を迎えた家には、猫が苦手な猫の話は、すぐには進まない', () => {
+    const s = settled({ ...newLoop(3), season: 1, starts: [1, 20], day: 21 }, 'azuki', { at: 'home', family: 'mizuno' })
+    expect(goes(newLoop(3), { family: 'mizuno', cat: 'monaka' })).toBe(true)
+    expect(talkOf(s, 'mizuno', 'monaka').later).toContain('あずき')
+  })
+  it('トライアルの最後は、家族になる・続ける・一度戻る、から決める', () => {
+    const s: Loop = { ...settled(newLoop(3), 'maru', { at: 'trial', spot: 2, stage: 2, family: 'noda', since: 1 }), day: 4, phase: 'evening' }
+    expect(formalOf(s)).toBe('maru')
+    expect(step(s, { type: 'formal', yes: true }).cats.maru!.at).toBe('home')
+    const more = step(s, { type: 'formal', yes: false })
+    expect(more.cats.maru).toMatchObject({ at: 'trial', stage: 3 })
+    expect(formalOf(more)).toBeNull()
+    const back = step(s, { type: 'formal', yes: false, back: true })
+    expect(back.cats.maru).toMatchObject({ at: 'hall', spot: 2 })
+    expect(back.later).toContainEqual({ family: 'noda', cat: 'maru', day: 9, again: true })
+    expect(validLoop(back)).toBe(true)
+  })
+  it('壊れた記録は読まない', () => {
+    const s = newLoop(1)
+    expect(validLoop(s)).toBe(true)
+    for (const bad of [null, { ...s, v: 1 }, { ...s, season: 3 }, { ...s, day: null }, { ...s, cats: { mugi: { ...s.cats.mugi, at: 'x' } } }]) expect(validLoop(bad as unknown as Loop)).toBe(false)
+  })
+})

@@ -563,82 +563,13 @@
 
 ## 第2章「保護施設」と第3章「保護猫カフェ」
 
-- ELDERS.mugi.name：むぎ
-- ELDERS.mugi.note：誰もいない部屋では、鳴いて人を探す。抱き上げると逃げる
-- ELDERS.sumi.name：すみ
-- ELDERS.sumi.note：背を向けて座ると、隣に来る。物音が苦手。病院に通っている
-- ELDERS.kohaku.name：こはく
-- ELDERS.kohaku.note：紐を見つけると止まらない。よく遊ぶ
-- ELDERS.kiji.name：キジトラ
-- ELDERS.kiji.note：人が見えなくなると鳴く。見える所にいれば眠る
-- FLOOR.azuki.rule：few
-- FLOOR.azuki.ok：人が少ない時だけ、棚の陰から出てきた。
-- FLOOR.azuki.no：人の足が増えると、棚の陰から出てこなかった。
-- FLOOR.azuki.rest：奥で休んだ。戸のガラス越しに、名前を聞いた人がいた。
-- FLOOR.shiratama.rule：behind
-- FLOOR.shiratama.ok：みんなが前から手を出した。しらたまは、その匂いをゆっくり確かめた。
-- FLOOR.shiratama.no：後ろから背中を触られて、机の下へ飛びこんだ。
-- FLOOR.shiratama.rest：奥で休んだ。写真の前で、長く立っている人がいた。
-- FLOOR.hachi.rule：toys
-- FLOOR.hachi.ok：順番に遊んでもらって、三人目の途中で眠った。
-- FLOOR.hachi.no：鞄の紐も袖口も、おもちゃにしてしまった。
-- FLOOR.hachi.rest：奥で休んだ。戸の下から、前足だけが出ていた。
-- FLOOR.maru.rule：lift
-- FLOOR.maru.ok：日の当たる席で寝ていた。隣の人は、本を一冊読み終えた。
-- FLOOR.maru.no：抱き上げられて、体をかたくした。
-- FLOOR.maru.rest：奥で休んだ。日が動くと、寝る場所も動いた。
-- FLOOR_FINE：閉店の後、猫たちは水を飲んで、いつもの寝床へ戻った。
-- GUESTS.sakaki.name：榊さん
-- GUESTS.sakaki.talk 1：「苦情を言いに行ったはずが、当番をしています」公園の話し合いにいた、榊さんだ。
-- GUESTS.sakaki.talk 2：「朝は庭、昼からは家にいます。にぎやかなのは、少し苦手でね」
-- GUESTS.yamaguchi.name：山口さん
-- GUESTS.yamaguchi.talk 1：「古い平屋に、ひとりです。昼は畑に出ています」
-- GUESTS.yamaguchi.talk 2：「縁側があって、そこがいちばん暖かいんです」
-- GUESTS.ogawa.name：小川さん親子
-- GUESTS.ogawa.talk 1：「家に、二歳の猫がいます。遊び相手を探しているみたいで」
-- GUESTS.ogawa.talk 2：子どもは、壁の約束を声に出して読んでいた。「寝る部屋は二階だよ」
-- GUESTS.hayashi.name：林さん
-- GUESTS.hayashi.talk 1：「夜勤なので、昼は寝ていて、夜は家を空けます」
-- GUESTS.hayashi.talk 2：「静かな部屋です。呼び鈴も、切ってあるくらいで」
-- NEWCOMERS.azuki.name：あずき
-- NEWCOMERS.azuki.look：サビ猫。八歳くらい
-- NEWCOMERS.azuki.came：多くの猫と暮らしていた家から来た。
-- NEWCOMERS.azuki.seen：ほかの猫の足音がすると、壁に背をつけて低く唸る。人とふたりになると、手からごはんを食べた。
-- NEWCOMERS.azuki.note：ほかの猫がいると、壁に背をつける。人とふたりだと食べる
-- NEWCOMERS.shiratama.name：しらたま
-- NEWCOMERS.shiratama.look：白猫。三歳くらい
-- NEWCOMERS.shiratama.came：駐車場で、車が近づいても動かなかったという。
-- NEWCOMERS.shiratama.seen：戸を閉める音には振り向かない。床を軽くたたくと、顔を上げた。後ろから近づくと、跳び上がる。
-- NEWCOMERS.shiratama.note：音に振り向かない。後ろから来られると驚く
-- NEWCOMERS.hachi.name：はち
-- NEWCOMERS.hachi.look：白黒のハチワレ。一歳になる前
-- NEWCOMERS.hachi.came：物置で、きょうだいと一緒に見つかった。
-- NEWCOMERS.hachi.seen：人が部屋を出ると、戸の前で鳴く。ほかの猫のしっぽを見ると、追いかけずにいられない。
-- NEWCOMERS.hachi.note：ひとりになると鳴く。しっぽを追いかける
-- NEWCOMERS.maru.name：まる
-- NEWCOMERS.maru.look：茶と白のぶち。十歳をこえている
-- NEWCOMERS.maru.came：飼い主が施設に入り、一緒に行けなかった。
-- NEWCOMERS.maru.seen：棚の上を見上げて、登らずに座る。日の当たる床が動くと、寝る場所も動く。
-- NEWCOMERS.maru.note：高い所を見上げて、登らない。日の当たる床で寝る
-- NOT_TODAY：今日は、猫の話だけをした。「また来ます」と言って、写真を一枚撮っていった。
-- QUIET_LINE：声が小さいと、寝息まで聞こえた。
-- ROOMS.sunny.name：日当たりの部屋
-- ROOMS.sunny.note：窓があり、昼まで床に日が当たる。人はあまり通らない
-- ROOMS.wide.name：広い部屋
-- ROOMS.wide.note：寝床は高い棚の上。世話の人がよく通る
-- ROOMS.small.name：奥の小部屋
-- ROOMS.small.note：一匹だけの部屋。静かで、日は入らない
-- RULES.lift：抱き上げない
-- RULES.behind：後ろから触らない
-- RULES.quiet：小さな声で話す
-- RULES.few：一度に入るのは四人まで
-- RULES.toys：おもちゃは、店の人と一緒に
 - STORY.spring.title：保護施設
 - STORY.spring.lines 1：ひとりで預かれる数には、限りがあった。
-- STORY.spring.lines 2：家の中に、人の暮らす場所と分けて、猫の部屋を三つつくった。
+- STORY.spring.lines 2：人の暮らす場所と分けて、小さな施設をつくった。個室が二つと、大部屋がひとつ。
 - STORY.spring.lines 3：十匹をこえるかもしれない。役所に相談して、届けを出した。
 - STORY.springLate：季節がひとつ過ぎて、準備が整った。
-- STORY.stay：先に来た猫たちは、棚の上から見ている。
+- STORY.elders：{names}も、一緒に施設へ移った。ここで、家族を探す。
+- STORY.gone：壁には、送り出した{names}の写真を貼った。
 - STORY.bridge.title：会える場所がない
 - STORY.bridge.lines 1：施設の戸は、いつも閉まっている。猫が逃げないように。
 - STORY.bridge.lines 2：「中の子に、会えますか」戸の外で、そう聞かれることが増えた。
@@ -646,11 +577,9 @@
 - STORY.autumn.title：保護猫カフェ
 - STORY.autumn.lines 1：猫を見せる店には、登録が要る。動物の仕事をしてきた友人が、責任者になってくれた。
 - STORY.autumn.lines 2：お茶を出すための許可も取った。台所と猫の部屋は、戸で分けた。
-- STORY.autumn.lines 3：猫が休む奥の部屋は、そのまま残した。
-- STORY.autumn.lines 4：看板を出した。保護猫カフェの開店だ。
-- STORY.finale：夕方、店の電話が鳴らない日があった。困っている猫が、一匹もいなかった日かもしれない。
-- STORY.finaleEmpty：猫のいない店で、お茶をいれた。いつか、この店が要らなくなる日のことを考えた。
-- STORY.waiting：{names}は、まだ店にいる。会いに来る人が、少しずつ増えている。
+- STORY.autumn.lines 3：猫が休む施設の部屋は、そのまま残した。
+- STORY.autumn.lines 4：看板を出した。夏から、保護猫カフェを開く。
+- STORY.finale：猫のいない店で、お茶をいれた。いつか、この店が要らなくなる日のことを考えた。
 - STORY.next：明日も、戸を開ける。
 - TALKS.yamaguchi.mugi.later：「昼は、誰もいない部屋になってしまうな」畑の仕事が減る冬に、また話すことになった。
 - TALKS.yamaguchi.sumi.go：持病と通院のことを、先に話した。「病院は、畑の先です」山口さんが背を向けて座ると、すみが隣に来た。
@@ -664,26 +593,20 @@
 - TALKS.yamaguchi.hachi.later：「昼のあいだ、ひとりで鳴くのはかわいそうだ」畑の休みに、また会いに来ることになった。
 - TALKS.yamaguchi.maru.go：「段のない家です。私も、もう高い所は登りません」まるは、その横で寝てしまった。
 - TALKS.yamaguchi.maru.after：山口さんの家のまるは、縁側の日と一緒に、少しずつ動いている。
-- TALKS.ogawa.mugi.rule：lift
 - TALKS.ogawa.mugi.go：「だっこは、なし」子どもがしゃがむと、むぎのほうから頬を寄せた。家には、いつも誰かがいるという。
 - TALKS.ogawa.mugi.after：小川さんの家のむぎは、朝、子どもの部屋の前で待っている。
-- TALKS.ogawa.mugi.later：抱き上げられたむぎが、足を突っ張って逃げた。触り方を覚えに、また来ることになった。
 - TALKS.ogawa.sumi.later：子どもの声に、すみは棚の奥へ入った。「大きくなったら、また来るね」と、小さな声で言った。
 - TALKS.ogawa.kohaku.go：「うちの子と、同じ顔で遊んでる」紐は、遊ぶ時だけ箱から出すと決めた。
 - TALKS.ogawa.kohaku.after：小川さんの家では、こはくと先の猫が、廊下の端から端まで走っている。
 - TALKS.ogawa.kiji.go：「誰かは、いつも居間にいます」居間の見える所に寝床を置き、家の猫とは戸越しに始めるという。
 - TALKS.ogawa.kiji.after：小川さんの家のキジトラは、居間の真ん中で眠る。名前は、子どもがつけた。
 - TALKS.ogawa.azuki.later：「うちには猫がいるから……」子どもは、戸のガラス越しに小さく手を振った。また会いに来るという。
-- TALKS.ogawa.shiratama.rule：behind
 - TALKS.ogawa.shiratama.go：「前から、だよね」子どもが床に座って待つと、しらたまが来た。家の猫とは、部屋を分けて始める。
 - TALKS.ogawa.shiratama.after：小川さんの家では、誰もが前から近づく。家の猫まで、そうしている。
-- TALKS.ogawa.shiratama.later：子どもが後ろから手を伸ばして、しらたまが驚いた。近づき方を覚えに、また来ることになった。
 - TALKS.ogawa.hachi.go：「しっぽ、取られちゃうね」家の猫とは、戸越しの挨拶から始めることにした。
 - TALKS.ogawa.hachi.after：小川さんの家では、二匹が順番に追いかけている。夜は、折り重なって寝る。
-- TALKS.ogawa.maru.rule：lift
 - TALKS.ogawa.maru.go：「だっこはしないんだよ」子どもが教えてくれた。寝床は、一階の窓辺に置くという。
 - TALKS.ogawa.maru.after：小川さんの家のまるは、一階の窓辺で、宿題が終わるのを待っている。
-- TALKS.ogawa.maru.later：子どもが抱き上げようとして、まるが体をかたくした。触り方を覚えに、また来ることになった。
 - TALKS.hayashi.mugi.go：「昼は、ずっと隣にいます。寝ているだけですが」夜は、知り合いが一度、顔を見に来てくれるという。
 - TALKS.hayashi.mugi.after：林さんの家のむぎは、朝の玄関で待ち、昼は枕の半分を使っている。
 - TALKS.hayashi.sumi.go：持病と通院のことを、先に話した。「昼の病院なら、行けます」林さんが黙って座ると、すみが隣に来た。
@@ -698,47 +621,906 @@
 - TALKS.hayashi.hachi.later：「夜、ひとりにしてしまうな」夜勤のない月に、もう一度来ることになった。
 - TALKS.hayashi.maru.go：「昼に日の当たる部屋があります。私は、寝てますけど」低い寝床を、窓の下に置くことにした。
 - TALKS.hayashi.maru.after：林さんの家のまるは、カーテンの端の、細い日なたで寝ている。
-- TALKS.sakaki.mugi.go：むぎは、榊さんの靴の匂いを長く嗅いだ。「どこの部屋へ行くにも、ついてくる気だな」
-- TALKS.sakaki.mugi.after：榊さんの家のむぎは、朝の庭仕事が終わるのを、窓の内側で待っている。
-- TALKS.sakaki.sumi.go：持病と通院のことを、先に話した。「急がなくていいなら、私に向いている」すみは、背中のほうから近づいた。
-- TALKS.sakaki.sumi.after：榊さんの家のすみは、薬の時間になると、自分から棚を降りてくる。
-- TALKS.sakaki.kohaku.later：「庭の紐に、ぜんぶ飛びつきそうだ」しまう場所を考えてから、もう一度会いに来ることになった。
-- TALKS.sakaki.kiji.go：「庭からも、窓が見える」鳴いたら手を振るよ、と榊さんは言った。
-- TALKS.sakaki.kiji.after：榊さんの家のキジトラは、窓越しに庭へ鳴く。榊さんは、そのたびに手を振る。
-- TALKS.sakaki.azuki.go：「うちも、ひとりだ」あずきは壁から背を離して、椅子の下まで来た。
-- TALKS.sakaki.azuki.after：榊さんの家のあずきは、手からごはんを食べる。榊さん以外の手は、まだ考え中だ。
-- TALKS.sakaki.shiratama.rule：behind
-- TALKS.sakaki.shiratama.go：「前から、だね」榊さんは床に座って待った。庭へ出る戸には、もう一枚柵を付けるという。
-- TALKS.sakaki.shiratama.after：榊さんは、しらたまの見える所で新聞を読む。ページの影で、起きるそうだ。
-- TALKS.sakaki.shiratama.later：戸を開けた榊さんに気づかず、しらたまが跳び上がった。知らせ方を覚えに、また来ることになった。
-- TALKS.sakaki.hachi.later：「元気でいいが、私が先に疲れそうだ」次は、はちの眠そうな時間に来るという。
-- TALKS.sakaki.maru.go：「庭のよく見える床がある」まるは、榊さんの足元で、もう目を閉じていた。
-- TALKS.sakaki.maru.after：榊さんの家のまるは、庭の見える床で、日と一緒に動いている。
-- TOOLS.cloth.name：仕切りの布を掛ける
-- TOOLS.cloth.note：同じ部屋でも、ほかの猫が見えなくなる
-- TOOLS.knock.name：床をたたいてから近づく
-- TOOLS.knock.note：世話をする人みんなの約束にする
-- TOOLS.step.name：棚に踏み台を付ける
-- TOOLS.step.note：低い段をつないで、上まで歩けるようにする
-- TOOLS.play.name：夕方に遊ぶ係を決める
-- TOOLS.play.note：一日一回、疲れるまで付き合う
-- WEEK.azuki.alone：ひとりの部屋で、ごはんを残さず食べた。
-- WEEK.azuki.cloth：仕切りの布の向こうで、足を伸ばして寝ていた。
-- WEEK.azuki.trouble：壁に背をつけたまま、夜も起きている。ほかの猫の姿が気になるようだ。
-- WEEK.shiratama.fine：戸の見える場所を選んで、丸くなっている。
-- WEEK.shiratama.knock：床をたたくと、もう先に顔を上げて待っている。
-- WEEK.shiratama.passing：世話の人が後ろを通るたび、跳び上がる。
-- WEEK.shiratama.hachi：後ろから来るはちに、何度も驚いている。
-- WEEK.hachi.together：同じ部屋の猫が動くと、うれしそうについていく。
-- WEEK.hachi.play：夕方にたくさん遊んで、朝まで眠った。
-- WEEK.hachi.trouble：夜じゅう、戸の前で鳴いていた。
-- WEEK.maru.sunny：日の当たる床で、日と一緒に少しずつ動いていた。
-- WEEK.maru.step：踏み台を一段ずつ登って、棚の上で寝ていた。
-- WEEK.maru.high：高い棚を見上げて、下に座っている。
-- WEEK.maru.dark：戸の前に座っている。日の当たる床を探しているようだ。
-- WEEK.maru.hachi：うとうとするたび、はちにしっぽを取られている。
-- WEEK_ALL：四匹とも、それぞれの寝床で眠っている。夜の見回りが、短くなった。
-- WEEK_LEFT：気になる様子は、世話の記録に書いた。朝と夕方に、少し長くそばにいることにした。
+
+## 施設の一日
+
+- WAYS.still.name：黙って座る
+- WAYS.still.no：しばらく、黙って座っていた。今日は、ここまで。
+- WAYS.hand.name：手の匂いを嗅がせる
+- WAYS.hand.no：手を出すと、少しだけ下がった。今日は、ここまで。
+- WAYS.toy.name：羽根を動かす
+- WAYS.toy.no：羽根が動くと、耳を伏せた。今日は、ここまで。
+- CATS.mugi.name：むぎ
+- CATS.mugi.usual：pet
+- CATS.mugi.note：人の声が好き
+- CATS.mugi.acts.floor：返事をした。もう一回、返事をした。
+- CATS.mugi.acts.box：箱から顔だけ出して、呼んでいる。
+- CATS.mugi.acts.cushion：座布団を踏んで、のどを鳴らした。
+- CATS.mugi.acts.counter：受付の前で、客を出迎えた。
+- CATS.mugi.rest：口を少し開けて寝ている。寝言も言った。
+- CATS.kohaku.name：こはく
+- CATS.kohaku.usual：play
+- CATS.kohaku.note：動くものに飛びつく
+- CATS.kohaku.acts.floor：自分のしっぽを、三周追いかけた。
+- CATS.kohaku.acts.tower：塔のてっぺんから、跳んだ。
+- CATS.kohaku.acts.box：箱ごと、少し進んだ。
+- CATS.kohaku.acts.table1：机の下から、前足が出てきた。
+- CATS.kohaku.rest：遊びの途中の格好で寝た。
+- CATS.sumi.name：すみ
+- CATS.sumi.usual：sleep
+- CATS.sumi.note：静かな所が好き
+- CATS.sumi.acts.floor：背中合わせに、そっと座った。
+- CATS.sumi.acts.box：箱が、ちょうどすみの形になった。
+- CATS.sumi.acts.books：本と本の間が、一冊ぶん黒い。
+- CATS.sumi.acts.table2：机の陰から、そっと見ている。
+- CATS.sumi.rest：しっぽの先まで、丸くしまって寝ている。
+- CATS.kiji.name：キジトラ
+- CATS.kiji.usual：calm
+- CATS.kiji.note：見える所に人がいると安心
+- CATS.kiji.acts.floor：ひと声鳴いて、人の数を確かめた。
+- CATS.kiji.acts.plant：葉っぱの間から、店を見張っている。
+- CATS.kiji.acts.counter：扉の開く音に、返事をした。
+- CATS.kiji.acts.tower：高い所から、いちばん遠い人を見た。
+- CATS.kiji.rest：入り口の見える所で寝た。
+- CATS.azuki.name：あずき
+- CATS.azuki.usual：pet
+- CATS.azuki.note：ほかの猫が苦手。人は好き
+- CATS.azuki.acts.floor：差し出された手を、長く嗅いだ。
+- CATS.azuki.acts.cushion：座布団を、ひとりで広く使った。
+- CATS.azuki.acts.plant：葉っぱに、頬をこすりつけた。
+- CATS.azuki.acts.table2：机の下で、手の匂いを確かめた。
+- CATS.azuki.rest：壁に背をつけて、すうすう寝ている。
+- CATS.shiratama.name：しらたま
+- CATS.shiratama.usual：calm
+- CATS.shiratama.note：音は聞こえない。人の動きをよく見る
+- CATS.shiratama.acts.floor：床の揺れに、顔を上げた。
+- CATS.shiratama.acts.tower：塔の途中で、手を振り返した。
+- CATS.shiratama.acts.table1：机の横で、湯気を目で追った。
+- CATS.shiratama.acts.cushion：前から来た手に、鼻をつけた。
+- CATS.shiratama.rest：にぎやかな中で、ぐっすり寝た。
+- CATS.hachi.name：はち
+- CATS.hachi.usual：play
+- CATS.hachi.note：じっとしていない子猫
+- CATS.hachi.acts.floor：走ってきて、止まれなかった。
+- CATS.hachi.acts.books：しおりのひもだけ、抜いていった。
+- CATS.hachi.acts.plant：葉っぱと、けんかを始めた。
+- CATS.hachi.acts.box：箱に入って、出て、また入った。
+- CATS.hachi.rest：電池が切れたように寝た。
+- CATS.maru.name：まる
+- CATS.maru.usual：sleep
+- CATS.maru.note：暖かい所で、よく寝る
+- CATS.maru.acts.floor：日なたと一緒に、少し動いた。
+- CATS.maru.acts.cushion：座布団から、はみ出している。
+- CATS.maru.acts.table1：机の下で、いびきをかいた。
+- CATS.maru.acts.counter：受付の足元が、ふくらんでいる。
+- CATS.maru.rest：大きなあくびをして、寝た。
+- CATS.goma.name：ごま
+- CATS.goma.usual：play
+- CATS.goma.note：いつも、あられの前を歩く
+- CATS.goma.acts.floor：一周して、あられのいる所を確かめた。
+- CATS.goma.acts.tower：塔の上から、下の道を案内している。
+- CATS.goma.acts.box：箱に入り、すぐ出て、また入った。
+- CATS.goma.rest：寝ながら、足だけ走っている。
+- CATS.arare.name：あられ
+- CATS.arare.usual：calm
+- CATS.arare.note：ごまのすることを、よく見てからまねる
+- CATS.arare.acts.floor：ごまの歩いた所を、同じように歩いた。
+- CATS.arare.acts.cushion：座布団の端に、小さく座った。
+- CATS.arare.acts.plant：葉の陰から、順番を待っている。
+- CATS.arare.rest：鼻をしっぽで隠して寝ている。
+- CATS.kinako.name：きなこ
+- CATS.kinako.usual：pet
+- CATS.kinako.note：ごはんの話には、必ず返事をする
+- CATS.kinako.acts.floor：飲み物の部屋の戸を、期待して見ている。
+- CATS.kinako.acts.cushion：座布団を温めて、だれかを待っている。
+- CATS.kinako.acts.box：箱に入って、ふたの重しになった。
+- CATS.kinako.rest：口が、もぐもぐ動いている。
+- CATS.konbu.name：こんぶ
+- CATS.konbu.usual：calm
+- CATS.konbu.note：外の暮らしが長かった。風の音を聞いている
+- CATS.konbu.acts.floor：壁に沿って、ゆっくり一周した。
+- CATS.konbu.rest：耳だけ、外を向いている。
+- CATS.shijimi.name：しじみ
+- CATS.shijimi.usual：play
+- CATS.shijimi.note：開くものは、全部開けてみたい
+- CATS.shijimi.acts.floor：戸の前で、開く順番を待っている。
+- CATS.shijimi.acts.tower：塔から棚までの道を、目で測った。
+- CATS.shijimi.acts.books：本を一冊、棚から押し出した。
+- CATS.shijimi.acts.box：箱を、中から器用に閉めた。
+- CATS.shijimi.rest：戸の前で寝ている。開いたら、分かるように。
+- CATS.monaka.name：もなか
+- CATS.monaka.usual：pet
+- CATS.monaka.note：人のひざを、一番に取りたい
+- CATS.monaka.acts.floor：だれかが座るのを、隣で待っている。
+- CATS.monaka.acts.cushion：座布団を取られて、人のひざを見た。
+- CATS.monaka.acts.plant：葉の匂いを、時間をかけて嗅いだ。
+- CATS.monaka.rest：人の座っていた所で、寝ている。
+- CATS.kurumi.name：くるみ
+- CATS.kurumi.usual：sleep
+- CATS.kurumi.note：毛布の下が、いちばん好き
+- CATS.kurumi.acts.floor：人の少ない道を選んで歩いた。
+- CATS.kurumi.rest：毛布の山が、ゆっくり上下している。
+- CATS.warabi.name：わらび
+- CATS.warabi.usual：play
+- CATS.warabi.note：白い靴下で、よく働く
+- CATS.warabi.acts.floor：客のそばを通るたび、しっぽで触った。
+- CATS.warabi.acts.box：箱から、白い前足だけが出ている。
+- CATS.warabi.acts.books：棚の下を、端まで点検した。
+- CATS.warabi.rest：白い前足を、きちんとそろえて寝ている。
+- CATS.yuzu.name：ゆず
+- CATS.yuzu.usual：play
+- CATS.yuzu.note：体は小さく、声は大きい
+- CATS.yuzu.acts.floor：自分の倍はある影に、向かっていった。
+- CATS.yuzu.acts.cushion：座布団の真ん中で、小さく沈んだ。
+- CATS.yuzu.acts.plant：葉っぱを一枚、敵と決めた。
+- CATS.yuzu.acts.box：箱の底で、出口を探している。
+- CATS.yuzu.rest：手のひらに乗る大きさで、寝ている。
+- CATS.tsukushi.name：つくし
+- CATS.tsukushi.usual：calm
+- CATS.tsukushi.note：車の音を、聞き分けている
+- CATS.tsukushi.acts.floor：入口の見える所に、座り直した。
+- CATS.tsukushi.acts.plant：葉の間から、道を見ている。
+- CATS.tsukushi.acts.tower：塔の上で、通る車を数えた。
+- CATS.tsukushi.rest：耳が、道のほうを向いている。
+- CATS.okoge.name：おこげ
+- CATS.okoge.usual：sleep
+- CATS.okoge.note：十四歳。日なたの場所を、時間ごとに知っている
+- CATS.okoge.acts.floor：日の当たる板を、一枚だけ選んだ。
+- CATS.okoge.acts.cushion：座布団が、おこげの形になっている。
+- CATS.okoge.acts.box：箱の縁に、あごをのせた。
+- CATS.okoge.rest：寝返りに、三分かけた。
+- CATS.ame.name：あめ
+- CATS.ame.usual：play
+- CATS.ame.note：力が強い。甘え方も、強い
+- CATS.ame.acts.floor：体ごと、客の足にぶつかった。
+- CATS.ame.acts.tower：塔を揺らして、下りてきた。
+- CATS.ame.acts.cushion：座布団を、くわえて運んだ。
+- CATS.ame.rest：大きな音で、寝ている。
+- CAME.goma.call：「倉庫を片付けたら、子猫が二匹いて。くっついて離れません」
+- CAME.goma.came：倉庫の奥で、二匹で丸くなっていた。灰色がごま、白の混じったほうがあられ。
+- CAME.arare.came：倉庫の奥で、ごまの背中に隠れていた。
+- CAME.kinako.call：「お店の裏に、毎日来ていた猫が、このごろ痩せてきて」
+- CAME.kinako.came：食堂の裏に、三年通っていた。腎臓の薬を始めた。九歳くらい。
+- CAME.konbu.call：「避妊の手術をした外猫が、けがをして動けないんです」
+- CAME.konbu.came：町のみんなで見守ってきた猫。足のけがが治るまでに、冬毛が夏毛に変わった。
+- CAME.shijimi.call：「うちの二階に、知らない猫が住んでいました」
+- CAME.shijimi.came：網戸を自分で開けて、よその家の二階にいた。飼い主の届けは、見つからなかった。
+- CAME.monaka.call：「引っ越し先に、連れて行けなくなってしまって」
+- CAME.monaka.came：一緒に暮らした人が、好きな物の一覧を書いてくれた。三枚あった。
+- CAME.kurumi.call：「たくさんの猫と暮らしていた人が、助けてほしいと言っています」
+- CAME.kurumi.came：猫が増えすぎた家から来た。町の人たちと、一匹ずつ迎えに通っている。
+- CAME.warabi.call：「台風の後から、公園の倉庫に猫がいます」
+- CAME.warabi.came：台風の後、公園の倉庫にいた。三週間、届けを確かめて、施設の猫になった。
+- CAME.yuzu.call：「工場の隅に、子猫が一匹。目が開いていないみたいで」
+- CAME.yuzu.came：目の開かない子猫だった。薬を始めて、片方ずつ開いた。
+- CAME.tsukushi.call：「道の駅に、車が来るたび走ってくる猫がいます」
+- CAME.tsukushi.came：道の駅で、車が来るたびに走っていた。写真を貼って探したが、知る人はいなかった。
+- CAME.okoge.call：「一人暮らしの方が、亡くなりました。猫が、待っています」
+- CAME.okoge.came：長く一緒にいた人を、見送った猫。近所の人が、毎日ごはんを届けていた。
+- CAME.ame.call：「うちの猫と、けんかが止まらなくて。どちらも、つらそうで」
+- CAME.ame.came：先にいた猫と、どうしても暮らせなかった。家の人が、一緒に送ってきた。
+- CAME.mugi.came：一緒に暮らした家から、施設へ来た。人のいる大部屋が、気に入ったようだ。
+- CAME.sumi.came：一緒に暮らした家から、施設へ来た。場所が変わって、また少し隠れている。
+- CAME.kohaku.came：一緒に暮らした家から、施設へ来た。その日のうちに、全部の寝床を試した。
+- CAME.kiji.came：取り壊す空き家から来た猫。人の見える寝床を選んだ。
+- CAME.azuki.call：「猫が増えすぎた家があります。一匹だけでも、先に」
+- CAME.azuki.came：多くの猫と暮らしていた家から来た。八歳くらい。
+- CAME.shiratama.call：「駐車場の白猫が、車が来ても動かないんです」
+- CAME.shiratama.came：車の音に、振り向かなかった。耳が聞こえないようだ。
+- CAME.hachi.call：「物置で、子猫がずっと鳴いています」
+- CAME.hachi.came：物置で、ひとりで鳴いていた。一歳になる前。
+- CAME.maru.call：「父が施設に入るんです。猫を、連れて行けなくて」
+- CAME.maru.came：飼い主と暮らした毛布を、一枚持ってきた。十歳をこえている。
+- TURNS.goma 1.clue：あられの前に立って、こちらをにらむ。動くと、二匹とも奥へ下がる。
+- TURNS.goma 1.way：still
+- TURNS.goma 1.ok：動かずにいた。ごまが先に、皿まで来た。
+- TURNS.goma 2.clue：目は、羽根の入った引き出しから離れない。
+- TURNS.goma 2.way：toy
+- TURNS.goma 2.ok：羽根に飛びついて、自分で驚いていた。
+- TURNS.goma 3.clue：羽根をくわえたまま、手の前で止まった。
+- TURNS.goma 3.way：hand
+- TURNS.goma 3.ok：羽根を放して、手に頭をぶつけた。
+- TURNS.arare 1.clue：ごまの後ろから、耳だけ見える。皿の音で、耳も隠れた。
+- TURNS.arare 1.way：still
+- TURNS.arare 1.ok：音を立てずにいた。耳が出て、鼻が出て、食べ始めた。
+- TURNS.arare 2.clue：ごまが出ていくと、床に伏せて待つ。目は合うようになった。
+- TURNS.arare 2.way：still
+- TURNS.arare 2.ok：一緒に、ごまを待った。体が、少し近くなった。
+- TURNS.arare 3.clue：ごまのなでられる所を、横で見ている。
+- TURNS.arare 3.way：hand
+- TURNS.arare 3.ok：まねをして、手の下に入ってきた。
+- TURNS.kinako 1.clue：皿の前まで来て、戸の外に人がいると引き返す。
+- TURNS.kinako 1.way：still
+- TURNS.kinako 1.ok：背を向けて、待った。皿が、きれいになった。
+- TURNS.kinako 2.clue：ごはんを運ぶ手に、鼻が動く。
+- TURNS.kinako 2.way：hand
+- TURNS.kinako 2.ok：手を嗅いで、それから指をなめた。
+- TURNS.kinako 3.clue：食べ終わっても、帰らずに座っている。
+- TURNS.kinako 3.way：still
+- TURNS.kinako 3.ok：隣に座ると、横になった。
+- TURNS.konbu 1.clue：箱の奥で、背中を丸めている。目は、戸のすき間の風を見ている。
+- TURNS.konbu 1.way：still
+- TURNS.konbu 1.ok：窓を細く開けて、一緒に風を聞いた。夜、食べた。
+- TURNS.konbu 2.clue：人が座る場所を、毎日同じか確かめている。
+- TURNS.konbu 2.way：still
+- TURNS.konbu 2.ok：昨日と同じ所に座った。箱から出て、横を通った。
+- TURNS.konbu 3.clue：離れて座り、こちらの指先を見ている。
+- TURNS.konbu 3.way：hand
+- TURNS.konbu 3.ok：長く嗅いで、頬を一度だけつけた。
+- TURNS.shijimi 1.clue：箱の中から、戸の金具をじっと見ている。人を見ると下がる。
+- TURNS.shijimi 1.way：still
+- TURNS.shijimi 1.ok：戸から離れて座った。自分から出て、皿を見つけた。
+- TURNS.shijimi 2.clue：床の影に、前足を出しては引っ込める。
+- TURNS.shijimi 2.way：toy
+- TURNS.shijimi 2.ok：羽根の影ごと、押さえつけた。
+- TURNS.shijimi 3.clue：遊びの途中で、羽根よりこちらの顔を見る。
+- TURNS.shijimi 3.way：toy
+- TURNS.shijimi 3.ok：羽根を捕まえて、持ってきた。
+- TURNS.monaka 1.clue：前の家の服の上で、丸くなっている。ほかの猫が鳴くと、体が固くなる。
+- TURNS.monaka 1.way：still
+- TURNS.monaka 1.ok：戸を閉めて、二人になった。服の上で、少し食べた。
+- TURNS.monaka 2.clue：袖の匂いを嗅いで、少し考えている。
+- TURNS.monaka 2.way：hand
+- TURNS.monaka 2.ok：手首に、鼻をうずめた。
+- TURNS.monaka 3.clue：立つと鳴き、座ると黙る。
+- TURNS.monaka 3.way：still
+- TURNS.monaka 3.ok：座り続けた。ひざが、もなかの場所になった。
+- TURNS.kurumi 1.clue：毛布の山が、足音のたびに小さくなる。
+- TURNS.kurumi 1.way：still
+- TURNS.kurumi 1.ok：毛布と同じ低さに座った。山が動いて、皿へ向かった。
+- TURNS.kurumi 2.clue：毛布から鼻が出ている。ほかの猫が静かな日は、少し長い。
+- TURNS.kurumi 2.way：hand
+- TURNS.kurumi 2.ok：毛布の端に置いた手を、嗅いだ。
+- TURNS.kurumi 3.clue：手を置く場所へ、毛布ごと寄ってくる。
+- TURNS.kurumi 3.way：hand
+- TURNS.kurumi 3.ok：毛布の上からなでると、のどが鳴った。
+- TURNS.warabi 1.clue：風の音がすると、箱の奥で固まる。
+- TURNS.warabi 1.way：still
+- TURNS.warabi 1.ok：風がやむまで、そこにいた。静かになって、食べた。
+- TURNS.warabi 2.clue：床に落ちた葉を、箱から狙っている。
+- TURNS.warabi 2.way：toy
+- TURNS.warabi 2.ok：葉より先に、羽根を捕まえた。
+- TURNS.warabi 3.clue：仕事をする人の後ろを、少し離れてついてくる。
+- TURNS.warabi 3.way：still
+- TURNS.warabi 3.ok：しゃがんで待つと、横に並んだ。
+- TURNS.yuzu 1.clue：見えにくいのか、音のするほうへ耳を回す。急に触ると、転ぶ。
+- TURNS.yuzu 1.way：still
+- TURNS.yuzu 1.ok：小さな声で話し続けた。声のほうへ歩いて、皿に着いた。
+- TURNS.yuzu 2.clue：声を覚えた。鼻を高くして、匂いを探している。
+- TURNS.yuzu 2.way：hand
+- TURNS.yuzu 2.ok：指を見つけて、両手で抱えた。
+- TURNS.yuzu 3.clue：目が開いた。動くものを、全部追いたい。
+- TURNS.yuzu 3.way：toy
+- TURNS.yuzu 3.ok：初めて見た羽根に、体ごと飛んだ。
+- TURNS.tsukushi 1.clue：車の音で跳び起きて、戸へ走る。人には、近づかない。
+- TURNS.tsukushi 1.way：still
+- TURNS.tsukushi 1.ok：一緒に、車の音を聞いた。行ってしまうと、皿へ戻った。
+- TURNS.tsukushi 2.clue：車が過ぎると、こちらの顔を見る。近づいて、また戻る。
+- TURNS.tsukushi 2.way：hand
+- TURNS.tsukushi 2.ok：袖の匂いを、奥まで嗅いだ。
+- TURNS.tsukushi 3.clue：帰る支度をすると、鳴く。
+- TURNS.tsukushi 3.way：still
+- TURNS.tsukushi 3.ok：荷物を置いて座り直した。ひざに、あごがのった。
+- TURNS.okoge 1.clue：戸の開く音に顔を上げ、違う人だと分かると、また丸くなる。
+- TURNS.okoge 1.way：still
+- TURNS.okoge 1.ok：しばらく、何も言わずにいた。帰る前に、食べる音がした。
+- TURNS.okoge 2.clue：低い声で話しかけると、耳が動く。
+- TURNS.okoge 2.way：still
+- TURNS.okoge 2.ok：本を、声に出して読んだ。終わるまで、聞いていた。
+- TURNS.okoge 3.clue：腰を、こちらへ向けて座る。
+- TURNS.okoge 3.way：hand
+- TURNS.okoge 3.ok：さすると、目を閉じた。
+- TURNS.ame 1.clue：戸の向こうの猫に、低く唸る。人のことは、見ていない。
+- TURNS.ame 1.way：still
+- TURNS.ame 1.ok：戸に布をかけて、座った。唸り声がやんで、一気に食べた。
+- TURNS.ame 2.clue：力が余って、敷物を何度も蹴っている。
+- TURNS.ame 2.way：toy
+- TURNS.ame 2.ok：羽根と、二十分走った。初めて、横になった。
+- TURNS.ame 3.clue：遊んだ後、頭を低くして近づいてくる。
+- TURNS.ame 3.way：hand
+- TURNS.ame 3.ok：思いきり、頭をぶつけてきた。
+- TURNS.mugi 1.clue：奥で小さく鳴いている。
+- TURNS.mugi 1.way：still
+- TURNS.mugi 1.ok：返事の代わりに座っていたら、食べに来た。
+- TURNS.mugi 2.clue：呼ぶと、鳴き返す。
+- TURNS.mugi 2.way：hand
+- TURNS.mugi 2.ok：指の匂いを嗅いで、顔を出した。
+- TURNS.mugi 3.clue：足元まで来て、見上げる。
+- TURNS.mugi 3.way：hand
+- TURNS.mugi 3.ok：手に、頬を押しつけた。
+- TURNS.sumi 1.clue：足音がするたび、箱の奥へ下がる。
+- TURNS.sumi 1.way：still
+- TURNS.sumi 1.ok：背を向けて座った。しばらくして、皿の音がした。
+- TURNS.sumi 2.clue：皿は空。目が合うと、また隠れる。物音がない時だけ、耳が立つ。
+- TURNS.sumi 2.way：still
+- TURNS.sumi 2.ok：背を向けて座っていたら、箱から顔が出た。
+- TURNS.sumi 3.clue：離れた所から、手のほうをじっと見ている。
+- TURNS.sumi 3.way：hand
+- TURNS.sumi 3.ok：手の甲に、そっと額をつけた。
+- TURNS.kohaku 1.clue：箱の中から、揺れる札だけを目で追っている。
+- TURNS.kohaku 1.way：toy
+- TURNS.kohaku 1.ok：羽根の先に、前足だけ出した。夜、皿が空になった。
+- TURNS.kohaku 2.clue：ごはんは食べる。動くものより、人が何をしているかが気になるようだ。
+- TURNS.kohaku 2.way：still
+- TURNS.kohaku 2.ok：本を読んで待った。箱から顔を出して、のぞき込んだ。
+- TURNS.kohaku 3.clue：落ちた紐をくわえて、こちらを見ている。
+- TURNS.kohaku 3.way：toy
+- TURNS.kohaku 3.ok：羽根を捕まえて、そのまま膝に転がった。
+- TURNS.kiji 1.clue：戸の見えるすみで、外の音を聞いている。人が動くと、体を低くする。
+- TURNS.kiji 1.way：still
+- TURNS.kiji 1.ok：見える所に座っていた。背中の力が抜けて、食べ始めた。
+- TURNS.kiji 2.clue：人が離れると、小さく鳴く。近くにいれば、鳴きやむ。
+- TURNS.kiji 2.way：still
+- TURNS.kiji 2.ok：鳴くたびに、そこにいると分かるように座り直した。顔が出た。
+- TURNS.kiji 3.clue：指の匂いを、確かめようとする。
+- TURNS.kiji 3.way：hand
+- TURNS.kiji 3.ok：手を嗅いで、それから足に体をつけた。
+- TURNS.azuki 1.clue：壁に背をつけて、低く唸る。こちらが動くと、大きくなる。
+- TURNS.azuki 1.way：still
+- TURNS.azuki 1.ok：動かずにいた。唸り声が止まって、ごはんの音がした。
+- TURNS.azuki 2.clue：二人になると、首を伸ばす。鼻が動いている。
+- TURNS.azuki 2.way：hand
+- TURNS.azuki 2.ok：差し出した手を、長く嗅いだ。
+- TURNS.azuki 3.clue：皿よりも、皿を持つ手を見ている。
+- TURNS.azuki 3.way：hand
+- TURNS.azuki 3.ok：手から、ごはんを食べた。
+- TURNS.shiratama 1.clue：戸の音には振り向かない。影が動くと、跳び上がる。
+- TURNS.shiratama 1.way：still
+- TURNS.shiratama 1.ok：前から見える所に座った。目が合って、皿へ歩いた。
+- TURNS.shiratama 2.clue：指の動きを、箱の中からよく見ている。
+- TURNS.shiratama 2.way：toy
+- TURNS.shiratama 2.ok：羽根を静かに動かした。箱から出て、目で追った。
+- TURNS.shiratama 3.clue：前から来た人に、自分から首を伸ばす。
+- TURNS.shiratama 3.way：hand
+- TURNS.shiratama 3.ok：手のひらに、頭をあずけた。
+- TURNS.hachi 1.clue：戸の前で鳴いている。近づくと、箱へ走る。
+- TURNS.hachi 1.way：still
+- TURNS.hachi 1.ok：戸を閉めて、同じ部屋にいた。鳴きやんで、食べに来た。
+- TURNS.hachi 2.clue：箱から前足だけ出して、床のごみをつつく。
+- TURNS.hachi 2.way：toy
+- TURNS.hachi 2.ok：羽根を追って、箱から転がり出た。
+- TURNS.hachi 3.clue：遊び疲れて、指に鼻を近づけてくる。
+- TURNS.hachi 3.way：hand
+- TURNS.hachi 3.ok：手のひらを枕にして、寝た。
+- TURNS.maru 1.clue：前の家の毛布に顔をうずめて、動かない。
+- TURNS.maru 1.way：still
+- TURNS.maru 1.ok：毛布の端に、黙って座った。夜、少し食べた。
+- TURNS.maru 2.clue：名前を呼ぶと、耳が動く。手の匂いに、鼻が動いた。
+- TURNS.maru 2.way：hand
+- TURNS.maru 2.ok：指を嗅いで、毛布から顔を上げた。
+- TURNS.maru 3.clue：日の当たる床で、隣を空けている。
+- TURNS.maru 3.way：still
+- TURNS.maru 3.ok：隣に座ると、もたれて寝た。
+- KNOWN.goma 1：ひとりにすると、あられを探して鳴く
+- KNOWN.goma 2：毎日、くたくたになるまで遊びたい
+- KNOWN.arare 1：大きな音がすると、半日出てこない
+- KNOWN.arare 2：ひとりにすると、ごまを待って食べない
+- KNOWN.kinako 1：腎臓の薬と、決まったごはんが要る
+- KNOWN.kinako 2：人がいる部屋でないと、食べ残す
+- KNOWN.konbu 1：戸のすき間を見つけると、外へ出ようとする
+- KNOWN.konbu 2：人の声が重なると、隠れてしまう
+- KNOWN.shijimi 1：網戸も引き戸も、自分で開ける
+- KNOWN.shijimi 2：退屈すると、棚の物を全部落とす
+- KNOWN.monaka 1：ほかの猫がいると、部屋から出てこない
+- KNOWN.monaka 2：人のそばにいる時間が、いちばん大事
+- KNOWN.kurumi 1：ほかの猫に囲まれると、動けなくなる
+- KNOWN.kurumi 2：毛布に隠れられる、静かな所が要る
+- KNOWN.warabi 1：人の仕事に、全部ついて回る
+- KNOWN.warabi 2：風の夜に、ひとりだと眠れない
+- KNOWN.yuzu 1：目の薬が、朝と夜に要る
+- KNOWN.yuzu 2：寝る時のほかは、ずっと遊んでいる
+- KNOWN.tsukushi 1：車の音がすると、戸へ走ってしまう
+- KNOWN.tsukushi 2：出かける人を、いつまでも待っている
+- KNOWN.okoge 1：関節の薬が続く。段差は苦手
+- KNOWN.okoge 2：静かな声の人が、そばにいると眠れる
+- KNOWN.ame 1：ほかの猫とは、暮らせない
+- KNOWN.ame 2：毎日、長く遊ぶと落ち着く
+- KNOWN.mugi 1：昼、人がいない部屋では鳴いて探す
+- KNOWN.mugi 2：抱き上げられるのは苦手
+- KNOWN.sumi 1：物音と、にぎやかな所が苦手
+- KNOWN.sumi 2：持病があって、通院が続く
+- KNOWN.kohaku 1：ひもや線を見ると、止まらない
+- KNOWN.kohaku 2：毎日、たくさん走って遊びたい
+- KNOWN.kiji 1：人の見える所が落ち着く
+- KNOWN.kiji 2：人の姿が見えなくなると、鳴く
+- KNOWN.azuki 1：ほかの猫がいると食べない
+- KNOWN.azuki 2：静かな人が好き
+- KNOWN.shiratama 1：耳が聞こえない。戸の開け閉めが危ない
+- KNOWN.shiratama 2：後ろから触られると驚く
+- KNOWN.hachi 1：ひとりになると、ずっと鳴く
+- KNOWN.hachi 2：相手がいるだけ、よく遊ぶ
+- KNOWN.maru 1：高い所へは登れない
+- KNOWN.maru 2：日の当たる床で、昼を過ごす
+- FRESH.goma：助走をつけて、床をすべった。
+- FRESH.arare：初めて、ごまより先に走り出した。
+- FRESH.kinako：台所まで走って、何もなくて戻ってきた。
+- FRESH.konbu：日なたの真ん中で、横になった。
+- FRESH.shijimi：跳んだまま、空中で向きを変えた。
+- FRESH.monaka：会う人みんなに、体をつけて回った。
+- FRESH.kurumi：毛布をかぶったまま、部屋を横切った。
+- FRESH.warabi：掃除の終わった床を、もう一度確かめた。
+- FRESH.yuzu：走りすぎて、曲がれなかった。
+- FRESH.tsukushi：入口に背を向けて、遊び始めた。
+- FRESH.okoge：急に走った。本人も、驚いている。
+- FRESH.ame：一人で追いかけっこをして、一人で勝った。
+- FRESH.mugi：伸びをしてから、店じゅうの人に声をかけた。
+- FRESH.kohaku：走って、跳んで、また走った。
+- FRESH.sumi：自分から、店の真ん中まで歩いてきた。
+- FRESH.kiji：扉に背を向けて、思いきり伸びをした。
+- FRESH.azuki：人の前で、ごろんとおなかを見せた。
+- FRESH.shiratama：日の当たる床で、高く跳んだ。
+- FRESH.hachi：店の端から端まで、二往復した。
+- FRESH.maru：今日は、起きている。みんなが二度見した。
+- NIGHT.goma：羽根を、自分の寝床まで運んでいった。
+- NIGHT.arare：ひざに片足だけのせて、そのまま寝た。
+- NIGHT.kinako：薬の後に、おやつがあることを覚えた。
+- NIGHT.konbu：窓の外を、並んで眺めた。
+- NIGHT.shijimi：引き出しを開けて、得意そうに座った。
+- NIGHT.monaka：ひざの上で、朝の仕事の時間まで動かなかった。
+- NIGHT.kurumi：毛布の端を持ち上げて、入れてくれた。
+- NIGHT.warabi：ほうきと、最後まで勝負した。
+- NIGHT.yuzu：目薬の後、手の中で寝た。
+- NIGHT.tsukushi：車の音がしても、顔を上げなくなった。
+- NIGHT.okoge：背中をさすると、昔の話をするように鳴いた。
+- NIGHT.ame：遊び終わると、体を全部あずけてきた。
+- NIGHT.mugi：今日あったことを、全部話してくれた。
+- NIGHT.kohaku：羽根を三回捕まえて、満足して寝た。
+- NIGHT.sumi：黙って座ると、すみも黙って隣に来た。
+- NIGHT.kiji：戸締まりを、一緒に見て回った。
+- NIGHT.azuki：手の上に、そっとあごをのせた。
+- NIGHT.shiratama：床を軽くたたくと、しっぽで返事をした。
+- NIGHT.hachi：ブラシを、獲物だと思っている。
+- NIGHT.maru：おなかをとかす間に、いびきが始まった。
+- MEETS.goma.play：ひもを追って、鞄の中まで入った。
+- MEETS.goma.pet：なでる手を、頭で押し返した。
+- MEETS.goma.sleep：遊ぶ順番を待つ間に、寝た。
+- MEETS.goma.calm：客の靴を、一足ずつ調べた。
+- MEETS.arare.play：ごまを見てから、そっと前足を出した。
+- MEETS.arare.pet：二回まばたきをして、近くに来た。
+- MEETS.arare.sleep：客の影の中で、丸くなった。
+- MEETS.arare.calm：小さな声で、一度だけ鳴いた。
+- MEETS.kinako.play：ひもは追わず、持っている人を見ている。
+- MEETS.kinako.pet：頬も、背中も、順番に出してきた。
+- MEETS.kinako.sleep：ひざに前足をかけて、寝た。
+- MEETS.kinako.calm：隣に座って、同じ窓を見た。
+- MEETS.konbu.play：ひもの動く先を、読んでいる。
+- MEETS.konbu.pet：一度だけ、手の甲に頬をつけた。
+- MEETS.konbu.sleep：人の足音を聞きながら、寝た。
+- MEETS.konbu.calm：離れた所に座って、帰らなかった。
+- MEETS.shijimi.play：ひもの先でなく、ひもを持つ手を捕まえた。
+- MEETS.shijimi.pet：なでると、手首を抱えて放さない。
+- MEETS.shijimi.sleep：客の鞄に、半分入って寝た。
+- MEETS.shijimi.calm：客の上着の、ポケットの中を見た。
+- MEETS.monaka.play：ひもを踏んで、そのままひざに来た。
+- MEETS.monaka.pet：ひざに乗って、場所を何度も直した。
+- MEETS.monaka.sleep：ひざの上で、重くなった。
+- MEETS.monaka.calm：手の上に、前足を重ねた。
+- MEETS.kurumi.play：毛布の下から、前足だけで遊んだ。
+- MEETS.kurumi.pet：毛布越しに、手に寄りかかった。
+- MEETS.kurumi.sleep：毛布の下から、寝息が聞こえる。
+- MEETS.kurumi.calm：毛布のすき間から、目が合った。
+- MEETS.warabi.play：ひもを追って、白い足を真っ黒にした。
+- MEETS.warabi.pet：前足をそろえて、頭を下げた。
+- MEETS.warabi.sleep：客の荷物の番をしながら、寝た。
+- MEETS.warabi.calm：客の数を数えるように、見回した。
+- MEETS.yuzu.play：ひもに飛びついて、自分も飛んだ。
+- MEETS.yuzu.pet：指を一本ずつ、確かめた。
+- MEETS.yuzu.sleep：客の袖の中で、寝た。
+- MEETS.yuzu.calm：大きな声で、小さなあくびをした。
+- MEETS.tsukushi.play：ひもを追いかけて、途中で外を見た。
+- MEETS.tsukushi.pet：帰る人の足に、体をつけた。
+- MEETS.tsukushi.sleep：客の靴の横で、寝た。
+- MEETS.tsukushi.calm：客と一緒に、外を見た。
+- MEETS.okoge.play：ひもを見て、思い出したように一度だけ跳んだ。
+- MEETS.okoge.pet：腰をなでると、しっぽが立った。
+- MEETS.okoge.sleep：客のひざで、日が動くまで寝た。
+- MEETS.okoge.calm：客の隣で、ゆっくり座り直した。
+- MEETS.ame.play：ひもごと、持っている人を引っ張った。
+- MEETS.ame.pet：頭突きが、少し痛い。
+- MEETS.ame.sleep：客の足を抱えて、寝た。
+- MEETS.ame.calm：窓の外の鳥と、話している。
+- MEETS.mugi.play：ひもを追いながら、ずっとしゃべっている。
+- MEETS.mugi.pet：前足をかけて、返事を待った。
+- MEETS.mugi.sleep：のどの音が、寝息に変わった。
+- MEETS.mugi.calm：隣で、外の車にあいさつした。
+- MEETS.kohaku.play：ひもを捕まえて、そのまま転がった。
+- MEETS.kohaku.pet：頭をぶつけて、なでる手をせがんだ。
+- MEETS.kohaku.sleep：靴にあごをのせて、寝た。
+- MEETS.kohaku.calm：しっぽだけ、まだ遊んでいる。
+- MEETS.sumi.play：ひもの先を、一度だけ触った。
+- MEETS.sumi.pet：手のひらに、そっと額をつけた。
+- MEETS.sumi.sleep：いつの間にか、足元の影で寝ていた。
+- MEETS.sumi.calm：少し離れて、同じほうを見ている。
+- MEETS.kiji.play：遊びながら、扉のほうも見ている。
+- MEETS.kiji.pet：一歩ずつ近づいて、手の下に入った。
+- MEETS.kiji.sleep：片耳だけ、起きている。
+- MEETS.kiji.calm：隣で、店番をしている。
+- MEETS.azuki.play：低くかまえて、おしりを振った。
+- MEETS.azuki.pet：あごの下だけ、なでさせてくれた。
+- MEETS.azuki.sleep：背中を向けて寝た。安心している。
+- MEETS.azuki.calm：手の届く所に、座り直した。
+- MEETS.shiratama.play：指の動きを、先回りした。
+- MEETS.shiratama.pet：目が合うと、まっすぐ歩いてきた。
+- MEETS.shiratama.sleep：足に体をつけて、寝た。
+- MEETS.shiratama.calm：口の動きを、じっと見ている。
+- MEETS.hachi.play：ひもより先に、自分が転んだ。
+- MEETS.hachi.pet：なでる手を、両手でつかまえた。
+- MEETS.hachi.sleep：話の途中で、急に寝た。
+- MEETS.hachi.calm：動くものがなくて、首をかしげた。
+- MEETS.maru.play：寝転んだまま、前足だけで遊んだ。
+- MEETS.maru.pet：おなかを見せて、床に広がった。
+- MEETS.maru.sleep：足の上で、寝てしまった。
+- MEETS.maru.calm：同じ速さで、まばたきをした。
+- PAIRS 1.from：goma
+- PAIRS 1.to：arare
+- PAIRS 1.text：ごまの通った道を、あられが確かめて歩いた。
+- PAIRS 2.from：kinako
+- PAIRS 2.to：goma
+- PAIRS 2.text：きなこの鼻先を、ごまが三回走り抜けた。
+- PAIRS 3.from：shijimi
+- PAIRS 3.to：kinako
+- PAIRS 3.text：しじみの開けた戸棚を、きなこがのぞいた。
+- PAIRS 4.from：okoge
+- PAIRS 4.to：yuzu
+- PAIRS 4.text：おこげのしっぽで、ゆずが遊んでいる。
+- PAIRS 5.from：warabi
+- PAIRS 5.to：tsukushi
+- PAIRS 5.text：わらびが来て、つくしが窓から離れた。
+- PAIRS 6.from：kohaku
+- PAIRS 6.to：hachi
+- PAIRS 6.text：同じ角で、二匹とも転んだ。
+- PAIRS 7.from：mugi
+- PAIRS 7.to：kohaku
+- PAIRS 7.text：鳴き声に向かって、こはくが走った。
+- PAIRS 8.from：kohaku
+- PAIRS 8.to：mugi
+- PAIRS 8.text：着地の音に、むぎが文句を言った。
+- PAIRS 9.from：maru
+- PAIRS 9.to：sumi
+- PAIRS 9.text：まるの背中に、すみが重なった。
+- PAIRS 10.from：sumi
+- PAIRS 10.to：mugi
+- PAIRS 10.text：すみの隣で、むぎが急に小声になった。
+- PAIRS 11.from：hachi
+- PAIRS 11.to：shiratama
+- PAIRS 11.text：はちの宙返りを、しらたまが最後まで見た。
+- PAIRS 12.from：mugi
+- PAIRS 12.to：kiji
+- PAIRS 12.text：鳴き声で、しりとりをしている。
+- PAIRS 13.from：shiratama
+- PAIRS 13.to：kiji
+- PAIRS 13.text：鼻と鼻で、あいさつをした。
+- FAMILIES.aoki.name：青木さん
+- FAMILIES.aoki.looks 1：s-aoki
+- FAMILIES.aoki.facts 1：消防署に勤める。一日おきに、丸一日家にいる
+- FAMILIES.aoki.facts 2：一人暮らし。体を動かすのが好き
+- FAMILIES.aoki.idle：猫の高さまで、ずっと伏せていた。
+- FAMILIES.terada.name：寺田さん夫婦
+- FAMILIES.terada.looks 1：s-terada1
+- FAMILIES.terada.looks 2：s-terada2
+- FAMILIES.terada.facts 1：一階がパン屋。二階で暮らす
+- FAMILIES.terada.facts 2：朝が早く、夜も早い。戸の開け閉めが多い
+- FAMILIES.terada.idle：猫の形のパンの、相談をした。
+- FAMILIES.fujii.name：藤井さん姉弟
+- FAMILIES.fujii.looks 1：s-fujii1
+- FAMILIES.fujii.looks 2：s-fujii2
+- FAMILIES.fujii.facts 1：大学生の姉と弟。交代で家にいる
+- FAMILIES.fujii.facts 2：小さな部屋で、物が少ない
+- FAMILIES.fujii.idle：どちらに来るか、二人で待っていた。
+- FAMILIES.ono.name：大野さん
+- FAMILIES.ono.looks 1：s-ono
+- FAMILIES.ono.facts 1：先生を辞めて、一日中家にいる
+- FAMILIES.ono.facts 2：家じゅうが本。静かな声で話す
+- FAMILIES.ono.idle：猫の本を、猫に読んで聞かせた。
+- FAMILIES.hori.name：堀さん親子
+- FAMILIES.hori.looks 1：s-hori1
+- FAMILIES.hori.looks 2：s-hori2
+- FAMILIES.hori.facts 1：昼は仕事と学校で、夕方まで留守
+- FAMILIES.hori.facts 2：帰ると、寝るまで一緒に過ごす
+- FAMILIES.hori.idle：息子が、猫の種類を全部言った。
+- FAMILIES.nishimura.name：西村さん夫婦
+- FAMILIES.nishimura.looks 1：s-nishimura1
+- FAMILIES.nishimura.looks 2：s-nishimura2
+- FAMILIES.nishimura.facts 1：庭のある広い家。年を取った犬がいる
+- FAMILIES.nishimura.facts 2：部屋が余っている。病院は車で五分
+- FAMILIES.nishimura.idle：家の犬の、いびきの話をした。
+- FAMILIES.yamaguchi.name：山口さん
+- FAMILIES.yamaguchi.looks 1：s-yamaguchi
+- FAMILIES.yamaguchi.facts 1：古い平屋に一人。昼は畑に出る
+- FAMILIES.yamaguchi.facts 2：ほかに猫はいない。縁側がある
+- FAMILIES.yamaguchi.idle：お茶を飲んで、畑の話をした。
+- FAMILIES.ogawa.name：小川さん親子
+- FAMILIES.ogawa.looks 1：s-ogawa1
+- FAMILIES.ogawa.looks 2：s-ogawa2
+- FAMILIES.ogawa.facts 1：家にいつも誰かがいる
+- FAMILIES.ogawa.facts 2：二歳の猫がいる。子どもはよく遊ぶ
+- FAMILIES.ogawa.idle：猫の絵を、一枚描いた。
+- FAMILIES.hayashi.name：林さん
+- FAMILIES.hayashi.looks 1：s-hayashi
+- FAMILIES.hayashi.facts 1：夜は勤め。昼はずっと家にいる
+- FAMILIES.hayashi.facts 2：一人で静か。朝、帰ったら遊べる
+- FAMILIES.hayashi.idle：座ったまま、少し眠った。
+- FAMILIES.sakaki.name：榊さん
+- FAMILIES.sakaki.looks 1：s-sakaki
+- FAMILIES.sakaki.facts 1：一人暮らし。昼は家にいる
+- FAMILIES.sakaki.facts 2：静かな家。庭に、紐や道具が多い
+- FAMILIES.sakaki.idle：新聞を、すみまで読んだ。
+- FAMILIES.nakano.name：中野さん
+- FAMILIES.nakano.looks 1：p-nakano
+- FAMILIES.nakano.facts 1：パン屋で働く。昼過ぎから家にいる
+- FAMILIES.nakano.facts 2：二階の部屋に一人。午後によく遊べる
+- FAMILIES.nakano.idle：朝に焼いたパンの話をした。
+- FAMILIES.miura.name：三浦さん家族
+- FAMILIES.miura.looks 1：p-miura2
+- FAMILIES.miura.looks 2：p-miura3
+- FAMILIES.miura.facts 1：昼から子どもが家にいる
+- FAMILIES.miura.facts 2：にぎやかで、毎日よく遊ぶ
+- FAMILIES.miura.idle：順番を守って、順番に手を振った。
+- FAMILIES.saeki.name：佐伯さん
+- FAMILIES.saeki.looks 1：p-saeki
+- FAMILIES.saeki.facts 1：会社勤めで、昼は留守
+- FAMILIES.saeki.facts 2：静かな部屋。寝る所は、はしごの上
+- FAMILIES.saeki.idle：上着の毛を、大事そうに取った。
+- FAMILIES.mizuno.name：水野さん
+- FAMILIES.mizuno.looks 1：p-mizuno
+- FAMILIES.mizuno.facts 1：家で翻訳の仕事。一日中いる
+- FAMILIES.mizuno.facts 2：静かな部屋。机のまわりに線が多い
+- FAMILIES.mizuno.idle：小さな声で、本を読んでいた。
+- FAMILIES.noda.name：野田さん夫婦
+- FAMILIES.noda.looks 1：p-noda1
+- FAMILIES.noda.looks 2：p-noda2
+- FAMILIES.noda.facts 1：七十代の夫婦。いつも家にいる
+- FAMILIES.noda.facts 2：猫と二十年暮らした。走る遊びは難しい
+- FAMILIES.noda.idle：前の猫の写真を、見せてくれた。
+- FAMILIES.kataoka.name：片岡さん夫婦
+- FAMILIES.kataoka.looks 1：p-kataoka1
+- FAMILIES.kataoka.looks 2：p-kataoka2
+- FAMILIES.kataoka.facts 1：十四歳の猫と、静かに暮らす
+- FAMILIES.kataoka.facts 2：通院に慣れている。日の当たる居間がある
+- FAMILIES.kataoka.idle：家の猫の、薬の飲ませ方を教えてくれた。
+- MORE.miura.mugi.go：「だっこは、むぎが来たい時だけ」息子が、紙に書いて冷蔵庫に貼るという。
+- MORE.miura.mugi.after：三浦さんの家のむぎは、二時になると玄関で鳴く。学校の鐘が聞こえるらしい。
+- MORE.miura.sumi.later：友だちの声が響いて、すみは箱の奥へ下がった。静かにできる部屋を、考えてくれるという。
+- MORE.miura.kohaku.go：「走る場所なら、あります」ひもは遊ぶ時だけ、と息子が約束した。
+- MORE.miura.kohaku.after：三浦さんの家では、こはくが先に疲れたことが、まだ一度もない。
+- MORE.miura.kiji.go：「だれかしら、居間にいます」息子が、居間のすみに寝床の場所を空けるという。
+- MORE.miura.kiji.after：三浦さんの家のキジトラは、人数を数えてから寝る。友だちの分も、数える。
+- MORE.miura.azuki.later：「うちは、少しにぎやかすぎるかな」大人だけで、もう一度会いに来ることになった。
+- MORE.miura.shiratama.later：「玄関を、よく開けっぱなしにするんです」内側に柵を付けてから、また話すことになった。
+- MORE.miura.hachi.go：「誰かは、必ず遊べます」はちは、息子の靴ひもをほどいて待っていた。
+- MORE.miura.hachi.after：三浦さんの家のはちは、宿題の上で寝る。宿題は、少し遅れる。
+- MORE.miura.maru.go：「いちばん日の当たる所を、まるにあげる」息子が、床に線を引くという。
+- MORE.miura.maru.after：三浦さんの家のまるは、床の線から、少しはみ出して寝ている。
+- MORE.saeki.mugi.later：「昼は、鳴いても誰もいないんですね」働き方を変えられる春に、また話すことになった。
+- MORE.saeki.sumi.go：持病のことを、先に話した。「静かなのだけが、取り柄の部屋です」通院は、土曜に行くという。
+- MORE.saeki.sumi.after：佐伯さんの家のすみは、帰る時間になると、玄関の見える棚にいる。
+- MORE.saeki.kohaku.later：「帰るのが、遅い日もあって」遊ぶ時間を作ってから、もう一度来ることになった。
+- MORE.saeki.kiji.later：「昼は、誰も見えない部屋になります」一緒にいられる時間を作ってから、また来ることになった。
+- MORE.saeki.azuki.go：「一人と一匹が、ちょうどいいです」あずきは、佐伯さんの鞄の匂いを長く嗅いだ。
+- MORE.saeki.azuki.after：佐伯さんの家のあずきは、鞄の上で帰りを待つ。鞄は、二つになった。
+- MORE.saeki.shiratama.go：「玄関は、二重になっています」帰った時は、先に灯りをつけると決めた。
+- MORE.saeki.shiratama.after：佐伯さんが灯りをつけると、しらたまが伸びをして出てくる。
+- MORE.saeki.hachi.later：「昼の間、ずっと鳴かせてしまう」もう一匹迎えることも考えて、また来るという。
+- MORE.saeki.maru.later：「寝る所が、はしごの上なんです」床で寝る支度をしてから、もう一度話すことになった。
+- MORE.mizuno.mugi.go：「返事なら、一日中できます」むぎが鳴くたび、水野さんは小さくうなずいた。
+- MORE.mizuno.mugi.after：水野さんの家のむぎは、訳に詰まると鳴く。だいたい、合っている。
+- MORE.mizuno.sumi.go：持病のことを、先に話した。「電話も、鳴らないようにしてあります」すみは、本の陰に座った。
+- MORE.mizuno.sumi.after：水野さんの家のすみは、辞書の隣が定位置になった。
+- MORE.mizuno.kohaku.later：「机の下が、線だらけで」全部しまえる棚が届いたら、また来ることになった。
+- MORE.mizuno.kiji.go：「机から、部屋じゅう見えます」キジトラは、椅子の横で鳴くのをやめた。
+- MORE.mizuno.kiji.after：水野さんの家のキジトラは、椅子が鳴ると顔を上げ、また寝る。
+- MORE.mizuno.azuki.go：「話しかけるのは、訳す時だけです」あずきは、その声に耳を向けた。
+- MORE.mizuno.azuki.after：水野さんの家のあずきは、原稿の束を枕にしている。
+- MORE.mizuno.shiratama.go：「顔を上げれば、目が合う机にします」戸には、鈴でなく札を付けるという。
+- MORE.mizuno.shiratama.after：水野さんの家のしらたまは、机の向かいで、画面をのぞき込んでいる。
+- MORE.mizuno.hachi.go：「一時間ごとに、休憩があります」その休憩を、遊ぶ時間にするという。
+- MORE.mizuno.hachi.after：水野さんの家のはちは、休憩の時間を、水野さんより正しく知っている。
+- MORE.mizuno.maru.go：「窓の下に、寝床を置けます」まるは、水野さんの膝掛けに乗った。
+- MORE.mizuno.maru.after：水野さんの家のまるは、日なたと机の間を、一日一往復する。
+- MORE.noda.mugi.go：「一日中、話し相手がいるよ」抱き上げなくても、隣にいればいいと言った。
+- MORE.noda.mugi.after：野田さんの家のむぎは、夫婦の話に、必ず途中から入ってくる。
+- MORE.noda.sumi.go：持病のことを、先に話した。「病院なら、二人とも通い慣れてる」もしもの時は、娘さんが迎えに来る。
+- MORE.noda.sumi.after：野田さんの家のすみは、薬の時間が、三人おそろいになった。
+- MORE.noda.kohaku.later：「走るのには、もう付き合えないなあ」遊びに来てくれる孫のことを、聞いてみるという。
+- MORE.noda.kiji.go：「どっちかは、必ず見える所にいるよ」鳴いたら、二人で返事をするという。
+- MORE.noda.kiji.after：野田さんの家のキジトラは、縁側と台所の、ちょうど間で寝ている。
+- MORE.noda.azuki.go：「急がないよ。二十年、猫とそうしてきた」あずきは、二人の間まで来た。
+- MORE.noda.azuki.after：野田さんの家のあずきは、こたつの、いちばん静かな角にいる。
+- MORE.noda.shiratama.go：「足音で分からないなら、手を振ろう」二人とも、前から近づいた。
+- MORE.noda.shiratama.after：野田さんの家のしらたまは、手を振ると、しっぽを振り返す。
+- MORE.noda.hachi.later：「元気だねえ。こっちが先に寝ちゃうよ」もう少し落ち着いた頃に、また会いに来るという。
+- MORE.noda.maru.go：「年寄り同士、よろしく」もしもの時は、娘さんが迎えに来ると約束した。
+- MORE.noda.maru.after：野田さんの家のまるは、昼寝の時間が、三人そろってきた。
+- MORE.kataoka.mugi.go：「うちの子は、もう耳が遠いので」にぎやかな返事も、大丈夫だという。
+- MORE.kataoka.mugi.after：片岡さんの家のむぎは、年上の猫の隣で、少し小さな声で鳴く。
+- MORE.kataoka.sumi.go：持病のことを、先に話した。「薬なら、毎日やっています」部屋は、しばらく分けるという。
+- MORE.kataoka.sumi.after：片岡さんの家のすみは、年上の猫と、窓の両端に座っている。
+- MORE.kataoka.kohaku.later：「うちのおばあちゃんが、びっくりしちゃうかな」部屋を分ける工夫をして、また来るという。
+- MORE.kataoka.kiji.go：「昼も、猫と私がいますから」年上の猫とは、ふすま越しに始める。
+- MORE.kataoka.kiji.after：片岡さんの家のキジトラは、ふすまの向こうの猫と、朝の挨拶をする。
+- MORE.kataoka.azuki.later：「猫がいる家は、この子にはつらいですね」二部屋を行き来できるか、試してみるという。
+- MORE.kataoka.shiratama.go：「戸は、必ず閉める癖がついています」年上の猫とは、ガラス越しに始める。
+- MORE.kataoka.shiratama.after：片岡さんの家のしらたまは、年上の猫の歩く先を、いつも見ている。
+- MORE.kataoka.hachi.later：「十四歳に、子猫の相手は重いかしら」もう少し大きくなったら、また会うことになった。
+- MORE.kataoka.maru.go：「日なたなら、二匹分あります」まるは、奥さんの上着の上で寝た。
+- MORE.kataoka.maru.after：片岡さんの家の日なたには、丸い背中が二つ並んでいる。
+- NEWS 1：まだ棚の奥にいる。ごはんは、夜のうちに空になった。
+- NEWS 2：夜中に、家じゅうを見て回っていた。
+- NEWS 3：初めて、同じ部屋で寝た。
+- NEWS 4：隠れる場所を、二つ決めたようだ。
+- LAST_DAY.shy.family：「まだ、遠くから見られています。でも、急がずに待ちたいです」
+- LAST_DAY.shy.cat：ごはんは食べている。歩き回るのは、家の人が寝てからだという。
+- LAST_DAY.calm.family：「{names}と、これからも一緒に暮らしたいです」
+- LAST_DAY.calm.cat：ごはんを残さず、同じ部屋で寝ている。家の人の足音に、もう驚かない。
+- CLOSER：家の人のいる部屋で、初めて眠ったという。
+- COME_BACK：一度、施設に帰ってきた。家の人とは、また相談する。
+- ALONE 1：夜のうちに、皿が空になっていた。
+- ALONE 2：通りかかると、箱から顔を出していた。
+- ALONE 3：仲間の足に、体をつけてきたという。
+- AGAIN：「この前の話、家で考えて、支度してきました」写真を見せながら、ひとつずつ話してくれた。
+- AFTER：の家で、新しい居場所を見つけた。
+- SHOP.cell.name：個室を増やす
+- SHOP.cell.note：受け入れられる猫が、一匹増える
+- SHOP.hall.name：大部屋を広げる
+- SHOP.hall.note：寝床が二つ増える
+- SHOP.foster.name：預かりさんの支度
+- SHOP.foster.note：預かってもらえる猫が、一匹増える
+- SHOP.den.name：隠れ家の寝床
+- SHOP.den.note：怖がりの猫が、少し早く落ち着く
+- SHOP.tower.name：猫の塔
+- SHOP.tower.note：大部屋の猫が、一日休めば元気になる
+- SHOP.board.name：町の掲示板
+- SHOP.board.note：会いたいという手紙が、早く届く
+- SHOP.fund.name：治療の積み立て
+- SHOP.fund.note：検査が、三枚安くなる
+- TEXT.first.sumi：施設の朝。仲間が、ごはんと掃除を始めている。
+すみは、また少し隠れている。そばに行ってみよう。
+- TEXT.first.elder：施設の朝。仲間が、ごはんと掃除を始めている。
+家族を探すために、写真を撮ってみよう。
+- TEXT.first.none：施設の朝。洗った毛布を敷いた個室が、空いている。
+電話が鳴った。迎えに行こう。
+- TEXT.starts 2：夏。町の人から、寄付が届いた。
+今日から、奥の部屋で猫カフェを開ける。
+- TEXT.starts 3：秋。台風の後で、相談の電話が増えた。
+- TEXT.ends 1：春の猫に、みんな家族ができた。
+- TEXT.ends 2：夏の六匹も、行き先が決まった。
+- TEXT.ends 3：秋の六匹も、行き先が決まった。
+- TEXT.next 1：空いた個室に、洗った毛布を敷いた。
+電話が鳴る。町の人からの、相談だった。
+- TEXT.next 2：譲渡会の札をしまうと、風が涼しい。
+電話が鳴る。
+- TEXT.next 3：壁の写真が、二段になった。
+朝になれば、また電話が鳴る。
+- HOMES.yamaguchi.quiet：+鳥の声くらいしか、しない家だよ
+- HOMES.yamaguchi.company：-昼は畑で、ずっとは居てやれないな
+- HOMES.yamaguchi.play：-走り回る相手は、この年だと難しいな
+- HOMES.yamaguchi.care：+薬の時間なら、畑仕事より正確だよ
+- HOMES.yamaguchi.alone：+猫は、この子だけにするよ
+- HOMES.yamaguchi.door：-縁側を、開けたままにする癖があってね
+- HOMES.ogawa.quiet：-子どもの声が、朝から響くんです
+- HOMES.ogawa.company：+家には、いつも誰かがいます
+- HOMES.ogawa.play：+遊ぶ係は、もう決まっています
+- HOMES.ogawa.care：+薬の表を作って、冷蔵庫に貼ります
+- HOMES.ogawa.alone：-うちには、二歳の猫がいて
+- HOMES.ogawa.door：+玄関の内側に、柵を付けてあります
+- HOMES.hayashi.quiet：+昼は、家じゅう寝静まっています
+- HOMES.hayashi.company：-夜の間、ひとりにしてしまいます
+- HOMES.hayashi.play：+帰った朝に、一時間遊べます
+- HOMES.hayashi.care：-夜勤の日の薬を、どうしようか
+- HOMES.hayashi.alone：+自分と猫、ひとりずつがいいです
+- HOMES.hayashi.door：+窓には、全部鍵を足しました
+- HOMES.sakaki.quiet：+音の出る物は、時計くらいです
+- HOMES.sakaki.company：+昼も夜も、だいたい家におります
+- HOMES.sakaki.play：-ひざが悪くて、追いかけられません
+- HOMES.sakaki.care：+薬は、わたしも毎日飲んでいます
+- HOMES.sakaki.alone：+猫を迎えるのは、初めての一匹です
+- HOMES.sakaki.door：-庭の戸が、古くて閉まりにくい
+- HOMES.nakano.quiet：+午後は、静かに寝ているだけです
+- HOMES.nakano.company：-朝は暗いうちに、出てしまうので
+- HOMES.nakano.play：+午後いっぱい、付き合えます
+- HOMES.nakano.care：-朝の薬の時間に、もう家にいなくて
+- HOMES.nakano.alone：+ほかに猫はいません
+- HOMES.nakano.door：-戸を開けると、すぐ階段なんです
+- HOMES.miura.quiet：-友だちが来ると、とてもにぎやかで
+- HOMES.miura.company：+昼から、子どもが帰ってきます
+- HOMES.miura.play：+遊ぶ時間なら、いくらでもあります
+- HOMES.miura.care：-朝は戦争で、薬を忘れそうです
+- HOMES.miura.alone：+ほかに猫はいません
+- HOMES.miura.door：-玄関を、よく開けっぱなしにします
+- HOMES.saeki.quiet：+静かなのだけが、取り柄の部屋です
+- HOMES.saeki.company：-昼は、誰もいない部屋になります
+- HOMES.saeki.play：-帰りが遅い日は、遊べないかも
+- HOMES.saeki.care：+土曜に、必ず病院へ行けます
+- HOMES.saeki.alone：+一人と一匹が、ちょうどいいです
+- HOMES.saeki.door：+玄関は、二重になっています
+- HOMES.mizuno.quiet：+電話も、鳴らないようにしてあります
+- HOMES.mizuno.company：+一日中、同じ部屋にいます
+- HOMES.mizuno.play：+一時間ごとの休憩を、遊ぶ時間にします
+- HOMES.mizuno.care：+薬は、仕事の締め切りより守ります
+- HOMES.mizuno.alone：+この部屋に、猫は一匹で十分です
+- HOMES.mizuno.door：-風を通すのに、窓を開けるんです
+- HOMES.noda.quiet：+二人とも、声が小さくてね
+- HOMES.noda.company：+一日中、話し相手がいるよ
+- HOMES.noda.play：-走るのには、もう付き合えないなあ
+- HOMES.noda.care：+病院なら、二人とも通い慣れてる
+- HOMES.noda.alone：+次の猫は、一匹だけと決めてるよ
+- HOMES.noda.door：+戸締まりは、二人で二回見るよ
+- HOMES.kataoka.quiet：+年上の猫に合わせて、静かな家です
+- HOMES.kataoka.company：+昼も、年上の猫がそばにいます
+- HOMES.kataoka.play：-おばあちゃん猫が、びっくりするかしら
+- HOMES.kataoka.care：+薬なら、毎日やっています
+- HOMES.kataoka.alone：-猫のいる家では、つらいでしょうか
+- HOMES.kataoka.door：+戸は、必ず閉める癖がついています
+- HOMES.aoki.quiet：+一人なので、家では静かです
+- HOMES.aoki.company：-勤めの日は、丸一日留守になります
+- HOMES.aoki.play：+休みの日は、一日付き合えます
+- HOMES.aoki.care：-勤めの日の薬を、頼む人を探します
+- HOMES.aoki.alone：+猫は、この子だけです
+- HOMES.aoki.door：+戸締まりの確認は、仕事みたいなものです
+- HOMES.terada.quiet：-朝四時から、機械の音がするんです
+- HOMES.terada.company：+二階に上がれば、いつも誰かいます
+- HOMES.terada.play：+店を閉めたら、二人で遊びます
+- HOMES.terada.care：+時間を守るのは、パンで慣れています
+- HOMES.terada.alone：+猫は、初めてです
+- HOMES.terada.door：-店の戸が、一日中開いたり閉まったりで
+- HOMES.fujii.quiet：+物が少ないので、音も少ないです
+- HOMES.fujii.company：+どちらかは、必ず家にいます
+- HOMES.fujii.play：+遊ぶ順番で、もうけんかしました
+- HOMES.fujii.care：-病院のお金を、もう少し貯めてから
+- HOMES.fujii.alone：+二人と一匹が、ちょうどの部屋です
+- HOMES.fujii.door：+戸は一つだけ。合図を決めました
+- HOMES.ono.quiet：+大きな声は、教室に置いてきました
+- HOMES.ono.company：+一日中、本を読んでいます
+- HOMES.ono.play：-本の山が、崩れてしまうかしら
+- HOMES.ono.care：+予定表を書くのは、得意なんです
+- HOMES.ono.alone：+生徒は、一匹だけにします
+- HOMES.ono.door：+戸の前に、本棚を動かしました
+- HOMES.hori.quiet：+昼は留守なので、とても静かです
+- HOMES.hori.company：-夕方まで、誰もいなくて
+- HOMES.hori.play：+宿題の後は、全部この子の時間です
+- HOMES.hori.care：+朝と夜なら、二人とも家にいます
+- HOMES.hori.alone：+ほかに猫はいません
+- HOMES.hori.door：+出かける前に、二人で鍵を見ます
+- HOMES.nishimura.quiet：+離れた部屋を、一つ使えます
+- HOMES.nishimura.company：+犬も、わたしたちも、一日中います
+- HOMES.nishimura.play：+廊下が長くて、走り放題です
+- HOMES.nishimura.care：+病院は、車で五分です
+- HOMES.nishimura.alone：+犬は寝てばかりで、猫はいません
+- HOMES.nishimura.door：-犬の出入りで、庭の戸を開けるんです
+- HAVE.alone：うちには、もう{cat}がいるから
+- HAVE.company：昼も、{cat}が一緒にいます
+- TOGETHER：二匹なら、留守の間もさみしくないかな
+- LATER：支度をして、また会いに来ることになった。
+- FOLLOW 1：{mate}が食べる音を聞いて、皿まで来た。
+- FOLLOW 2：{mate}の後ろから、顔を出した。
+- FOLLOW 3：{mate}のまねをして、人の手に近づいた。
+- OVER.come：{family}の家で、入院する人が出た。家が落ち着くまで、{cat}を預かる。
+- OVER.leave：元気になったと、{family}が迎えに来た。{cat}は、自分から鞄に入った。
+- OVER.stay：施設の匂いを、覚えていた。写真を撮って、{family}に送った。
+- goma.nod：ごまは、もう鞄の中を調べている。
+- goma.after：朝になると、家じゅうの戸の前を見回る。
+- arare.nod：あられは、目を細めて座り直した。
+- arare.after：いちばん静かな椅子を見つけて、家の人に教えてくれた。
+- kinako.nod：きなこは、話している人の口元を見ている。
+- kinako.after：薬の時間になると、自分から台所で待っている。
+- konbu.nod：こんぶは、窓の鍵の音を聞いて、目を閉じた。
+- konbu.after：窓辺で風の音を聞いて、外へは行かずに寝る。
+- shijimi.nod：しじみは、家の間取りの紙に座った。
+- shijimi.after：新しい鍵を三日見つめて、開けるのをあきらめた。
+- monaka.nod：もなかは、いつの間にかひざの上にいる。
+- monaka.after：好きな物の一覧に、四枚目が増えた。
+- kurumi.nod：くるみは、毛布から顔を全部出した。
+- kurumi.after：毛布の外で寝る日が、週に二日になった。
+- warabi.nod：わらびは、書類の上に白い前足を置いた。
+- warabi.after：家の仕事を、一つ残らず見張っている。
+- yuzu.nod：ゆずは、靴ひもと戦っている。
+- yuzu.after：両方の目で、家じゅうの虫を見つけてくる。
+- tsukushi.nod：つくしは、二人の車の音を覚えようとしている。
+- tsukushi.after：車の音が帰ってくると、玄関に座って待っている。
+- okoge.nod：おこげは、声のするほうへ顔を向けた。
+- okoge.after：日なたの場所を、家の人に毎日教えている。
+- ame.nod：あめは、頭突きであいさつをした。
+- ame.after：一日の最後に、家の人に頭突きをして寝る。
 
 ## 町の相談と、決まりのメモ
 
@@ -820,7 +1602,7 @@
 - REAL.title：現実の町では
 - REAL.lines 1：2024年度に、全国の自治体が引き取った猫は22,010匹。新しい家へ譲渡された猫は16,854匹。（環境省の統計）
 - REAL.lines 2：猫は室内で飼う。手術をする。マイクロチップの登録を、今の住所にしておく。それだけで、鳴らずに済む電話がある。
-- TOWN.open：施設ができると、電話が増えた。ぜんぶには、手が回らないかもしれない。
+- TOWN.open：施設が知られるようになって、電話が増えた。ぜんぶには、手が回らないかもしれない。
 - TOWN.hint：ひとつの相談で会った人が、別の相談を助けてくれることがある。
 - TOWN.left：今回は、動けなかった。
 - TOWN.finaleQuiet：夕方、店の電話が鳴らない日があった。町の誰かが、先に気づいてくれたのだと思う。
@@ -1028,6 +1810,67 @@
 - SLEEP.kohaku.lines.bed：夜、こはくは{where}の寝床を何度も踏んで、急に眠った。
 - SLEEP.kohaku.lines.den：夜、こはくは{where}の隠れ箱に頭だけ入れて眠っていた。
 - SLEEP.kohaku.none：夜、こはくは走っていた床の真ん中で、そのまま眠った。
+
+## 縁のある人の手伝い
+
+- KIN.miura.hello：「うちは人の出入りだけは多いんです。声をかけるなら、任せてください」
+- KIN.miura.deep.case：park
+- KIN.miura.deep.label：友だちの家に声をかけてもらう
+- KIN.miura.deep.text：三浦さんの声かけで、話し合いに十人が集まった。息子さんは、いちばん前に座っていた。
+- KIN.miura.deep.after：三浦さんの息子さんは、友だちと当番の日を取り合っている。
+- KIN.miura.light.case：lost
+- KIN.miura.light.label：警察と窓口への届けを任せる
+- KIN.miura.light.text：三浦さん親子が、届けを出してくれた。息子さんは、猫の絵に特徴を書き込んで渡したという。
+- KIN.miura.light.after：三浦さんの息子さんが描いた絵は、まだ窓口の壁にある。
+- KIN.saeki.hello：「平日の昼は動けません。でも、会社の帰りなら毎日通ります」
+- KIN.saeki.deep.case：lost
+- KIN.saeki.deep.label：帰り道の駅に、貼り紙を頼む
+- KIN.saeki.deep.text：佐伯さんが、会社から帰るたびに一駅ずつ降りて、貼り紙を頼んでくれた。
+- KIN.saeki.deep.after：佐伯さんの所に、飼い主さんからお礼の葉書が届いた。
+- KIN.saeki.light.case：lease
+- KIN.saeki.light.label：預かり先探しを任せる
+- KIN.saeki.light.text：佐伯さんが会社で聞いて回り、三か月預かってくれる人を見つけた。森さんは、週末ごとに会いに行く。
+- KIN.saeki.light.after：佐伯さんは、預かり先の同僚から猫の写真を毎朝もらっている。
+- KIN.mizuno.hello：「外を回るのは苦手です。電話と、文章なら」
+- KIN.mizuno.deep.case：lease
+- KIN.mizuno.deep.label：約束を、書面の言葉にしてもらう
+- KIN.mizuno.deep.text：水野さんが、話し合いで出た約束を、読み違えのない短い文に直してくれた。
+- KIN.mizuno.deep.after：水野さんの書いた文は、大家さんがほかの部屋の契約にも使っている。
+- KIN.mizuno.light.case：lost
+- KIN.mizuno.light.label：届けと、電話番を任せる
+- KIN.mizuno.light.text：水野さんが届けを出し、家で電話を受けてくれることになった。猫は、近所の人が預かっている。
+- KIN.mizuno.light.after：水野さんの机には、迷い猫の特徴を書いた紙が、まだ貼ってある。
+- KIN.noda.hello：「待つことなら、二人とも慣れております」
+- KIN.noda.deep.case：many
+- KIN.noda.deep.label：高田さんを、一緒に訪ねてもらう
+- KIN.noda.deep.text：野田さん夫婦は、戸の外で前の猫の話をした。高田さんは、戸を閉めずに最後まで聞いていた。
+- KIN.noda.deep.after：野田さん夫婦と高田さんは、月に一度、猫の話をしている。
+- KIN.noda.light.case：park
+- KIN.noda.light.label：朝の片づけを任せる
+- KIN.noda.light.text：野田さん夫婦が、餌をやる人と並んで皿を洗うようになった。榊さんの庭のごみも、少し減った。
+- KIN.noda.light.after：野田さん夫婦の朝の散歩は、公園を一周してから帰る。
+- KIN.kataoka.hello：「かかりつけの先生とは、長い付き合いです。空いている部屋もあります」
+- KIN.kataoka.deep.case：park
+- KIN.kataoka.deep.label：手術の日を、病院に相談してもらう
+- KIN.kataoka.deep.text：片岡さんのかかりつけの先生が、六匹ぶんの手術の日を空けてくれた。送り迎えの車も出してくれた。
+- KIN.kataoka.deep.after：片岡さんは、公園の猫の通院の記録をつけている。
+- KIN.kataoka.light.case：many
+- KIN.kataoka.light.label：三匹の預かりを任せる
+- KIN.kataoka.light.text：高田さんが三匹を選び、書面を交わした。片岡さんは、先の猫と離れた空き部屋で預かってくれた。
+- KIN.kataoka.light.after：片岡さんの空き部屋から、三匹とも新しい家へ行った。部屋は、また空けてある。
+- KIN_TEXT.title：縁のある人に頼む
+- KIN_TEXT.rule：一家族に頼めるのは、一度だけ。ひとつの相談で頼めるのは、一家族まで。
+- KIN_TEXT.book：縁
+- KIN_TEXT.hint：第1章で会った家族も、一度ずつ手を貸してくれる。
+- KIN_TEXT.shorter：力を合わせる日が、一日短くなる
+- KIN_TEXT.entrust：代わりに動いてくれる。0日
+- KIN_TEXT.home：{cat}の写真を見せてくれた。
+- KIN_TEXT.apart：猫を迎える話は、まとまらなかった。それでも、電話には出てくれた。
+- TRACE.many：高田さんに教わって、低い棚に布を垂らした。怖がりの猫の、隠れ家になる。
+- TRACE.park：公園の当番を続ける榊さんが、「うちも、一匹なら」と言った。
+- TRACE.lease：大家さんの紙を見て越してきた中野さんが、「猫、迎えられますか」と訪ねてきた。
+- TRACE.lost：入り口の横に、窓口の人が机を出してくれる。マイクロチップの登録を、ここで直せる。
+- TRACE.kin：{names}が、看板を付けるのを手伝ってくれた。
 
 ## 店に置く物
 

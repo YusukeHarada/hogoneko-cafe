@@ -7,6 +7,9 @@ import { MATCHES } from '../src/data/matches.ts'
 import { MOMENTS } from '../src/data/moments.ts'
 import * as chapters from '../src/data/chapters.ts'
 import * as rooms from '../src/data/rooms.ts'
+import * as kin from '../src/data/kin.ts'
+import * as loop from '../src/loop/data.ts'
+import * as more from '../src/loop/more.ts'
 import * as town from '../src/data/town.ts'
 import * as texts from '../src/data/texts.ts'
 import type { CareAct } from '../src/data/types.ts'
@@ -65,10 +68,17 @@ const walk = (label: string, v: unknown): void => {
 for (const [k, v] of Object.entries(texts)) if (!['ITEM_IDS', 'TITLE'].includes(k)) walk(k, v)
 out.push('', '## 第2章「保護施設」と第3章「保護猫カフェ」', '')
 for (const [k, v] of Object.entries(chapters)) if (!k.endsWith('_IDS')) walk(k, v)
+out.push('', '## 施設の一日', '')
+const LOOP = ['WAYS', 'CATS', 'CAME', 'TURNS', 'KNOWN', 'FRESH', 'NIGHT', 'MEETS', 'PAIRS', 'FAMILIES', 'MORE', 'NEWS', 'LAST_DAY', 'CLOSER', 'COME_BACK', 'ALONE', 'AGAIN', 'AFTER', 'SHOP', 'TEXT'] as const
+for (const k of LOOP) walk(k, loop[k])
+for (const k of ['HOMES', 'HAVE', 'TOGETHER', 'LATER', 'FOLLOW', 'OVER'] as const) walk(k, more[k])
+for (const [k, c] of Object.entries(more.NEW)) { walk(`${k}.nod`, c.nod); walk(`${k}.after`, c.after) }
 out.push('', '## 町の相談と、決まりのメモ', '')
 for (const [k, v] of Object.entries(town)) if (!k.endsWith('_IDS')) walk(k, v)
 out.push('', '## 相手の家を整える', '')
 for (const [k, v] of Object.entries(rooms)) if (!k.endsWith('_IDS')) walk(k, v)
+out.push('', '## 縁のある人の手伝い', '')
+for (const [k, v] of Object.entries(kin)) walk(k, v)
 out.push('', '## 店に置く物', '')
 for (const f of Object.values(FURNITURE)) { line('名前', f.name); line('　猫が来た時', f.visit) }
 writeFileSync(new URL('../docs/DRAFTS.md', import.meta.url), out.join('\n') + '\n')

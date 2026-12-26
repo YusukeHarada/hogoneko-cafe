@@ -1,17 +1,18 @@
+import { CATS } from '../data/cats.ts'
 import { useId } from 'react'
-import type { Newcomer, Resident } from '../data/chapters.ts'
-import { infoOf } from '../game/chapters.ts'
+import type { Newcomer } from '../data/chapters.ts'
 import { MOOD_LABELS, type Gesture, type Mood } from '../data/reactions.ts'
 import type { CatId } from '../data/types.ts'
+import type { NewCat } from '../loop/more.ts'
 import { Art } from './Art.tsx'
 
 /** kiji は、保護依頼の電話のキジトラ。chacha と gin は、遊んでくれた人の家の二匹 */
-export type Look = CatId | 'kiji' | 'sora' | 'chacha' | 'gin' | Newcomer
+export type Look = CatId | 'kiji' | 'sora' | 'chacha' | 'gin' | Newcomer | NewCat
 
 /** 絵の猫の大きさを、箱庭の寸法に合わせる */
 const FIT = 0.82
 /** 体が小さい猫は、顔の位置も低い */
-const FACE: Partial<Record<Look, [number, number, number]>> = { kohaku: [10, -89, 0.8], hachi: [11, -100, 0.9] }
+const FACE: Partial<Record<Look, [number, number, number]>> = { kohaku: [10, -89, 0.8], hachi: [11, -100, 0.9], yuzu: [11, -100, 0.9] }
 
 /** 顔だけを丸く切り抜く。中心が (x, y)、半径は約 38 */
 export function Head({ cat, x, y }: { cat: Look; x: number; y: number }) {
@@ -42,6 +43,6 @@ export function CatFigure({ cat, mood, gesture = 'still' }: { cat: Look; mood: M
   )
 }
 
-export function CatPortrait({ cat, mood }: { cat: Resident; mood: Mood }) {
-  return <svg className="portrait" viewBox={mood === 'normal' ? (cat === 'kohaku' ? '72 66 112 96' : '58 30 138 118') : '44 62 154 132'} role="img" aria-label={`${infoOf(cat).name}。${MOOD_LABELS[mood]}`}><CatFigure cat={cat} mood={mood} /></svg>
+export function CatPortrait({ cat, mood }: { cat: CatId; mood: Mood }) {
+  return <svg className="portrait" viewBox={mood === 'normal' ? (cat === 'kohaku' ? '72 66 112 96' : '58 30 138 118') : '44 62 154 132'} role="img" aria-label={`${CATS[cat].name}。${MOOD_LABELS[mood]}`}><CatFigure cat={cat} mood={mood} /></svg>
 }
