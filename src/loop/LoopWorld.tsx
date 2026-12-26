@@ -45,6 +45,13 @@ const Item = ({ id, x, y, children }: { id: FurnitureId; x: number; y: number; c
 const ON: Partial<Record<FurnitureId, [number, number, number]>> = { box: [0, 1, 1], cushion: [0, 1, 2], tower: [0, 0, 22], plant: [8, 8, 0], books: [8, 8, 0], counter: [9, 9, 0], table1: [9, 9, 0], table2: [9, 9, 0] }
 /** 施設の寝床。art/props.py の LOOP_BEDS と同じ */
 const BACK: [number, number][] = [2, 3, 4, 1, 5, 0, 6, 7].map((i) => [18 + i * 19, 29])
+/** 相手をしていない時の、好きな所。壁の段・高い通り道・ソファ。猫ごとに決まっていて、重ならない */
+const PERCH: Record<Cat, [number, number, number]> = {
+  kohaku: [4.5, 70, 42], hachi: [4.5, 112, 42], sumi: [4.5, 91, 42], shiratama: [4.5, 134, 21],
+  mugi: [8.5, 96, 8.4], maru: [8.5, 62, 8.4], azuki: [8.5, 118, 8.4], kiji: [8.5, 78, 8.4],
+}
+/** 猫や客の前にあると、姿を隠してしまう背の高い家具 */
+const TALL: FurnitureId[] = ['tower', 'books', 'plant', 'counter', 'table1', 'table2']
 const BOX: [number, number, number, number] = [-27, 72, 248, 196]
 const spotOf = (s: Loop, cell: number): [number, number, number] => { const [x, y] = cellAt(cell); const g = goodAt(s, cell); const o = g ? ON[g]! : [0, 2, 0]; return [x + o[0], y + o[1], o[2]] }
 
@@ -185,6 +192,8 @@ export function LoopWorld({ s, free, ready, held, setHeld, onPut, onShow, step, 
     if (g) { const [x, y] = cellAt(g.cell); return { p: [x + 12, y + 5, 0], depth: x + y + 8 } }
     const cell = seats[c]
     if (cell === undefined) return null
+    // 朝は三回に一回、開店中は床でしぐさを見せる時のほか、壁の段やソファで過ごす
+    if (edit ? ((turn[c] ?? 0) + catsOf(s).indexOf(c)) % 3 === 1 : !goodAt(s, cell) && !(now && 'cat' in now && now.cat === c)) return { p: PERCH[c], depth: PERCH[c][0] + PERCH[c][1] }
     const [x, y, z] = spotOf(s, cell), [a, b] = cellAt(cell)
     return { p: [x, y, z], depth: a + b + (x >= a + 8 ? 6 : 2) }
   }
@@ -216,10 +225,13 @@ export function LoopWorld({ s, free, ready, held, setHeld, onPut, onShow, step, 
     )
   }
   const laid = goodsOf(s).filter((f) => s.goods[f] !== null)
+  // 陰に猫か客がいる家具は、透かす
+  const seen = open ? [...catsOf(s).flatMap((c) => { const at = place(c); return at && at.p[0] > 14 ? [{ at: iso(...at.p), depth: at.depth }] : [] }), ...s.today.guests.map((g) => { const [x, y] = cellAt(g.cell); return { at: iso(x, y), depth: x + y } })] : []
+  const veils = (f: FurnitureId, x: number, y: number) => { const [a, b] = iso(x, y); return TALL.includes(f) && seen.some((o) => o.depth < x + y && Math.abs(o.at[0] - a) < 17 && b - o.at[1] > 3 && b - o.at[1] < 24) }
   const items = [
     ...laid.map((f) => {
       const [x, y] = cellAt(s.goods[f]!)
-      return { depth: x + y, node: <g key={f} data-what={f} pointerEvents={held && edit ? 'none' : undefined} opacity={ghost && held === f ? .35 : 1}>{edit ? <Hit label={GOODS[f].name} selected={held === f} onSelect={() => setHeld(f)}><Item id={f} x={x} y={y}><Furniture id={f} x={x} y={y} opened /></Item></Hit> : <Item id={f} x={x} y={y}><Furniture id={f} x={x} y={y} opened /></Item>}</g> }
+      return { depth: x + y, node: <g key={f} data-what={f} pointerEvents={held && edit ? 'none' : undefined} opacity={ghost && held === f ? .35 : veils(f, x, y) ? .5 : 1}>{edit ? <Hit label={GOODS[f].name} selected={held === f} onSelect={() => setHeld(f)}><Item id={f} x={x} y={y}><Furniture id={f} x={x} y={y} opened /></Item></Hit> : <Item id={f} x={x} y={y}><Furniture id={f} x={x} y={y} opened /></Item>}</g> }
     }),
     ...(s.goods.box != null ? [{ depth: cellAt(s.goods.box)[0] + cellAt(s.goods.box)[1] + 2.5, node: <g key="boxfront" pointerEvents="none"><Item id="box" x={cellAt(s.goods.box)[0]} y={cellAt(s.goods.box)[1]}><At x={cellAt(s.goods.box)[0]} y={cellAt(s.goods.box)[1]}><Art name="boxfront" /></At></Item></g> }] : []),
     ...catsOf(s).flatMap((c) => { const at = place(c); return at ? [{ depth: at.depth, node: figure(c, ...at.p, true) }] : [] }),
