@@ -69,9 +69,9 @@ export const goodsOf = (s: Loop): FurnitureId[] => FURNITURE_IDS.filter((f) => s
 export const goodAt = (s: Loop, cell: number): FurnitureId | null => goodsOf(s).find((f) => s.goods[f] === cell) ?? null
 export const guestAt = (s: Loop, cell: number): Seat | null => s.today.guests.find((g) => g.cell === cell) ?? null
 /** 床のマス。0から5が奥の列、6から11が手前の列 */
-/** カフェの床は 5×3 マス。1マスは約1.4m */
+/** カフェの床は 5×4 マス。1マスは約1.5m */
 export const COLS = 5
-export const FLOOR = Array.from({ length: COLS * 3 }, (_, i) => i)
+export const FLOOR = Array.from({ length: COLS * 4 }, (_, i) => i)
 export const outOf = (s: Loop): Cat[] => catsOf(s).filter((c) => s.cats[c])
 const laid = (s: Loop) => goodsOf(s).filter((f) => s.goods[f] !== null)
 export const outCount = (s: Loop) => outOf(s).length
@@ -215,7 +215,7 @@ export function morning(s: Loop, day: number): Loop {
   const guests: Seat[] = []
   const ease = (c: number) => Math.min(3, ...guests.map((g) => far(g.cell, c))) * 3 + (goodAt(base, c + COLS) ? 0 : 4)
   for (const p of come) {
-    const cell = day === 1 ? 7 : [...free].sort((a, b) => ease(b) - ease(a))[0]
+    const cell = day === 1 ? 12 : [...free].sort((a, b) => ease(b) - ease(a))[0]
     if (cell === undefined) break
     free = free.filter((c) => c !== cell)
     guests.push({ ...p, cell })
@@ -227,7 +227,7 @@ export function morning(s: Loop, day: number): Loop {
   return { ...next, plan: planOf(base, day + 1) }
 }
 export function newLoop(seed: number): Loop {
-  const goods = { box: 0, cushion: 9, tower: 5 } satisfies Partial<Record<FurnitureId, number>>
+  const goods = { box: 1, cushion: 14, tower: 4 } satisfies Partial<Record<FurnitureId, number>>
   if (Object.keys(goods).length !== START_GOODS.length) throw new Error('goods')
   return morning({ v: 1, seed, day: 0, coins: COINS.start, cats: Object.fromEntries(START_CATS.map((c) => [c, false])), last: [], plan: [], goods, size: 0, treats: 0, treated: null, found: [], bonds: {}, homes: [], answered: [], arrivals: 0,
     phase: 'morning', today: { guests: [], moods: {}, arrived: null }, result: null, bought: null, clean: 0, tool: 0 }, 1)

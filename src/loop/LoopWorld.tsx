@@ -34,17 +34,17 @@ function Bubble({ g, glad }: { g: Seat; glad: boolean }) {
   )
 }
 
-// 1m = 24。戸は 2m、人は約 1.55m。人・猫・家具をこの縮尺にそろえる（猫だけは、表情が見えるように少し大きい）
-const PERSON = .42, CAT = .145
-const SIZE: Partial<Record<FurnitureId, number>> = { box: .56, cushion: .56, tower: .86, plant: .7, books: .8, counter: .8, table1: .74, table2: .74 }
-const sizeOf = (f: FurnitureId) => SIZE[f] ?? .8
+// 1m = 20。戸は 2m、人は約 1.55m。人・猫・家具をこの縮尺にそろえる（猫だけは、表情が見えるように少し大きい）
+const PERSON = .36, CAT = .128
+const SIZE: Partial<Record<FurnitureId, number>> = { box: .48, cushion: .48, tower: .72, plant: .58, books: .66, counter: .68, table1: .62, table2: .62 }
+const sizeOf = (f: FurnitureId) => SIZE[f] ?? .66
 /** マスの中心。境の壁から手前だけがカフェ */
-const cellAt = (cell: number): [number, number] => [31 + (cell % COLS) * 31, 86 + Math.floor(cell / COLS) * 33]
+const cellAt = (cell: number): [number, number] => [32 + (cell % COLS) * 30, 59 + Math.floor(cell / COLS) * 31]
 const Item = ({ id, x, y, children }: { id: FurnitureId; x: number; y: number; children: ReactNode }) => { const [a, b] = iso(x, y); return <g transform={`translate(${a} ${b}) scale(${sizeOf(id)}) translate(${-a} ${-b})`}>{children}</g> }
 /** 家具の上での、猫の足元のずれと高さ */
-const ON: Partial<Record<FurnitureId, [number, number, number]>> = { box: [0, 1, 1], cushion: [0, 1, 2], tower: [0, 0, 26.5], plant: [9, 9, 0], books: [9, 9, 0], counter: [11, 11, 0], table1: [11, 11, 0], table2: [11, 11, 0] }
+const ON: Partial<Record<FurnitureId, [number, number, number]>> = { box: [0, 1, 1], cushion: [0, 1, 2], tower: [0, 0, 22], plant: [8, 8, 0], books: [8, 8, 0], counter: [9, 9, 0], table1: [9, 9, 0], table2: [9, 9, 0] }
 /** 施設の寝床。art/props.py の LOOP_BEDS と同じ */
-const BACK: [number, number][] = [[68, 44], [92, 44], [116, 44], [44, 44], [80, 20], [104, 20], [56, 20], [140, 44]]
+const BACK: [number, number][] = [2, 3, 4, 1, 5, 0, 6, 7].map((i) => [18 + i * 19, 29])
 const BOX: [number, number, number, number] = [-27, 72, 248, 196]
 const spotOf = (s: Loop, cell: number): [number, number, number] => { const [x, y] = cellAt(cell); const g = goodAt(s, cell); const o = g ? ON[g]! : [0, 2, 0]; return [x + o[0], y + o[1], o[2]] }
 
@@ -61,7 +61,7 @@ export function fluffs(s: Loop): Fluff[] {
       // 家具の上には落とさない
       let p: [number, number] = [x, y]
       for (let i = 0; i < 9; i++) {
-        p = [Math.min(Math.max(x + (next() - .5) * 62, 22), 165), Math.min(Math.max(y + (next() - .5) * 54, 72), 166)]
+        p = [Math.min(Math.max(x + (next() - .5) * 62, 22), 165), Math.min(Math.max(y + (next() - .5) * 54, 50), 166)]
         if (laid.every(([u, v]) => Math.hypot(p[0] - u, p[1] - v) > 13)) break
       }
       const [a, b] = iso(...p)
@@ -91,8 +91,8 @@ export function LoopWorld({ s, free, ready, held, setHeld, onPut, onShow, step, 
   const at = (e: PointerEvent): [number, number] => { const m = camera.current!.getScreenCTM()!.inverse(); const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m); return [p.x, p.y] }
   const cellFrom = ([a, b]: [number, number]): number | null => {
     const x = b + a / 1.732, y = b - a / 1.732
-    const col = Math.round((x - 31) / 31), row = Math.min(2, Math.max(0, Math.round((y - 86) / 33)))
-    return col >= 0 && col < COLS && y > 66 && y < 176 ? col + row * COLS : null
+    const col = Math.round((x - 32) / 30), row = Math.min(3, Math.max(0, Math.round((y - 59) / 31)))
+    return col >= 0 && col < COLS && y > 43 && y < 176 ? col + row * COLS : null
   }
   // 抜け毛を集める
   const cleaned = s.phase === 'evening' && !playing && !!s.result?.swept
@@ -182,7 +182,7 @@ export function LoopWorld({ s, free, ready, held, setHeld, onPut, onShow, step, 
   const place = (c: Cat): { p: [number, number, number]; depth: number } | null => {
     if (!open || !s.cats[c]) return null
     const g = withWhom(c)
-    if (g) { const [x, y] = cellAt(g.cell); return { p: [x + 14, y + 6, 0], depth: x + y + 8 } }
+    if (g) { const [x, y] = cellAt(g.cell); return { p: [x + 12, y + 5, 0], depth: x + y + 8 } }
     const cell = seats[c]
     if (cell === undefined) return null
     const [x, y, z] = spotOf(s, cell), [a, b] = cellAt(cell)
@@ -227,7 +227,7 @@ export function LoopWorld({ s, free, ready, held, setHeld, onPut, onShow, step, 
     ...(sweeping || cleaned ? [] : s.today.guests).map((g) => {
       const [x, y] = cellAt(g.cell), looks = GUESTS[g.id].looks
       const glad = !!now && now.kind === 'smile' && now.guest === g.id
-      return { depth: x + y, node: <g key={g.id} pointerEvents="none">{looks.map((k, i) => <At key={k} x={x - (looks.length > 1 ? 5 - i * 11 : 0)} y={y + (looks.length > 1 ? 3 - i * 5 : 0)}><g key={glad ? beat : ''} className={glad ? 'glad' : ''}><g transform={`scale(${PERSON})`}><g className={glad ? 'talking' : 'standing'}><Art name={`s-${k}`} /></g></g></g></At>)}</g> }
+      return { depth: x + y, node: <g key={g.id} pointerEvents="none">{looks.map((k, i) => <At key={k} x={x - (looks.length > 1 ? 4 - i * 9.5 : 0)} y={y + (looks.length > 1 ? 3 - i * 5 : 0)}><g key={glad ? beat : ''} className={glad ? 'glad' : ''}><g transform={`scale(${PERSON})`}><g className={glad ? 'talking' : 'standing'}><Art name={`s-${k}`} /></g></g></g></At>)}</g> }
     }),
   ].sort((a, b) => a.depth - b.depth)
 
@@ -235,7 +235,7 @@ export function LoopWorld({ s, free, ready, held, setHeld, onPut, onShow, step, 
   const press = (i: number) => { if (s.goods[held as FurnitureId] !== i) onPut(held as FurnitureId, i); setHeld(null) }
   // 吹き出しが隣と重なる時は、片方を上げる
   const bubbles: Record<string, [number, number]> = {}
-  for (const { id, at: [a, b] } of s.today.guests.map((g) => ({ id: g.id, at: iso(...cellAt(g.cell), 34) })).sort((p, q) => q.at[1] - p.at[1])) {
+  for (const { id, at: [a, b] } of s.today.guests.map((g) => ({ id: g.id, at: iso(...cellAt(g.cell), 29) })).sort((p, q) => q.at[1] - p.at[1])) {
     let y = b
     while (Object.values(bubbles).some(([u, v]) => Math.abs(u - a) < 60 && Math.abs(v - y) < 18)) y -= 6
     bubbles[id] = [a, y]
@@ -249,13 +249,13 @@ export function LoopWorld({ s, free, ready, held, setHeld, onPut, onShow, step, 
           <Ground />
           {(['saeki', 'miura', 'noda'] as const).map((a) => <At key={a} x={LOTS[a].x} y={LOTS[a].y}><Art name={`${a}-lit`} /></At>)}
           <Art name="loop-room" />
-          {s.homes.slice(-5).map((m, i) => <At key={m.cat} x={122 + i * 9.5} y={1} z={42}><g transform="scale(.085)"><circle r="46" fill="#fff" /><Head cat={m.cat} x={0} y={0} /></g></At>)}
+          {s.homes.slice(-5).map((m, i) => <At key={m.cat} x={122 + i * 9.5} y={1} z={35}><g transform="scale(.085)"><circle r="46" fill="#fff" /><Head cat={m.cat} x={0} y={0} /></g></At>)}
         </g>
         {back.map((c, i) => ({ c, p: BACK[i % BACK.length] })).sort((a, b) => a.p[0] + a.p[1] - b.p[0] - b.p[1]).map(({ c, p }) => figure(c, p[0], p[1], 0, false))}
         <g pointerEvents="none"><Art name="loop-wall" /></g>
         {edit && held && FLOOR.map((i) => { const [x, y] = cellAt(i); return <Flat key={i} x={x - 14} y={y - 14} w={28} h={28} fill="#fff" o={ghost && isCat(held) ? .7 : .16} /> })}
-        {cells.map((i) => { const [x, y] = cellAt(i); return <Hit key={i} label={`${['奥', '真ん中', '手前'][Math.floor(i / COLS)]}の、左から${(i % COLS) + 1}番目に置く`} selected={false} onSelect={() => press(i)}><g className="cell"><Flat x={x - 14} y={y - 14} w={28} h={28} fill="#fff" o={.8} /></g></Hit> })}
-        {s.clean > 0 && <g pointerEvents="none" className="gloss">{[24, 78, 132].map((x) => <Flat key={x} x={x} y={70} w={9} h={98} fill="#fff" o={.035 * rankOf(s.clean)} />)}</g>}
+        {cells.map((i) => { const [x, y] = cellAt(i); return <Hit key={i} label={`${`奥から${Math.floor(i / COLS) + 1}列目`}の、左から${(i % COLS) + 1}番目に置く`} selected={false} onSelect={() => press(i)}><g className="cell"><Flat x={x - 14} y={y - 14} w={28} h={28} fill="#fff" o={.8} /></g></Hit> })}
+        {s.clean > 0 && <g pointerEvents="none" className="gloss">{[24, 78, 132].map((x) => <Flat key={x} x={x} y={46} w={9} h={122} fill="#fff" o={.035 * rankOf(s.clean)} />)}</g>}
         {(sweeping || cleaned) && <g pointerEvents="none"><Bin /></g>}
         {sweeping && <g pointerEvents="none" className="dust">
           {dust.map((f, i) => <g key={i} className={swept.has(i) ? 'gone' : ''} style={{ transform: swept.has(i) ? `translate(${BIN[0]}px, ${BIN[1] - 14}px) scale(.3)` : `translate(${f.x.toFixed(1)}px, ${f.y.toFixed(1)}px)` }}><image href={tuftArt(f.cat, i % 4)} x="-12" y="-12" width="24" height="24" transform={`rotate(${f.turn.toFixed(0)}) scale(${(f.r / 5).toFixed(2)})`} /></g>)}
@@ -264,7 +264,7 @@ export function LoopWorld({ s, free, ready, held, setHeld, onPut, onShow, step, 
         {/* 物が多い店では、陰の床が見えるように透かす */}
         <g className={sweeping && laid.length > 4 ? 'see' : ''}>{items.map((x) => x.node)}</g>
         {sweeping && brush && <circle className="brush" pointerEvents="none" cx={brush[0]} cy={brush[1]} r={reach} />}
-        {cleaned && <g pointerEvents="none">{[[22, 140], [60, 88], [88, 156], [126, 112], [150, 150]].map(([x, y]) => <Spark key={x} x={iso(x, y)[0]} y={iso(x, y)[1]} />)}</g>}
+        {cleaned && <g pointerEvents="none">{[[26, 136], [60, 66], [88, 156], [126, 96], [150, 150]].map(([x, y]) => <Spark key={x} x={iso(x, y)[0]} y={iso(x, y)[1]} />)}</g>}
         {(edit || playing) && <g pointerEvents="none" opacity={ghost ? .55 : 1}>
           {edit && catsOf(s).map((c) => {
             const at = place(c), rest = shy(s, c)

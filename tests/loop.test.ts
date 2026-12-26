@@ -146,7 +146,7 @@ describe('カフェの一日', () => {
     expect(show(s, 'sumi')).toBeNull()
     expect(show(show(s, 'mugi')!, 'sumi')?.cats).toMatchObject({ sumi: true, mugi: false })
     expect(put(s, 'box', FLOOR.length)).toBeNull()
-    expect(put(s, 'box', 9)?.goods).toMatchObject({ box: 9, cushion: 0 })
+    expect(put(s, 'box', 14)?.goods).toMatchObject({ box: 14, cushion: 1 })
     s = { ...s, goods: { ...s.goods, plant: null } }
     expect(put(s, 'plant', 7)).toBeNull()
     const over: Loop = { ...s, goods: { ...s.goods, plant: 7 } }
