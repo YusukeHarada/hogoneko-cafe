@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { FURNITURE_IDS } from '../src/data/furniture.ts'
 import { BOND, CAT_IDS, CATS, PAIRS, SIZES, STATE_IDS, type Cat } from '../src/loop/data.ts'
-import { askOf, BOOK, canBuy, catsOf, cellsOf, dice, entry, goodAt, goodsOf, guestAt, happy, newLoop, offers, outOf, pairs, put, runDay, shineOf, show, spots, stateOf, step, type Loop, type Wish } from '../src/loop/engine.ts'
+import { askOf, BOOK, canBuy, catsOf, dice, entry, FLOOR, goodAt, goodsOf, guestAt, happy, newLoop, offers, outOf, pairs, put, runDay, shineOf, show, spots, stateOf, step, type Loop, type Wish } from '../src/loop/engine.ts'
 import { parseLoop } from '../src/loop/save.ts'
 
 /** でたらめに選んで、一日を進める */
 const day = (s: Loop, roll: (n: number) => number, yes = true): Loop => {
-  const cells = cellsOf(s).filter((c) => !guestAt(s, c)), what = goodsOf(s), cats = catsOf(s)
+  const cells = FLOOR.filter((c) => !guestAt(s, c)), what = goodsOf(s), cats = catsOf(s)
   for (let i = 0; i < 4; i++) s = put(s, what[roll(what.length)], cells[roll(cells.length)]) ?? s
   for (let i = 0; i < 6; i++) s = show(s, cats[roll(cats.length)]) ?? s
   if (!outOf(s).length) s = show(s, cats[0])!
@@ -77,7 +77,7 @@ describe('カフェの一日', () => {
         const at = Object.values(spots(t, turn))
         expect(at).toHaveLength(outOf(t).length)
         expect(new Set(at).size).toBe(at.length)
-        for (const x of at) { expect(guestAt(t, x)).toBeNull(); expect(cellsOf(t)).toContain(x) }
+        for (const x of at) { expect(guestAt(t, x)).toBeNull(); expect(FLOOR).toContain(x) }
       }
     }
   })
@@ -86,6 +86,7 @@ describe('カフェの一日', () => {
     const see = (s: Loop) => runDay(s).fresh.forEach((x) => seen.add(x))
     for (let d = 1; d < 60; d++) {
       for (const c of CAT_IDS) for (const f of FURNITURE_IDS) see(room([c], [{ k: 'any' }], { day: d, goods: { [f]: 3 } }))
+      for (const c of CAT_IDS) for (const state of STATE_IDS) see(room([c], [{ k: 'any' }], { day: d, today: { guests: [{ id: 'mori', cell: 0, wish: { k: 'any' } }], moods: { [c]: state }, arrived: null } }))
       for (const p of PAIRS) see(room([p.from, p.to], [{ k: 'any' }], { day: d }))
     }
     expect(BOOK.filter((b) => !seen.has(b.id)).map((b) => b.id)).toEqual([])
@@ -140,14 +141,18 @@ describe('カフェの一日', () => {
     expect(next.today.arrived).not.toBeNull()
     expect(entry(runDay({ ...next, today: { ...next.today, guests: [{ id: guest, cell: 2, wish: { k: 'any' } }] } }).photos[0]).id).toContain(cat)
   })
-  it('広さの決まりを超えて、猫も家具も出せない', () => {
-    let s: Loop = { ...newLoop(1), cats: { mugi: true, kohaku: true, sumi: true, hachi: false } }
-    expect(show(s, 'hachi')).toBeNull()
-    expect(show(show(s, 'sumi')!, 'hachi')?.cats).toMatchObject({ hachi: true, sumi: false })
-    expect(put(s, 'box', 5)).toBeNull()
-    expect(put(s, 'box', 9)?.goods).toMatchObject({ box: 9, cushion: 1 })
-    s = { ...s, size: SIZES.length - 1 }
-    expect(show(s, 'hachi')?.cats.hachi).toBe(true)
+  it('決まった数を超えて、猫も家具も出せない。前から多く置いていた家具は、次の朝にしまわれる', () => {
+    let s: Loop = { ...newLoop(1), cats: { mugi: true, kohaku: true, sumi: false } }
+    expect(show(s, 'sumi')).toBeNull()
+    expect(show(show(s, 'mugi')!, 'sumi')?.cats).toMatchObject({ sumi: true, mugi: false })
+    expect(put(s, 'box', FLOOR.length)).toBeNull()
+    expect(put(s, 'box', 9)?.goods).toMatchObject({ box: 9, cushion: 0 })
+    s = { ...s, goods: { ...s.goods, plant: null } }
+    expect(put(s, 'plant', 7)).toBeNull()
+    const over: Loop = { ...s, goods: { ...s.goods, plant: 7 } }
+    expect(put(over, 'plant', 8)?.goods.plant).toBe(8)
+    expect(Object.values(step(step(over, { type: 'open' }), { type: 'next' }).goods).filter((x) => x !== null)).toHaveLength(SIZES[0].goods)
+    expect(show({ ...s, size: SIZES.length - 1 }, 'sumi')?.cats.sumi).toBe(true)
   })
   it('壊れた記録は、読まない', () => {
     for (const raw of [null, '', '{}', '{"v":1}', JSON.stringify({ ...newLoop(1), size: 9 }), JSON.stringify({ ...newLoop(1), cats: { nobody: 1 } })]) expect(parseLoop(raw)).toBeNull()

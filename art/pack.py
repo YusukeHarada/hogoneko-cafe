@@ -4,7 +4,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import numpy as np
 from PIL import Image
 from props import JOBS, STYLE
-from people import P
+from people import P, SIT
 from cats import COATS
 
 src = sys.argv[1]
@@ -12,7 +12,7 @@ root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 out = f'{root}/public/art'
 os.makedirs(out, exist_ok=True)
 boxes = {n: (j[0], j[1], j[2], j[3]) for n, j in JOBS.items()}
-boxes |= {f'p-{w}': (20, -36, 104, 98) for w in P}
+boxes |= {f'p-{w}': (20, -36, 104, 98) for w in P} | {f's-{w}': (20, -36, 104, 98) for w in SIT}
 boxes |= {f'{c}-{m}': (0, -45, 260, 210) for c in COATS for m in ('normal', 'blink', 'relaxed', 'wary', 'asleep', 'normaltail', 'relaxedtail')}
 table, total = {}, 0
 for name, (cx, cy, w, h) in boxes.items():
@@ -26,7 +26,7 @@ for name, (cx, cy, w, h) in boxes.items():
     a = im.getchannel('A').point(lambda v: max(0, v - 10) * 255 // 245)
     if not solid:             # 右へ伸びる影が、枠の所で切れて見えないようにする
         v = np.asarray(a).astype(float)
-        n = int(im.width * (.035 if name == 'home' else .08 if name.split('-')[0] in STYLE else .13 if w > 70 else .06))
+        n = int(im.width * (.035 if name in ('home', 'loop-room') else .08 if name.split('-')[0] in STYLE else .13 if w > 70 else .06))
         v *= np.clip(np.arange(im.width)[::-1] / n, 0, 1) ** .8 if v[:, -3:].max() > 0 else 1
         a = Image.fromarray(v.astype('uint8'))
     im.putalpha(a)

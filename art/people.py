@@ -26,9 +26,11 @@ P = {
     'hayashi': dict(hair='short', color='#2c2a30', top='#5f6f96', bottom='#3c414d', glasses=1),
 }
 KID = ('miura3', 'ogawa2')
+# 「カフェの一日」で、床に座る人（絵の名前は s-）
+SIT = ('guest1', 'guest2', 'yamaguchi', 'ogawa1', 'ogawa2', 'hayashi', 'sakaki', 'mori', 'neighbor')
 
 
-def shoot(who, out, px=4, samples=40):
+def shoot(who, out, px=4, samples=40, sit=False):
     c = P[who]
     kid = who in KID
     reset(samples)
@@ -46,9 +48,15 @@ def shoot(who, out, px=4, samples=40):
         return mesh(v, f, m)
     h = np.array([.0, 0, .845])       # 頭の中心
     # 足、ズボン
-    for s in (1, -1):
-        put([(ell((.035, s * .078, .028), (.085, .052, .036)), 0), (cone((.0, s * .075, .03), (.0, s * .075, .06), .045, .045), .03)], mat('#5b4436', .5))
-    put([(cone((0, s * .078, .055), (0, s * .07, .28), .056, .072), .02) for s in (1, -1)] + [(ell((0, 0, .31), (.115, .145, .09)), .05)], bottom)
+    if sit:   # 床にあぐら
+        for s in (1, -1):
+            put([(ell((.20, -s * .085, .034), (.052, .080, .034)), 0)], mat('#fbf6ea', .9))
+        put([(ell((0, 0, .10), (.125, .155, .095)), .05)] + [p for s in (1, -1) for p in ((cone((.02, s * .085, .085), (.19, s * .185, .070), .072, .060), .04), (cone((.19, s * .185, .062), (.21, -s * .02, .048), .056, .046), .03))], bottom)
+    else:
+        for s in (1, -1):
+            put([(ell((.035, s * .078, .028), (.085, .052, .036)), 0), (cone((.0, s * .075, .03), (.0, s * .075, .06), .045, .045), .03)], mat('#5b4436', .5))
+        put([(cone((0, s * .078, .055), (0, s * .07, .28), .056, .072), .02) for s in (1, -1)] + [(ell((0, 0, .31), (.115, .145, .09)), .05)], bottom)
+    low = set(bpy.context.scene.collection.objects)
     # 上着
     put([(ell((0, 0, .40), (.135, .168, .15)), .02), (ell((-.005, 0, .53), (.108, .145, .10)), .08), (cone((0, -.05, .60), (0, .05, .60), .062, .062), .05)], top)
     put([(ell((.0, 0, .635), (.075, .085, .028)), .0)], mat(c['top'], .9, sheen=.3))
@@ -115,7 +123,7 @@ def shoot(who, out, px=4, samples=40):
     from mathutils import Matrix
     M = Matrix.Rotation(math.radians(-45 + 6), 4, 'Z') @ Matrix.Scale(64 * (.76 if kid else 1), 4)
     for o in set(bpy.context.scene.collection.objects) - before:
-        o.matrix_world = M @ o.matrix_world
+        o.matrix_world = M @ (Matrix.Translation((0, 0, -.2 if sit and o not in low else 0)) @ o.matrix_world)
     catcher()
     camera(20, -36, 104, 98, px)
     render(out)
@@ -123,4 +131,5 @@ def shoot(who, out, px=4, samples=40):
 
 if __name__ == '__main__':
     for w in sys.argv[2:] or P:
-        shoot(w, f'{sys.argv[1]}/p-{w}.png', px=float(os.environ.get('PX', 4)), samples=int(os.environ.get('SPP', 40)))
+        sit = w.startswith('s-')
+        shoot(w[2:] if sit else w, f"{sys.argv[1]}/{w if sit else 'p-' + w}.png", sit=sit, px=float(os.environ.get('PX', 4)), samples=int(os.environ.get('SPP', 40)))

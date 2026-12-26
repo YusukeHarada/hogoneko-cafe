@@ -10,11 +10,11 @@ export type Place = FurnitureId | 'floor'
 export type GuestId = 'yamaguchi' | 'ogawa' | 'hayashi' | 'sakaki' | 'guest1' | 'guest2' | 'mori' | 'neighbor'
 
 export const STATE_IDS: State[] = ['play', 'pet', 'sleep', 'calm']
-export const STATES: Record<State, { cat: string; guest: string; does: string }> = {
-  play: { cat: 'あそびたい', guest: '遊びたい', does: '前足で、じゃれついた。' },
-  pet: { cat: 'あまえたい', guest: 'なでたい', does: '頬を、すり寄せた。' },
-  sleep: { cat: 'ねむい', guest: '休みたい', does: '丸くなって、寝た。' },
-  calm: { cat: 'のんびり', guest: '眺めたい', does: '長く伸びをした。' },
+export const STATES: Record<State, { cat: string; guest: string }> = {
+  play: { cat: 'あそびたい', guest: '遊びたい' },
+  pet: { cat: 'あまえたい', guest: 'なでたい' },
+  sleep: { cat: 'ねむい', guest: '休みたい' },
+  calm: { cat: 'のんびり', guest: '眺めたい' },
 }
 /** 上に乗ってよい物。机や受付台には乗らず、そばの床に座る */
 export const SEATS: FurnitureId[] = ['box', 'cushion', 'tower']
@@ -56,6 +56,18 @@ export const CATS: Record<Cat, CatInfo> = {
 export const CAT_IDS = Object.keys(CATS) as Cat[]
 export const START_CATS: Cat[] = ['mugi', 'kohaku']
 
+/** お客さんの相手をした時のしぐさ。その日の様子で変わる */
+export const MEETS: Record<Cat, Record<State, string>> = {
+  mugi: { play: 'ひもを追いながら、ずっとしゃべっている。', pet: '前足をかけて、返事を待った。', sleep: 'のどの音が、寝息に変わった。', calm: '隣で、外の車にあいさつした。' },
+  kohaku: { play: 'ひもを捕まえて、そのまま転がった。', pet: '頭をぶつけて、なでる手をせがんだ。', sleep: '靴にあごをのせて、寝た。', calm: 'しっぽだけ、まだ遊んでいる。' },
+  sumi: { play: 'ひもの先を、一度だけ触った。', pet: '手のひらに、そっと額をつけた。', sleep: 'いつの間にか、足元の影で寝ていた。', calm: '少し離れて、同じほうを見ている。' },
+  kiji: { play: '遊びながら、扉のほうも見ている。', pet: '一歩ずつ近づいて、手の下に入った。', sleep: '片耳だけ、起きている。', calm: '隣で、店番をしている。' },
+  azuki: { play: '低くかまえて、おしりを振った。', pet: 'あごの下だけ、なでさせてくれた。', sleep: '背中を向けて寝た。安心している。', calm: '手の届く所に、座り直した。' },
+  shiratama: { play: '指の動きを、先回りした。', pet: '目が合うと、まっすぐ歩いてきた。', sleep: '足に体をつけて、寝た。', calm: '口の動きを、じっと見ている。' },
+  hachi: { play: 'ひもより先に、自分が転んだ。', pet: 'なでる手を、両手でつかまえた。', sleep: '話の途中で、急に寝た。', calm: '動くものがなくて、首をかしげた。' },
+  maru: { play: '寝転んだまま、前足だけで遊んだ。', pet: 'おなかを見せて、床に広がった。', sleep: '足の上で、寝てしまった。', calm: '同じ速さで、まばたきをした。' },
+}
+
 /** 一緒にカフェに出た日のしぐさ */
 export const PAIRS: { from: Cat; to: Cat; text: string }[] = [
   { from: 'kohaku', to: 'hachi', text: '同じ角で、二匹とも転んだ。' },
@@ -74,19 +86,19 @@ export const GUESTS: Record<GuestId, { name: string; likes: State; idle: string;
   guest2: { name: '編み物の人', likes: 'sleep', idle: 'マフラーが、少し長くなった。', looks: ['guest2'] },
   yamaguchi: { name: '山口さん', likes: 'sleep', idle: 'お茶を飲んで、畑の話をした。', looks: ['yamaguchi'] },
   ogawa: { name: '小川さん親子', likes: 'play', idle: '猫の絵を、一枚描いた。', looks: ['ogawa1', 'ogawa2'] },
-  hayashi: { name: '林さん', likes: 'sleep', idle: '椅子で、少し眠った。', looks: ['hayashi'] },
+  hayashi: { name: '林さん', likes: 'sleep', idle: '座ったまま、少し眠った。', looks: ['hayashi'] },
   sakaki: { name: '榊さん', likes: 'calm', idle: '新聞を、すみまで読んだ。', looks: ['sakaki'] },
   mori: { name: '森さん', likes: 'pet', idle: '家の猫の話をした。', looks: ['mori'] },
   neighbor: { name: '近所の人', likes: 'pet', idle: '世間話をして帰った。', looks: ['neighbor'] },
 }
 export const GUEST_IDS = Object.keys(GUESTS) as GuestId[]
 
-/** 店の広さごとの決まり */
+/** 席の数ごとの決まり。混み合って見えないように、同時に出る数は少なめにする */
 export const SIZES = [
-  { cells: [1, 2, 3, 7, 8, 9], cats: 3, goods: 4, guests: 2, price: 0 },
-  { cells: [0, 1, 2, 3, 6, 7, 8, 9], cats: 4, goods: 5, guests: 2, price: 28 },
-  { cells: [0, 1, 2, 3, 4, 6, 7, 8, 9, 10], cats: 5, goods: 6, guests: 3, price: 65 },
-  { cells: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], cats: 6, goods: 8, guests: 4, price: 120 },
+  { cats: 2, goods: 3, guests: 2, price: 0 },
+  { cats: 3, goods: 4, guests: 2, price: 28 },
+  { cats: 3, goods: 4, guests: 3, price: 65 },
+  { cats: 4, goods: 5, guests: 3, price: 120 },
 ]
 export const TREAT = { name: 'おやつ', price: 8, note: '食べた猫は、その日だれとでも合う' }
 /** 閉店後の掃除の道具。広く掃けて、床もきれいになる */

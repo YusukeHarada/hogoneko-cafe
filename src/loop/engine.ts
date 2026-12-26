@@ -1,6 +1,6 @@
 import { FURNITURE_IDS, type FurnitureId } from '../data/furniture.ts'
 import { TALKS } from '../data/chapters.ts'
-import { ARRIVALS, BOND, CAT_IDS, CATS, CLEAN, COINS, GOODS, GUEST_IDS, GUESTS, PAIRS, SIZES, SPECIAL, START_CATS, START_GOODS, STATE_IDS, STATES, TOOLS, TREAT, type Cat, type GuestId, type Place, type State } from './data.ts'
+import { ARRIVALS, BOND, CAT_IDS, CATS, CLEAN, COINS, GOODS, GUEST_IDS, GUESTS, MEETS, PAIRS, SIZES, SPECIAL, START_CATS, START_GOODS, STATE_IDS, STATES, TOOLS, TREAT, type Cat, type GuestId, type Place, type State } from './data.ts'
 
 /** 客の望み。様子・たくさんの猫・会いたい猫。any は、猫がいればうれしい */
 export type Wish = { k: 'state'; state: State } | { k: 'many' } | { k: 'cat'; cat: Cat } | { k: 'any' }
@@ -9,7 +9,7 @@ export interface Seat extends Plan { cell: number }
 export interface Today { guests: Seat[]; moods: Partial<Record<Cat, State>>; arrived: Cat | null }
 export type Step =
   | { kind: 'open' | 'smile' | 'idle'; guest: GuestId }
-  | { kind: 'come'; cat: Cat; guest: GuestId; text: string }
+  | { kind: 'come'; cat: Cat; guest: GuestId; text: string; ids: string[] }
   | { kind: 'cat'; cat: Cat; text: string; ids: string[] }
 export interface Result { steps: Step[]; smiles: GuestId[]; fresh: string[]; photos: string[]; earned: number; fur: Tuft[]; swept: boolean; shine: number }
 /** 猫がいた所に落ちた、抜け毛 */
@@ -68,18 +68,21 @@ export const catsOf = (s: Loop): Cat[] => CAT_IDS.filter((c) => s.cats[c] !== un
 export const goodsOf = (s: Loop): FurnitureId[] => FURNITURE_IDS.filter((f) => s.goods[f] !== undefined)
 export const goodAt = (s: Loop, cell: number): FurnitureId | null => goodsOf(s).find((f) => s.goods[f] === cell) ?? null
 export const guestAt = (s: Loop, cell: number): Seat | null => s.today.guests.find((g) => g.cell === cell) ?? null
-export const cellsOf = (s: Loop): number[] => SIZES[s.size].cells
+/** 床のマス。0から5が奥の列、6から11が手前の列 */
+/** カフェの床は 5×3 マス。1マスは約1.4m */
+export const COLS = 5
+export const FLOOR = Array.from({ length: COLS * 3 }, (_, i) => i)
 export const outOf = (s: Loop): Cat[] => catsOf(s).filter((c) => s.cats[c])
 const laid = (s: Loop) => goodsOf(s).filter((f) => s.goods[f] !== null)
 export const outCount = (s: Loop) => outOf(s).length
 export const laidCount = (s: Loop) => laid(s).length
 /** まわりのマスとの距離。斜めも隣 */
-export const far = (a: number, b: number): number => Math.max(Math.abs((a % 6) - (b % 6)), Math.abs(Math.floor(a / 6) - Math.floor(b / 6)))
+export const far = (a: number, b: number): number => Math.max(Math.abs((a % COLS) - (b % COLS)), Math.abs(Math.floor(a / COLS) - Math.floor(b / COLS)))
 
 /** 猫の様子。昨日出た猫はねむい。そうでなければ、今日の気分か、いつもの様子 */
 export const stateOf = (s: Loop, c: Cat): State => (s.last.includes(c) ? 'sleep' : s.today.moods[c] ?? CATS[c].usual)
 /** 猫が多くて、休んでいるか */
-export const shy = (s: Loop, c: Cat): boolean => !!CATS[c].alone && !!s.cats[c] && outCount(s) > 3
+export const shy = (s: Loop, c: Cat): boolean => !!CATS[c].alone && !!s.cats[c] && outCount(s) > 2
 const fits = (s: Loop, c: Cat, w: Wish) => w.k !== 'many' && (s.treated === c || w.k === 'any' || (w.k === 'state' ? stateOf(s, c) === w.state : c === w.cat))
 /** どの客の相手を、どの猫がするか。一匹が相手をするのは、一人。できるだけ多くの人が喜ぶように決まる */
 export function pairs(s: Loop): Partial<Record<GuestId, Cat>> {
@@ -102,10 +105,12 @@ export const happy = (s: Loop, g: Seat): boolean => (g.wish.k === 'many' ? outCo
 export function spots(s: Loop, turn: Partial<Record<Cat, number>> = {}): Partial<Record<Cat, number>> {
   const at: Partial<Record<Cat, number>> = {}
   const used = new Set(s.today.guests.map((g) => g.cell))
+  const close = (x: number) => s.today.guests.some((g) => far(g.cell, x) <= 1)
   for (const c of outOf(s)) {
     const roll = dice(s.seed, s.day, 40 + CAT_IDS.indexOf(c)), n = turn[c] ?? 0
     const favor = shuffle(['floor', ...laid(s)].filter((p) => p in CATS[c].acts) as Place[], roll)
-    const floor = shuffle(cellsOf(s).filter((x) => !goodAt(s, x)), roll)
+    // 客のすぐ前と隣は空けておく。人の姿も、寄ってきた猫も見えるように
+    const floor = shuffle(FLOOR.filter((x) => !goodAt(s, x)), roll).sort((a, b) => Number(!!close(a)) - Number(!!close(b)))
     const go = (p: Place) => (p === 'floor' ? floor.map((_, i) => floor[(i + n) % floor.length]) : [s.goods[p]!])
     const all = [...favor.map((_, i) => favor[(i + n) % favor.length]).flatMap(go), ...floor, ...laid(s).map((f) => s.goods[f]!)]
     const cell = all.find((x) => !used.has(x))
@@ -118,10 +123,11 @@ export function spots(s: Loop, turn: Partial<Record<Cat, number>> = {}): Partial
 
 const placeId = (cat: Cat, place: Place) => `${cat}:${place}`
 export interface Entry { id: string; cat: Cat; hint: string; text: string }
-const about = (id: string, cat: Cat) => id.split(/[:>]/).includes(cat)
+export const about = (id: string, cat: Cat) => id.split(/[:>@]/).includes(cat)
 /** しぐさの図鑑 */
 export const BOOK: Entry[] = CAT_IDS.flatMap((cat): Entry[] => [
   ...Object.entries(CATS[cat].acts).map(([p, text]) => ({ id: placeId(cat, p as Place), cat, hint: p === 'floor' ? '床の上で' : GOODS[p as FurnitureId].hint, text })),
+  ...STATE_IDS.map((x) => ({ id: `${cat}@${x}`, cat, hint: `「${STATES[x].cat}」日に、お客さんと`, text: MEETS[cat][x] })),
   { id: `${cat}:rest`, cat, hint: '施設で休んだ日に', text: CATS[cat].rest },
   ...PAIRS.filter((p) => p.to === cat).map((p) => ({ id: `${p.from}>${p.to}`, cat, hint: `${CATS[p.from].name}と一緒に出た日に`, text: p.text })),
 ])
@@ -141,7 +147,7 @@ export function runDay(s: Loop): Result {
   for (const g of s.today.guests) {
     const cat = who[g.id], glad = happy(s, g)
     steps.push({ kind: 'open', guest: g.id }, ...acts.splice(0, 1))
-    if (cat) steps.push({ kind: 'come', cat, guest: g.id, text: `${CATS[cat].name}が来た。${STATES[stateOf(s, cat)].does}` })
+    if (cat) steps.push({ kind: 'come', cat, guest: g.id, text: `${CATS[cat].name}が来た。${MEETS[cat][stateOf(s, cat)]}`, ids: [`${cat}@${stateOf(s, cat)}`] })
     if (glad) smiles.push(g.id)
     steps.push({ kind: glad ? 'smile' : 'idle', guest: g.id })
   }
@@ -153,7 +159,7 @@ export function runDay(s: Loop): Result {
   const rest = shuffle(catsOf(s).filter((c) => !s.cats[c] && isNew(`${c}:rest`)), roll).slice(0, 1).map((c) => `${c}:rest`)
   // 家族になった客が来ると、まだ見ていない様子を一枚、写真で見せてくれる
   const photos = s.homes.filter((h) => s.today.guests.some((g) => g.id === h.guest)).flatMap((h) => BOOK.find((b) => about(b.id, h.cat) && isNew(b.id))?.id ?? [])
-  const fresh = [...new Set([...photos, ...steps.flatMap((x) => (x.kind === 'cat' ? x.ids : [])), ...rest])].filter(isNew)
+  const fresh = [...new Set([...photos, ...steps.flatMap((x) => ('ids' in x ? x.ids : [])), ...rest])].filter(isNew)
   // よく動いた猫のまわりほど、少し多く毛が落ちる
   const fur = outOf(s).flatMap((cat): Tuft[] => (at[cat] === undefined ? [] : [{ cat, cell: at[cat], n: 3 + Math.min(3, steps.filter((x) => 'cat' in x && x.cat === cat).length) }]))
   const all = smiles.length === s.today.guests.length ? COINS.all : 0
@@ -183,7 +189,7 @@ export function arrival(s: Loop, day: number): Cat | null {
 function wishOf(s: Loop, id: GuestId, day: number, i: number): Wish {
   if (s.homes.some((h) => h.guest === id)) return { k: 'any' }
   const roll = dice(s.seed, day, 20 + i), cats = catsOf(s), one = cats[roll(cats.length)]
-  if (day >= SPECIAL && roll(10) < 3) return cats.length > MANY && roll(2) ? { k: 'many' } : { k: 'cat', cat: one }
+  if (day >= SPECIAL && roll(10) < 3) return cats.length > MANY && SIZES[s.size].cats >= MANY && roll(2) ? { k: 'many' } : { k: 'cat', cat: one }
   // 三日目は、ねむい猫と新しい猫の出番
   if (day === 3) return { k: 'state', state: i ? CATS[arrival(s, day) ?? one].usual : 'sleep' }
   // いつもの望みに合う猫がまだいない時は、今いる猫に合わせる
@@ -195,18 +201,21 @@ const planOf = (s: Loop, day: number): Plan[] => visitors(s, day).map((id, i) =>
 export function morning(s: Loop, day: number): Loop {
   const arrived = arrival(s, day)
   const cats = Object.fromEntries([...catsOf(s), ...(arrived ? [arrived] : [])].map((c) => [c, false])) as Loop['cats']
-  const base: Loop = { ...s, day, cats, last: outOf(s), arrivals: s.arrivals + (arrived ? 1 : 0), phase: 'morning', result: null, bought: null, treated: null }
+  // 置ける数を超えた家具は、しまっておく
+  const goods = Object.fromEntries(goodsOf(s).map((f) => [f, laid(s).indexOf(f) < SIZES[s.size].goods ? s.goods[f] : null])) as Loop['goods']
+  const base: Loop = { ...s, day, cats, goods, last: outOf(s), arrivals: s.arrivals + (arrived ? 1 : 0), phase: 'morning', result: null, bought: null, treated: null }
   const roll = dice(s.seed, day, 4)
   const moods = Object.fromEntries(catsOf(base).flatMap((c) => { const r = roll(10), m = STATE_IDS[roll(4)]; return day <= 2 || c === arrived || r < 6 ? [] : [[c, m]] })) as Today['moods']
   // 昨日の予告の通りに来る。店を広げた分は、後から足す
   const more = planOf(base, day), told = s.plan.length ? s.plan : more
   const come = [...told, ...more.filter((p) => !told.some((q) => q.id === p.id))].slice(0, Math.max(told.length, more.length))
     .map((p): Plan => (s.homes.some((h) => h.guest === p.id) || (p.wish.k === 'cat' && cats[p.wish.cat] === undefined) ? { id: p.id, wish: { k: 'any' } } : p))
-  // 客は奥の列から、間をあけて座る。詰めて座ると、吹き出しと猫が隠れる
-  let free = shuffle(cellsOf(base).filter((c) => !goodAt(base, c)), dice(s.seed, day, 3)).sort((a, b) => Number(a > 5) - Number(b > 5))
+  // 客は、互いに離れて、前に家具がない席に座る。人も、寄ってきた猫も見えるように
+  let free = shuffle(FLOOR.filter((c) => !goodAt(base, c)), dice(s.seed, day, 3))
   const guests: Seat[] = []
+  const ease = (c: number) => Math.min(3, ...guests.map((g) => far(g.cell, c))) * 3 + (goodAt(base, c + COLS) ? 0 : 4)
   for (const p of come) {
-    const cell = day === 1 ? 2 : free.find((c) => guests.every((g) => far(g.cell, c) > 1)) ?? free.find((c) => guests.every((g) => g.cell % 6 !== c % 6)) ?? free[0]
+    const cell = day === 1 ? 7 : [...free].sort((a, b) => ease(b) - ease(a))[0]
     if (cell === undefined) break
     free = free.filter((c) => c !== cell)
     guests.push({ ...p, cell })
@@ -218,7 +227,7 @@ export function morning(s: Loop, day: number): Loop {
   return { ...next, plan: planOf(base, day + 1) }
 }
 export function newLoop(seed: number): Loop {
-  const goods = { box: 1, cushion: 9, tower: 3 } satisfies Partial<Record<FurnitureId, number>>
+  const goods = { box: 0, cushion: 9, tower: 5 } satisfies Partial<Record<FurnitureId, number>>
   if (Object.keys(goods).length !== START_GOODS.length) throw new Error('goods')
   return morning({ v: 1, seed, day: 0, coins: COINS.start, cats: Object.fromEntries(START_CATS.map((c) => [c, false])), last: [], plan: [], goods, size: 0, treats: 0, treated: null, found: [], bonds: {}, homes: [], answered: [], arrivals: 0,
     phase: 'morning', today: { guests: [], moods: {}, arrived: null }, result: null, bought: null, clean: 0, tool: 0 }, 1)
@@ -264,11 +273,11 @@ export const canBuy = (s: Loop, o: Offer): boolean => s.phase === 'evening' && s
 /** 家具を置けるなら、置いた後の様子。置けなければ null */
 export function put(s: Loop, what: FurnitureId, cell: number | null): Loop | null {
   const now = s.goods[what]
-  if (s.phase !== 'morning' || now === undefined || now === cell || (cell !== null && (!cellsOf(s).includes(cell) || guestAt(s, cell)))) return null
+  if (s.phase !== 'morning' || now === undefined || now === cell || (cell !== null && (!FLOOR.includes(cell) || guestAt(s, cell)))) return null
   // 先に家具があれば、入れ替わる
   const there = cell === null ? null : goodAt(s, cell)
   const next: Loop = { ...s, goods: { ...s.goods, ...(there ? { [there]: now } : {}), [what]: cell } }
-  return laidCount(next) <= SIZES[s.size].goods ? next : null
+  return laidCount(next) <= Math.max(SIZES[s.size].goods, laidCount(s)) ? next : null
 }
 /** カフェと保護施設の間を移る。カフェがいっぱいなら null */
 export const show = (s: Loop, cat: Cat): Loop | null => (s.phase !== 'morning' || s.cats[cat] === undefined || (!s.cats[cat] && outCount(s) >= SIZES[s.size].cats) ? null : { ...s, cats: { ...s.cats, [cat]: !s.cats[cat] } })

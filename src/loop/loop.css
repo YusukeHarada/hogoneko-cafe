@@ -69,3 +69,6 @@ dialog section { margin: 0 0 1rem; } dialog .yet, .unmet { color: var(--sub); }
 .tagline small { white-space: nowrap; }
 @media (max-width: 899px) { .shop button { font-size: .875rem; } .fresh li { padding-block: .1875rem; } }
 .see { opacity: .45; }
+/* 印は、猫が歩いて着いてから出す */
+@media (prefers-reduced-motion: no-preference) { .tag { animation: tag-in .25s .7s both; } }
+@keyframes tag-in { from { opacity: 0; } }

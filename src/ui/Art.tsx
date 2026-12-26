@@ -14,5 +14,5 @@ let asked = false
 export function preloadArt() {
   if (asked) return
   asked = true
-  for (const name of Object.keys(table)) new Image().src = artUrl(name)
+  for (const name of Object.keys(table)) if (!/^(loop|s)-/.test(name)) new Image().src = artUrl(name)
 }
