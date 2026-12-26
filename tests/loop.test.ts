@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CAT_IDS, CATS, FAMILIES, FAMILY_IDS, KNOWN, OUT, SHOP_IDS, TURNS, WAY_IDS, type Cat } from '../src/loop/data.ts'
-import { afterOf, byPhoto, cafeCats, catsAt, dice, formalOf, goes, introCats, isFair, morning, newLoop, readyCats, replyOf, spare, stayCats, step, talkOf, tired, vetCats, type Action, type Loop } from '../src/loop/engine.ts'
+import { afterOf, ahead, byPhoto, cafeCats, catsAt, dice, formalOf, goes, introCats, isFair, morning, newLoop, readyCats, replyOf, spare, stayCats, step, talkOf, tired, vetCats, type Action, type Loop } from '../src/loop/engine.ts'
 import { parseLoop } from '../src/loop/save.ts'
 
 const options = (s: Loop): Action[] => [
@@ -11,7 +11,7 @@ const options = (s: Loop): Action[] => [
   ...(isFair(s) && s.fairs < s.day / 7 && readyCats(s).length ? [{ type: 'fair' } as Action] : []),
 ]
 /** 一日を、pick が選んだことだけで過ごす */
-function day(s: Loop, roll: (n: number) => number, pick: (o: Action[]) => Action | undefined): Loop {
+function day(s: Loop, roll: (n: number) => number, pick: (o: Action[]) => Action | undefined, night?: (s: Loop) => void): Loop {
   while (s.phase === 'day') {
     const a = pick(options(s)) ?? { type: 'rest' }, was = s
     s = step(s, a)
@@ -25,6 +25,7 @@ function day(s: Loop, roll: (n: number) => number, pick: (o: Action[]) => Action
   if (formalOf(s)) { const was = s; s = step(s, { type: 'next' }); expect(s).toBe(was) }
   while (formalOf(s)) s = step(s, { type: 'formal', yes: true })
   s = step(s, { type: 'buy', what: SHOP_IDS[roll(SHOP_IDS.length)] })
+  night?.(s)
   return step(s, { type: 'next' })
 }
 const settled = (s: Loop, c: Cat, extra = {}): Loop => ({ ...s, cats: { ...s.cats, [c]: { ...s.cats.mugi!, spot: 1, stage: 3, vet: true, rest: 1, ...extra } } })
@@ -123,6 +124,29 @@ describe('保護施設の一日', () => {
   it('責める言葉や、死を思わせる言葉を使わない', () => {
     const all = JSON.stringify([CATS, TURNS, KNOWN, FAMILIES])
     expect(all).not.toMatch(/失敗|見捨て|殺|死/)
+  })
+  it('夜に見せた「明日」は、必ず起きる', () => {
+    const seen = new Set<string>()
+    for (let n = 0; n < 60; n++) {
+      let s = newLoop(n * 31 + 5)
+      const roll = dice(n, 3, 3)
+      for (let d = 0; d < 40 && s.phase !== 'end'; d++) {
+        let night = s
+        // 夜の姿を、次の朝へ進む前に取っておく
+        const next = day(s, roll, (o) => o[roll(o.length)], (x) => { night = x })
+        const told = ahead(night)
+        expect(told.length).toBeLessThanOrEqual(2)
+        s = next
+        if (s.phase === 'end') break
+        for (const t of told) {
+          if (t.text.includes('譲渡会')) { expect(isFair(s)).toBe(true); seen.add('fair') }
+          else if (t.text.includes('最後の日')) { expect(formalOf({ ...s, phase: 'evening' })).not.toBeNull(); seen.add('last') }
+          else if (t.text.includes('支度をして')) { expect(s.letters.some((l) => l.cat === t.cat && l.again)).toBe(true); seen.add('again') }
+          else { expect(s.mail.some((m) => m.cat === t.cat)).toBe(true); seen.add('mail') }
+        }
+      }
+    }
+    expect([...seen].sort()).toEqual(['again', 'fair', 'last', 'mail'])
   })
   it('壊れた記録や、前の試作の記録は読まない', () => {
     expect(parseLoop('{"v":1}')).toBeNull()

@@ -224,6 +224,18 @@ export const canBuy = (s: Loop, g: Goods): boolean => s.phase === 'evening' && !
 export const onSale = (s: Loop): Goods[] => SHOP_IDS.filter((g) => priceOf(s, g) !== null)
 /** 今日いちばん残ること */
 export const headline = (s: Loop): Note | null => s.notes.filter((n) => n.day === s.day).sort((a, b) => b.rank - a.rank)[0] ?? null
+/** 明日、必ず起きること。夜に二つまで見せる */
+export function ahead(s: Loop): { cat?: Cat; text: string }[] {
+  const next = s.day + 1, trial = catsAt(s, 'trial'), of = (c: Cat) => FAMILIES[s.cats[c]!.family!].name
+  return [
+    ...trial.filter((c) => next - s.cats[c]!.since >= TRIAL).map((cat) => ({ cat, text: `トライアルの、最後の日。${of(cat)}が来る。` })),
+    ...(next % FAIR === 0 && readyCats(s).length ? [{ text: '町の集会所で、譲渡会がある。' }] : []),
+    // その猫を先に迎える人がいる時は、約束しない
+    ...s.later.filter((l) => l.day <= next && readyCats(s).includes(l.cat) && !settled(s, l.family) && !s.letters.some((x) => x.cat === l.cat)).map((l) => ({ cat: l.cat, text: `${FAMILIES[l.family].name}が、支度をして、また来る。` })),
+    ...trial.filter((c) => next - s.cats[c]!.since === 1).map((cat) => ({ cat, text: `${of(cat)}から、最初の知らせが届く。` })),
+    ...catsAt(s, 'home').filter((c) => next - s.cats[c]!.since === 3).map((cat) => ({ cat, text: `${of(cat)}から、便りが届く。` })),
+  ].slice(0, 2)
+}
 export const finished = (s: Loop): boolean => catsAt(s, 'home', 'back').length === CAT_IDS.length
 /** 慣れるうちに分かったこと */
 export const known = (s: Loop, c: Cat): string[] => KNOWN[c].slice(0, Math.max(0, (s.cats[c]?.stage ?? 0) - 1))

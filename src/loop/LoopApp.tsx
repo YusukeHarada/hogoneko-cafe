@@ -4,7 +4,7 @@ import { CatFigure } from '../ui/CatArt.tsx'
 import { Icon, type IconName } from '../ui/Icon.tsx'
 import type { Free } from '../ui/World.tsx'
 import { CAME, CAT_IDS, CATS, COINS, FAMILIES, OUT, SHOP, STAGE_SHORT, TEXT, TURNS, WAY_IDS, WAYS, type Cat, type FamilyId } from './data.ts'
-import { byPhoto, cafeCats, canBuy, catsAt, finished, formalOf, goes, headline, introCats, isFair, known, lively, newLoop, onSale, priceOf, readyCats, replyOf, spare, stayCats, step as advance, tired, toFair, vetCats, type Action, type Loop } from './engine.ts'
+import { ahead, byPhoto, cafeCats, canBuy, catsAt, finished, formalOf, goes, headline, introCats, isFair, known, lively, newLoop, onSale, priceOf, readyCats, replyOf, spare, stayCats, step as advance, tired, toFair, vetCats, type Action, type Loop } from './engine.ts'
 import { loadLoop, saveLoop } from './save.ts'
 import { fluffs, LoopWorld, type Spot } from './LoopWorld.tsx'
 
@@ -135,8 +135,8 @@ function Pick({ s, menu, act, back, look }: { s: Loop; menu: Exclude<Menu, null>
     <>
       <h1>だれをカフェに出す？</h1>
       <ul className="facts">{s.guests.map((f) => <li key={f}><strong>{nameOf(f)}</strong>{FAMILIES[f].facts.join('。')}</li>)}</ul>
-      <div className="tray" role="group" aria-label="カフェに出す猫">{cats.map((c) => <CatButton key={c} s={s} cat={c} on={out.includes(c)} note={lively(s, c) ? '元気。二組まで' : undefined} onClick={() => setOut(out.includes(c) ? out.filter((x) => x !== c) : out.length < OUT ? [...out, c] : out)} />)}</div>
-      <p className="note">{out.length === 1 ? known(s, out[0]).join('。') : 'カフェに出た猫は、明日は休む。'}</p>
+      <div className="tray" role="group" aria-label="カフェに出す猫">{cats.map((c) => <CatButton key={c} s={s} cat={c} on={out.includes(c)} note={lively(s, c) ? '元気' : undefined} onClick={() => setOut(out.includes(c) ? out.filter((x) => x !== c) : out.length < OUT ? [...out, c] : out)} />)}</div>
+      <p className="note">{out.length === 1 ? known(s, out[0]).join('。') : cats.some((c) => lively(s, c)) ? '元気な猫は、二組に会える。出た猫は、明日は休む。' : 'カフェに出た猫は、明日は休む。'}</p>
       <button className="primary" disabled={!out.length} onClick={() => act({ type: 'cafe', cats: out })}>カフェを開ける</button>{end}
     </>
   )
@@ -255,12 +255,14 @@ function Evening({ s, act }: { s: Loop; act: (a: Action) => void }) {
   }
   // 買える物と、次に手が届く物だけを並べる
   const sale = onSale(s).sort((a, b) => priceOf(s, a)! - priceOf(s, b)!), goods = s.bought ? [] : sale.filter((g, i) => s.coins >= priceOf(s, g)! || i === sale.findIndex((x) => s.coins < priceOf(s, x)!)).slice(0, 4)
-  const top = headline(s), more = s.notes.filter((n) => n.day === s.day && n !== top && n.rank > 1).sort((a, b) => b.rank - a.rank).slice(0, 2)
+  const soon = finished(s) ? [] : ahead(s)
+  const top = headline(s), more = s.notes.filter((n) => n.day === s.day && n !== top && n.rank > 1).sort((a, b) => b.rank - a.rank).slice(0, soon.length > 1 ? 1 : 2)
   return (
     <>
       <small className="aside">今日いちばん、残ったこと</small>
       {top ? <div className="top"><Face cat={top.cat} /><div><h1>{CATS[top.cat].name}</h1><p>{top.text}</p></div></div> : <h1>みんな、いつもの場所で寝ている</h1>}
       {more.length > 0 && <ul className="mail">{more.map((n) => <li key={n.text}><Face cat={n.cat} /><p>{n.text}</p></li>)}</ul>}
+      {soon.length > 0 && <div className="ahead"><small className="aside">明日</small><ul>{soon.map((x) => <li key={x.text}>{x.cat && <Face cat={x.cat} />}<p>{x.cat && <strong>{CATS[x.cat].name}　</strong>}{x.text}</p></li>)}</ul></div>}
       {!finished(s) && <><p className="sum"><Icon name="coin" />施設のために使う<strong>{s.coins}枚</strong></p>
         <div className="shop" role="group" aria-label="施設のために使う">{goods.map((g) => <button key={g} disabled={!canBuy(s, g)} onClick={() => act({ type: 'buy', what: g })}><span className="tagline"><strong>{SHOP[g].name}</strong><small>{priceOf(s, g)}枚</small></span><small>{SHOP[g].note}</small></button>)}</div>
         {s.bought && <p className="note">明日の朝から、使える。</p>}</>}
