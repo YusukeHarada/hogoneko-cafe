@@ -7,7 +7,7 @@ import { MOOD_LABELS } from '../data/reactions.ts'
 import { MUTTERS } from '../data/texts.ts'
 import type { ApplicantId } from '../data/types.ts'
 import type { GameState } from '../game/state.ts'
-import { Art, preloadArt } from './Art.tsx'
+import { Art } from './Art.tsx'
 import { CatFigure, Head, type Look } from './CatArt.tsx'
 import { IconPath } from './Icon.tsx'
 import { Person } from './Person.tsx'
@@ -118,8 +118,6 @@ export function World({ held = null, onPut, s, view, free, ready, selected = nul
     const span = (p: [number, number]) => Math.max(20, Math.hypot(p[0] - other[0], p[1] - other[1]))
     shift(dx / 2, dy / 2, span([e.clientX, e.clientY]) / span(before))
   }
-  // 場面が変わった時に絵が遅れて出ないよう、先に読んでおく
-  useEffect(() => { const t = setTimeout(preloadArt, 1200); return () => clearTimeout(t) }, [])
   const glow = useId()
   const is = (spot: Spot) => selected?.kind === spot.kind && ('id' in spot ? 'id' in selected && selected.id === spot.id : true)
   const decor = selected?.kind === 'decor' ? selected : null
