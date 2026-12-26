@@ -51,7 +51,7 @@ for name, (cx, cy, w, h) in boxes.items():
         im.putalpha(Image.fromarray((q * 255).astype('uint8')))
     if name == 'far':
         im = im.convert('RGB')
-    im.crop((l, t, r, b)).save(f'{out}/{name}.webp', quality=78 if solid else 84, alpha_quality=80, method=6)
+    im.crop((l, t, r, b)).save(f'{out}/{name}.webp', quality=55 if name in ('ground', 'far') else 78 if solid else 84, alpha_quality=80, method=6)
     total += os.path.getsize(f'{out}/{name}.webp')
     table[name] = [round(v, 2) for v in (cx - w / 2 + l / k, cy - h / 2 + t / k, (r - l) / k, (b - t) / k)]
 json.dump(table, open(f'{root}/src/ui/art.json', 'w'), separators=(',', ':'))

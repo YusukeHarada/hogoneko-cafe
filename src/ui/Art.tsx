@@ -12,7 +12,7 @@ export function Art({ name, className }: { name: string; className?: string }) {
 
 const asked = new Set<string>()
 /** 「保護施設の一日」だけの絵 */
-const LOOP = /^(loop|s|goma|arare|kinako|konbu|shijimi|monaka|kurumi|warabi|yuzu|tsukushi|okoge|ame|sabi|hachiware|chashiro|haiiro|usumike|kogecha|cream|kijishiro)-|^p-(aoki|terada|fujii|ono|hori|nishimura)|^p-staff$|-(stretch|jump|reach|belly|rub)$/
+const LOOP = /^(loop|s|goma|arare|kinako|konbu|shijimi|monaka|kurumi|warabi|yuzu|tsukushi|okoge|ame|sabi|hachiware|chashiro|haiiro|usumike|kogecha|cream|kijishiro)-|^p-(aoki|terada|fujii|ono|hori|nishimura)|^p-(staff|friend|sano|daniel|emma|hara|ishii|kinoshita|kobayashi|linh|matsuda|miyamoto)$|^town-|-(stretch|jump|reach|belly|rub)$/
 /** only を渡すと、名前が合う絵だけを先に読む */
 export function preloadArt(only?: RegExp) {
   for (const name of Object.keys(table)) if (!asked.has(name) && (only ? only.test(name) : !LOOP.test(name))) { asked.add(name); new Image().src = artUrl(name) }

@@ -8,6 +8,8 @@ import type { Action, GameState } from '../game/state.ts'
 import { isDays, type LaterStep } from '../game/chapters.ts'
 import { LoopApp, preloadShelter } from '../loop/LoopApp.tsx'
 import { LoopWorld } from '../loop/LoopWorld.tsx'
+import { About } from './About.tsx'
+import { preloadArt } from './Art.tsx'
 import { ClueBook } from './ClueBook.tsx'
 import { Home } from './Home.tsx'
 import { Hud } from './Hud.tsx'
@@ -28,7 +30,7 @@ export function App() {
   const [game, setGame] = useState<GameState | null>(null)
   const [saveFailed, setSaveFailed] = useState(false)
   const [confirming, setConfirming] = useState(false)
-  const [dialog, setDialog] = useState<'book' | 'plans' | null>(null)
+  const [dialog, setDialog] = useState<'book' | 'plans' | 'about' | null>(null)
   const [spot, setSpot] = useState<Spot | null>(null)
   const [imagined, setImagined] = useState<CatId | null>(null)
   /** 相手の家で、手に持っている荷物 */
@@ -75,11 +77,15 @@ export function App() {
   const shown = game ?? saved ?? blank
   const atHome = game !== null && !game.scene
   const inside = game?.later && sc?.type === 'later' && INSIDE.includes(sc.step) ? game.later.shelter : null
+  // 遊び始めたら、場面が変わった時に絵が遅れて出ないよう、先に読んでおく。表紙を見ているだけの間と、施設の一日の間は読まない
+  const early = game !== null && !days && !inside
+  useEffect(() => { if (!early) return; const t = setTimeout(preloadArt, 1200); return () => clearTimeout(t) }, [early])
   // 施設の絵は、第2章に入る前に読んでおく
   useEffect(() => { if (inside) preloadShelter(inside) }, [inside])
   const view = viewOf(shown, { title: !game, spot, imagined })
 
   const books = <>
+    {!game && dialog === 'about' && <About close={() => setDialog(null)} />}
     {game && dialog === 'book' && <ClueBook s={game} close={() => setDialog(null)} />}
     {game && dialog === 'plans' && <Plans s={game} close={() => setDialog(null)} />}
   </>
@@ -107,6 +113,7 @@ export function App() {
               <>
                 {saved && <button className="primary" onClick={() => setGame(saved)}>続きから</button>}
                 <button className={saved ? '' : 'primary'} onClick={() => (saved ? setConfirming(true) : start())}>はじめる</button>
+                <button className="link" onClick={() => setDialog('about')}>このゲームについて</button>
               </>
             )}
           </Sheet>
