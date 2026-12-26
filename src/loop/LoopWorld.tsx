@@ -5,12 +5,12 @@ import { CatFigure, Head, lookOf, sizeOf } from '../ui/CatArt.tsx'
 import { iso, LOTS } from '../ui/view.ts'
 import { At, Furniture, Ground, Hit, type Free } from '../ui/World.tsx'
 import { IconPath, type IconName } from '../ui/Icon.tsx'
-import { CATS, FAMILIES, poseOf, STAGE_SHORT, type Cat, type FamilyId, type Move, type Shape } from './data.ts'
+import { CATS, FAMILIES, FAMILY_IDS, poseOf, STAGE_SHORT, type Cat, type FamilyId, type Move, type Shape } from './data.ts'
 import { tuftArt } from './fur.ts'
 import { NEW, NEW_IDS } from './more.ts'
 import { BUILD_IDS, type Build } from './staff.ts'
 import { rowOf } from './civic.ts'
-import { byPhoto, catsAt, cellSpots, COLS, goodAt, hasCafe, inHall as hallCats, introCats, kindOf, waiting, LAID, lively, mateOf, partner, readyCats, SEATS, WING, dutyOf, onDuty, spots, stateOf, tired, type CafeStep, type Loop } from './engine.ts'
+import { byPhoto, catsAt, cellSpots, COLS, goodAt, hasCafe, inHall as hallCats, introCats, kindOf, waiting, LAID, lively, mateOf, pairOf, partner, readyCats, SEATS, WING, dutyOf, onDuty, spots, stateOf, tired, type CafeStep, type Loop } from './engine.ts'
 
 // 1m = 20。戸は 2m、人は約 1.55m。人・猫・家具をこの縮尺にそろえる（猫だけは、表情が見えるように少し大きい）
 const PERSON = .36, CAT = .128
@@ -32,6 +32,8 @@ const ON: Partial<Record<FurnitureId, [number, number, number]>> = { box: [0, 1,
 /** 猫の通る戸の、カフェ側と施設側 */
 const DOOR: [number, number][] = [[112, 92], [112, 108]]
 /** 集会所は、別の場所。カメラだけを移す */
+/** トライアル中の家。猫のいる所は、慣れ方といつもの様子で変わる */
+const HOUSE_CATS: Record<string, [number, number, number, Shape]> = { shy: [27, 24, 0, 'wary'], play: [50, 74, 0, 'reach'], pet: [56, 68, .4, 'relaxed'], sleep: [16, 66, 1.5, 'asleep'], calm: [46, 70, .4, 'normal'] }
 const FAIR_AT: [number, number] = [1400, 0]
 /** 駅前の部屋の、猫の寝床と、客の座る所と、担当の立つ所 */
 const ROOM_CATS: [number, number, number][] = [[18, 41, 1.5], [18, 67, 1.5]], ROOM_NEAR: [number, number][] = [[52, 66], [62, 84]], ROOM_WHO: [number, number] = [82, 56], ROOM_STAFF: [number, number] = [38, 24]
@@ -97,8 +99,8 @@ export function LoopWorld({ s, free, ready, room, focus, onSpot, step, beat, swe
   const svg = useRef<SVGSVGElement>(null)
   const camera = useRef<SVGGElement>(null)
   const door = useRef<SVGGElement>(null)
-  const sc = s.scene, cafe = sc?.k === 'cafe' ? sc : null, meet = sc?.k === 'meet' ? sc : null, fair = sc?.k === 'fair' ? sc : null, civic = sc?.k === 'civic' ? sc : null
-  const inRoom = room || !!(meet && s.cats[meet.letter.cat]!.away), aside = fair || civic || inRoom
+  const sc = s.scene, cafe = sc?.k === 'cafe' ? sc : null, meet = sc?.k === 'meet' ? sc : null, fair = sc?.k === 'fair' ? sc : null, civic = sc?.k === 'civic' ? sc : null, visit = sc?.k === 'visit' ? sc : null
+  const inRoom = room || !!(meet && s.cats[meet.letter.cat]!.away), aside = fair || civic || inRoom || visit
   const mate = meet ? mateOf(s, meet.letter.cat) : null, duo = meet && (meet.said ? meet.both && mate : partner(s, meet.letter.cat, meet.letter.family)) || null
   const near = sc?.k === 'stay' || (sc?.k === 'fetch' && sc.to === 'cell') ? sc.cat : focus
   const homeOf = (c: Cat): [number, number] => { const l = s.cats[c]!; return l.at === 'cell' ? [cellAtSpot(l.spot)[0] + 24, cellAtSpot(l.spot)[1] + 14] : BEDS[l.spot] ?? BEDS[0] }
@@ -110,7 +112,7 @@ export function LoopWorld({ s, free, ready, room, focus, onSpot, step, beat, swe
   const [l0, t0, r0, b0] = plots.reduce(([l, t, r, b], p) => { const [x, y] = YARD[p]; return [Math.min(l, iso(x, y + 54)[0] - 12), t, Math.max(r, iso(x + 54, y)[0] + 10), Math.max(b, iso(x + 52, y + 50)[1] + 8)] }, [-170, 31, 94, 213])
   const whole: [number, number, number, number] = [(l0 + r0) / 2, (t0 + b0) / 2, r0 - l0, b0 - t0]
   const eye = ([x, y]: [number, number], w: number, h: number): [number, number, number, number] => [...iso(x, y, 10), w, h]
-  const [cx, cy, w, h] = inRoom ? [FAIR_AT[0] + 11, FAIR_AT[1] + 38, 212, 158] : civic?.act === 'school' ? [FAIR_AT[0] + 12, FAIR_AT[1] + 44, 226, 166] : fair || civic ? [FAIR_AT[0] + 19, FAIR_AT[1] + 52, 262, 190] : cafe ? (guest && !sweeping ? eye(cellAt(SEATS[s.guests.indexOf(guest)]), 176, 124) : [38, 62, 250, 176])
+  const [cx, cy, w, h] = visit ? [FAIR_AT[0] + 8, FAIR_AT[1] + 36, 204, 156] : inRoom ? [FAIR_AT[0] + 11, FAIR_AT[1] + 38, 212, 158] : civic?.act === 'school' ? [FAIR_AT[0] + 12, FAIR_AT[1] + 44, 226, 166] : fair || civic ? [FAIR_AT[0] + 19, FAIR_AT[1] + 52, 262, 190] : cafe ? (guest && !sweeping ? eye(cellAt(SEATS[s.guests.indexOf(guest)]), 176, 124) : [38, 62, 250, 176])
     : meet ? eye([170, 168], 150, 110) : sc?.k === 'vet' ? eye(clinic ? [YARD.clinic[0] + 26, YARD.clinic[1] + 24] : [172, 122], 160, 110) : near && (['cell', 'hall'].includes(s.cats[near]!.at) || s.over?.cat === near) ? eye(homeOf(near), 112, 88) : whole
   const zoom = Math.min(Math.max(Math.min((free.right - free.left) / w, (free.bottom - free.top) / h), .6), 3.4)
   const tx = (free.left + free.right) / 2 - cx * zoom, ty = (free.top + free.bottom) / 2 - cy * zoom
@@ -229,13 +231,24 @@ export function LoopWorld({ s, free, ready, room, focus, onSpot, step, beat, swe
     ...(meet ? [{ depth: ROOM_WHO[0] + ROOM_WHO[1], node: <g key="who" className="arrive"><Group family={meet.letter.family} x={ROOM_WHO[0]} y={ROOM_WHO[1]} glad={meet.said === 'go'} /></g> }] : []),
     ...(meet || host ? [{ depth: ROOM_STAFF[0] + ROOM_STAFF[1], node: <Folk key="host" look={meet ? 'p-staff' : `p-${host}`} x={ROOM_STAFF[0]} y={ROOM_STAFF[1]} /> }] : []),
   ].sort((a, b) => a.depth - b.depth)
+  // トライアル中の家。二匹で行った時は、二匹とも
+  const went = visit ? pairOf(s, visit.cat) : [], timid = went.some((c) => s.cats[c]!.stage < 3)
+  const athome: { depth: number; node: ReactNode }[] = visit ? [
+    ...went.map((c, i) => { const [x, y, z, shape] = HOUSE_CATS[timid ? 'shy' : CATS[visit.cat].usual], a = x + i * 14, b = y + i * 6; return { depth: a + b, node: <At key={c} x={a} y={b} z={i ? .4 : z}><Puss cat={c} shape={i && shape === 'asleep' ? 'relaxed' : shape} /></At> } }),
+    { depth: 128, node: <Group key="who" family={s.cats[visit.cat]!.family!} x={76} y={52} glad={visit.pick !== null} /> },
+    { depth: 88, node: <Folk key="me" look="p-staff" x={64} y={24} /> },
+  ].sort((a, b) => a.depth - b.depth) : []
   const queue: [number, number][] = [[30, 66], [28, 98], [112, 106]]
   const turnNow = fair ? fair.families[Math.min(fair.said.length, fair.families.length - 1)] : null
 
   return (
-    <svg ref={svg} className={`world day${ready ? ' ready' : ''}`} role="group" aria-label={inRoom ? '駅前の小さな部屋' : civic ? (civic.act === 'school' ? '学校の図書室' : '町の集会所') : fair ? '町の集会所。譲渡会' : hasCafe(s) ? '保護施設と、奥に猫カフェ' : '保護施設。奥の部屋は、準備中'} onPointerDown={(e) => { if (sweeping) { last.current = null; rub(e) } }} onPointerMove={(e) => { if (sweeping && (e.buttons || e.pointerType === 'touch')) rub(e) }} onPointerUp={stop} onPointerCancel={stop}>
+    <svg ref={svg} className={`world day${ready ? ' ready' : ''}`} role="group" aria-label={visit ? `${FAMILIES[s.cats[visit.cat]!.family!].name}の家` : inRoom ? '駅前の小さな部屋' : civic ? (civic.act === 'school' ? '学校の図書室' : '町の集会所') : fair ? '町の集会所。譲渡会' : hasCafe(s) ? '保護施設と、奥に猫カフェ' : '保護施設。奥の部屋は、準備中'} onPointerDown={(e) => { if (sweeping) { last.current = null; rub(e) } }} onPointerMove={(e) => { if (sweeping && (e.buttons || e.pointerType === 'touch')) rub(e) }} onPointerUp={stop} onPointerCancel={stop}>
       <g ref={camera} className={aside ? '' : 'camera'} style={{ transform: `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${zoom.toFixed(3)})` }}>
-        {inRoom ? <g transform={`translate(${FAIR_AT.join(' ')})`} pointerEvents="none">
+        {visit ? <g transform={`translate(${FAIR_AT.join(' ')})`} pointerEvents="none">
+          <rect x="-3000" y="-3000" width="6000" height="6000" fill="#d6d3c4" />
+          <Art name={FAMILY_IDS.indexOf(s.cats[visit.cat]!.family!) % 2 ? 'loop-house2' : 'loop-house'} />
+          {athome.map((x) => x.node)}
+        </g> : inRoom ? <g transform={`translate(${FAIR_AT.join(' ')})`} pointerEvents="none">
           <rect x="-3000" y="-3000" width="6000" height="6000" fill="#cdd8c6" />
           <Art name="loop-branch" />
           {inRoomNow.map((x) => x.node)}

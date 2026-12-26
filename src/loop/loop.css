@@ -98,6 +98,7 @@ dialog section { margin: 0 0 1rem; } .tagline { display: flex; justify-content: 
 .sort { margin: 0 0 .625rem; } .sort button { margin: 0; min-height: 2.75rem; padding: .375rem .25rem; font-size: .875rem; }
 .purse { display: grid; grid-template-columns: 1fr auto; gap: .125rem .75rem; margin: 0 0 .625rem; padding: .5rem .875rem; border-radius: 1rem; background: var(--card); font-size: .9375rem; } .purse dt { color: var(--sub); } .purse dd { margin: 0; font-weight: 700; text-align: right; }
 .stay > span { flex: 1; } .stay small { display: block; color: var(--sub); } .stay > button { flex: none; width: auto; margin: 0; padding: .5rem .75rem; font-size: .9375rem; }
+.both dd span + span { display: block; margin-top: .375rem; }
 .tell { white-space: pre-line; }
 .card.row > .icon { flex: none; width: 1.5rem; height: 1.5rem; color: var(--main); }
 .loop .card > .caption + button.primary { margin-top: .5rem; }
