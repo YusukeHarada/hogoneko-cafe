@@ -13,11 +13,12 @@ export function parseLoop(raw: string | null): Loop | null {
       && [s.found, s.homes, s.answered, s.today.guests].every(Array.isArray) && s.today.guests.every((g) => g.id in GUESTS && cell(g.cell))
       && ['morning', 'evening'].includes(s.phase) && (s.phase === 'morning' || Array.isArray(s.result?.steps)) && typeof s.bonds === 'object'
     if (!ok) return null
-    // 抜け毛を集める前の記録も、続きから遊べる
-    s.fur ??= {}
+    // 掃除が入る前の記録も、続きから遊べる
+    if (!Number.isInteger(s.clean)) s.clean = (s.day - 1) * 15
     s.tool ??= 0
-    if (s.result) { s.result.fur ??= []; s.result.swept ??= true }
-    return TOOLS[s.tool] && Object.entries(s.fur).every(([c, n]) => c in CATS && Number.isInteger(n)) ? s : null
+    delete (s as { fur?: unknown }).fur
+    if (s.result && !Number.isInteger(s.result.shine)) Object.assign(s.result, { fur: [], swept: true, shine: 0 })
+    return TOOLS[s.tool] ? s : null
   } catch { return null }
 }
 export const loadLoop = (): Loop | null => { try { return parseLoop(localStorage.getItem(KEY)) } catch { return null } }

@@ -4,8 +4,8 @@ import { preloadArt } from '../ui/Art.tsx'
 import { CatFigure } from '../ui/CatArt.tsx'
 import { Icon } from '../ui/Icon.tsx'
 import type { Free } from '../ui/World.tsx'
-import { ARRIVALS, BALLS, BOND, CAT_IDS, CATS, GIVES, GOODS, GUESTS, MILESTONE, MOODS, SIGNAL_IDS, SIZES, TEXT, TOOLS, TREAT, type Cat, type Mood } from './data.ts'
-import { arrival, askOf, ballOf, BOOK, canBuy, catsOf, entry, furOf, givesAt, goodsOf, isCat, laidCount, moodOf, newLoop, noticesOf, offers, outCount, priceOf, put, step as advance, talkOf, visitors, type Action, type Loop, type Offer, type Step } from './engine.ts'
+import { ARRIVALS, BOND, CAT_IDS, CATS, CLEAN, GIVES, GOODS, GUESTS, MILESTONE, MOODS, SEATS, SIGNAL_IDS, SIZES, TEXT, TOOLS, TREAT, type Cat, type Mood } from './data.ts'
+import { arrival, askOf, BOOK, canBuy, catsOf, entry, givesAt, goodsOf, isCat, laidCount, moodOf, newLoop, noticesOf, offers, outCount, priceOf, put, rankOf, step as advance, talkOf, visitors, type Action, type Loop, type Offer, type Step } from './engine.ts'
 import { loadLoop, saveLoop } from './save.ts'
 import { fluffs, LoopWorld, SignalIcon, type Held } from './LoopWorld.tsx'
 
@@ -76,7 +76,7 @@ export function LoopApp() {
         <button className="chip" aria-label="遊び方" onClick={() => setDialog('help')}><strong>？</strong></button>
       </header>
       {chain > 1 && <div className="combo" key={`${now!.chain}-${chain}`} aria-hidden="true"><strong>{chain}</strong>つながり</div>}
-      {sweeping && <div className="count" aria-hidden="true"><strong>{Math.round(s.result!.fur.reduce((a, t) => a + t.n, 0) * swept.size / Math.max(total, 1))}</strong>ふさ</div>}
+      {sweeping && <div className="count" aria-hidden="true">あと<strong>{total - swept.size}</strong></div>}
       <div key={s.day} className="dayturn" aria-hidden="true"><span>{s.day}日目</span></div>
       <main className="panel" ref={panel} tabIndex={-1}>
         <div className="sheet"><div className="sheet-body">
@@ -92,6 +92,7 @@ export function LoopApp() {
   )
 }
 
+const nearText = (f: FurnitureId) => (SEATS.includes(f) ? '猫が乗ると' : '猫がそばにいると')
 const limit = (s: Loop, what: Cat | FurnitureId): string | null => isCat(what)
   ? s.cats[what] === null && outCount(s) >= SIZES[s.size].cats ? `店に出せるのは、${SIZES[s.size].cats}匹まで。` : null
   : s.goods[what] === null && laidCount(s) >= SIZES[s.size].goods ? `今の広さで置けるのは、${SIZES[s.size].goods}つまで。` : null
@@ -109,12 +110,11 @@ function Playing({ now, fast, setFast }: { now: Step; fast: boolean; setFast: (f
 }
 
 function Sweep({ s, done, all }: { s: Loop; done: boolean; all: () => void }) {
-  const n = s.result!.fur.reduce((a, t) => a + t.n, 0)
   const robot = s.tool === TOOLS.length - 1
   return (
     <div className="playing">
-      <div className="caption" aria-live="polite"><p>{done ? '床が、ぴかぴかになった。' : <>閉店。抜け毛が<strong>{n}ふさ</strong>。{robot ? 'ロボットが、走り出した。' : `${s.tool ? TOOLS[s.tool].name + 'で' : '指で'}なぞって、集める。`}</>}</p></div>
-      {!done && <button className="link" onClick={all}>まとめて集める</button>}
+      <div className="caption" aria-live="polite"><p>{done ? '床が、さっぱりした。' : robot ? '閉店。ロボットが、床を走り出した。' : `閉店。${TOOLS[s.tool].name}で、床をなぞって掃除する。`}</p></div>
+      {!done && <button className="link" onClick={all}>まとめて掃除する</button>}
     </div>
   )
 }
@@ -131,7 +131,7 @@ function Morning({ s, held, setHeld, say, act, open, onPut }: { s: Loop; held: H
           <><p><strong>{CATS[cat].name}</strong>{MOOD_MARK[moodOf(s, cat)] && <span className="tag">{MOOD_MARK[moodOf(s, cat)]}</span>} {CATS[cat].note}。</p>
             <p className="sigs">気づく {noticesOf(s, cat).map((x) => <SignalIcon key={x} kind={x} />)}<span className="to">→</span>出す <SignalIcon kind={givesAt(s, cat, s.cats[cat] ?? null)} /></p></>
         ) : good ? (
-          <><p><strong>{GOODS[good].name}</strong>　置きたいマスに触れる。</p><p className="sigs">猫が乗ると <SignalIcon kind={GIVES[good]} /></p></>
+          <><p><strong>{GOODS[good].name}</strong>　置きたいマスに触れる。</p><p className="sigs">{nearText(good)} <SignalIcon kind={GIVES[good]} /></p></>
         ) : s.day === 1 ? <p>{TEXT.first[outCount(s) ? 1 : 0]}</p>
           : s.today.arrived ? <p>{TEXT.arrive}。<strong>{CATS[s.today.arrived].name}</strong>。{CATS[s.today.arrived].note}。</p>
             : wish ? <p><span className="tag">今日の願い</span> {CATS[wish.cat].name}が{wish.hint}、何をするか見たい。</p> : <p>猫か家具に触れて、置く。</p>}
@@ -179,7 +179,7 @@ function Evening({ s, act, next, replay }: { s: Loop; act: (a: Action) => void; 
       </>
     )
   }
-  const fur = r.fur.reduce((a, t) => a + t.n, 0), size = ballOf(furOf(s)), grew = size > ballOf(furOf(s) - fur)
+  const rank = rankOf(s.clean), was = rankOf(s.clean - r.shine), grew = rank > was
   const gone = s.homes.find((h) => h.day === s.day)
   return (
     <>
@@ -188,11 +188,11 @@ function Evening({ s, act, next, replay }: { s: Loop; act: (a: Action) => void; 
       {gone && <p>{talkOf(gone.guest, gone.cat).after}</p>}
       {r.fresh.length > 0 && <ul className="fresh" aria-label="初めて見たしぐさ">{r.fresh.slice(0, 3).map((id) => <li key={id}><Face cat={entry(id).cat} /><p><small>{r.photos.includes(id) ? `${GUESTS[s.homes.find((h) => id.split(/[:>]/).includes(h.cat))!.guest].name}が見せてくれた写真` : '初めて見た'}</small>{entry(id).text}</p></li>)}{r.fresh.length > 3 && <li><p>ほかに{r.fresh.length - 3}つ、図鑑に載った。</p></li>}</ul>}
       <p className="sum"><Icon name="coin" />笑顔 {r.smiles}{r.fresh.length > 0 && `　新しいしぐさ ${r.fresh.length * 3}`}{r.wish && '　願い 6'}<strong>+{r.earned}枚</strong></p>
-      {fur > 0 && <p className={grew ? 'ballnote grew' : 'ballnote'}>{grew ? <>毛玉が<strong>{BALLS[size - 1].name}</strong>の大きさになった！<strong className="gift">+{BALLS.slice(ballOf(furOf(s) - fur), size).reduce((a, b) => a + b.gift, 0)}枚</strong></> : <>毛玉 {furOf(s).toLocaleString()}ふさ{size < BALLS.length && <>。あと{(BALLS[size].at - furOf(s)).toLocaleString()}で、{BALLS[size].name}</>}</>}</p>}
+      {r.shine > 0 && <p className={grew ? 'cleannote grew' : 'cleannote'}>{grew ? <><strong>「{CLEAN[rank - 1].name}」</strong>と言われた。<strong className="gift">+{CLEAN.slice(was, rank).reduce((a, b) => a + b.gift, 0)}枚</strong></> : <>きれいさ {s.clean}{rank < CLEAN.length && <>。あと{CLEAN[rank].at - s.clean}で「{CLEAN[rank].name}」</>}</>}</p>}
       <div className="shop" role="group" aria-label="今夜の買い物">
         {offers(s).map((o) => {
           const t = offerText(s, o), mine = s.bought === o
-          return <button key={o} disabled={!canBuy(s, o)} className={mine ? 'mine' : ''} onClick={() => act({ type: 'buy', offer: o })}><span className="tagline"><strong>{t.name}</strong><small>{mine ? '買った' : `${priceOf(s, o)}枚`}</small></span><small>{t.note ?? <>猫が乗ると <SignalIcon kind={GIVES[o as FurnitureId]} /></>}</small></button>
+          return <button key={o} disabled={!canBuy(s, o)} className={mine ? 'mine' : ''} onClick={() => act({ type: 'buy', offer: o })}><span className="tagline"><strong>{t.name}</strong><small>{mine ? '買った' : `${priceOf(s, o)}枚`}</small></span><small>{t.note ?? <>{nearText(o as FurnitureId)} <SignalIcon kind={GIVES[o as FurnitureId]} /></>}</small></button>
         })}
       </div>
       <p className="tomorrow"><span className="tag">明日</span> {coming ? <><strong>新しい猫が来る。</strong>{CATS[coming].note}らしい。</> : <>{names.join('、')}が来る。{wait !== undefined && `新しい猫は、${wait - s.day}日後。`}</>}</p>
@@ -236,9 +236,9 @@ function Help({ restart }: { restart: () => void }) {
       <p className="sigs">{SIGNAL_IDS.map((x) => <SignalIcon key={x} kind={x} />)}</p>
       <ul>
         <li>頭の上の大きな印は「出すもの」、下の小さな印は「気づくもの」。</li>
-        <li>猫が出すものは、乗っている家具で変わる。{Object.values(MOODS).filter((m) => m.gives).map((m) => m.name).join('、')}の日は、気分のほうが勝つ。</li>
+        <li>猫が出すものは、いる場所の家具で変わる。{Object.values(MOODS).filter((m) => m.gives).map((m) => m.name).join('、')}の日は、気分のほうが勝つ。</li>
         <li>たくさんつながった後に客が笑うほど、売上が増える。</li>
-        <li>長くつながるほど、抜け毛も増える。集めた毛は、敷物の上の毛玉になる。道具は夜に買える。</li>
+        <li>閉店後に床を掃くと、きれいな店として評判が上がる。掃除の道具は夜に買える。</li>
         <li>同じ客を同じ猫が何度も笑わせると、縁が深まる。</li>
       </ul>
       {sure ? <button onClick={restart}>記録を消して、1日目から始める</button> : <button className="link" onClick={() => setSure(true)}>最初からやり直す</button>}

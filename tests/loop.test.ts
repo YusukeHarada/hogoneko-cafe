@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { FURNITURE_IDS } from '../src/data/furniture.ts'
 import { BOND, CAT_IDS, CATS, PAIRS, SIZES } from '../src/loop/data.ts'
-import { askOf, BOOK, canBuy, catAt, catsOf, cellsOf, dice, entry, furOf, goodsOf, guestAt, newLoop, offers, put, runDay, step, type Loop } from '../src/loop/engine.ts'
+import { askOf, BOOK, canBuy, catAt, catsOf, cellsOf, dice, entry, goodsOf, guestAt, newLoop, offers, put, runDay, shineOf, step, type Loop } from '../src/loop/engine.ts'
 import { parseLoop } from '../src/loop/save.ts'
 
 /** でたらめに置いて、一日を進める */
@@ -17,16 +17,18 @@ const day = (s: Loop, roll: (n: number) => number, yes = true): Loop => {
 }
 
 describe('カフェの一日', () => {
-  it('抜け毛は一度だけ集まり、長くつながるほど多い。前の記録も読める', () => {
+  it('掃除は一日に一度だけ評判が上がり、落ちる毛は多くならない。前の記録も読める', () => {
     let s = put(put(newLoop(1), 'mugi', 1)!, 'kohaku', 8)!
     s = step(s, { type: 'open' })
-    const fur = s.result!.fur.reduce((a, t) => a + t.n, 0)
+    for (const t of s.result!.fur) expect(t.n).toBeLessThanOrEqual(6)
     const once = step(s, { type: 'sweep' })
-    expect(furOf(once)).toBe(fur)
+    expect(once.clean).toBe(shineOf(s))
     expect(step(once, { type: 'sweep' })).toBe(once)
     expect(step(s, { type: 'next' })).toEqual(step(once, { type: 'next' }))
-    const { fur: _f, tool: _t, ...old } = newLoop(1)
+    const { clean: _c, tool: _t, ...old } = newLoop(1)
     expect(parseLoop(JSON.stringify(old))).toEqual(newLoop(1))
+    const { clean: _d, ...hair } = s
+    expect(parseLoop(JSON.stringify({ ...hair, fur: { mugi: 9000 }, result: { ...s.result, shine: undefined } }))).toMatchObject({ clean: 0, result: { fur: [], swept: true } })
   })
   it('同じ朝に同じ置き方なら、同じ結果になる', () => {
     const run = () => { const roll = dice(3, 1, 1); let s = newLoop(42); for (let i = 0; i < 12; i++) s = day(s, roll); return s }
