@@ -9,6 +9,7 @@ import { CATS, FAMILIES, poseOf, STAGE_SHORT, type Cat, type FamilyId, type Move
 import { tuftArt } from './fur.ts'
 import { NEW, NEW_IDS } from './more.ts'
 import { BUILD_IDS, type Build } from './staff.ts'
+import { rowOf } from './civic.ts'
 import { byPhoto, catsAt, cellSpots, COLS, goodAt, hasCafe, inHall as hallCats, introCats, kindOf, waiting, LAID, lively, mateOf, partner, readyCats, SEATS, WING, dutyOf, onDuty, spots, stateOf, tired, type CafeStep, type Loop } from './engine.ts'
 
 // 1m = 20。戸は 2m、人は約 1.55m。人・猫・家具をこの縮尺にそろえる（猫だけは、表情が見えるように少し大きい）
@@ -17,7 +18,9 @@ const SIZE: Partial<Record<FurnitureId, number>> = { box: .48, cushion: .48, tow
 /** 建物は 10m 四方。奥の 5m がカフェ、手前の 5m が保護施設。art/props.py の loop_room と同じ */
 const CELL_Y = [0, 1, 2, 3].map((k) => 101 + k * 24.5)
 /** 道の向かいの空き地。建物が増えると、カメラが少し引く */
-const YARD: Record<Build, [number, number]> = { cells: [46, 258], clinic: [262, 138], staff: [162, 262] }
+type Yard = Exclude<Build, 'branch'>
+const PLOTS = BUILD_IDS.filter((b): b is Yard => b !== 'branch')
+const YARD: Record<Yard, [number, number]> = { cells: [46, 258], clinic: [262, 138], staff: [162, 262] }
 /** 個室の、奥の角。四つ目までは建物の中、その先は個室の棟 */
 const cellAtSpot = (k: number): [number, number] => (k < WING ? [0, CELL_Y[k]] : [YARD.cells[0], YARD.cells[1] + (k - WING) * 24.5])
 const BEDS: [number, number][] = [[64, 130], [90, 130], [64, 155], [90, 155], [116, 130], [116, 155]]
@@ -30,6 +33,10 @@ const ON: Partial<Record<FurnitureId, [number, number, number]>> = { box: [0, 1,
 const DOOR: [number, number][] = [[112, 92], [112, 108]]
 /** 集会所は、別の場所。カメラだけを移す */
 const FAIR_AT: [number, number] = [1400, 0]
+/** 駅前の部屋の、猫の寝床と、客の座る所と、担当の立つ所 */
+const ROOM_CATS: [number, number, number][] = [[18, 41, 1.5], [18, 67, 1.5]], ROOM_NEAR: [number, number][] = [[52, 66], [62, 84]], ROOM_WHO: [number, number] = [82, 56], ROOM_STAFF: [number, number] = [38, 24]
+/** 手術を済ませた、町の猫の居場所。使った回数だけ増える */
+const TOWN_CATS: [string, number, number][] = [['town-1', 153, 327], ['town-2', 157, -87], ['town-2', -34, 176], ['town-3', 94, 336], ['town-1', 218, 306], ['town-3', 114, -98]]
 const EXAM: [number, number] = [174, 125], MEET = { cat: [173, 190] as [number, number], who: [186, 170] as [number, number], staff: [153, 172] as [number, number] }
 
 export function LoopCat({ cat, shape, move = 'still' }: { cat: Cat; shape: Shape; move?: Move }) {
@@ -86,11 +93,12 @@ const Mark = ({ at, icon, text, label, onSelect }: { at: [number, number]; icon:
 )
 
 export type Spot = { k: 'cat'; cat: Cat } | { k: 'calls' } | { k: 'letters' }
-export function LoopWorld({ s, free, ready, focus, onSpot, step, beat, sweeping, swept, setSwept }: { s: Loop; free: Free; ready: boolean; focus: Cat | null; onSpot: ((x: Spot) => void) | null; step: CafeStep | null; beat: number; sweeping: boolean; swept: ReadonlySet<number>; setSwept: (f: (s: ReadonlySet<number>) => ReadonlySet<number>) => void }) {
+export function LoopWorld({ s, free, ready, room, focus, onSpot, step, beat, sweeping, swept, setSwept }: { s: Loop; free: Free; ready: boolean; /** 駅前の部屋を見ている */ room: boolean; focus: Cat | null; onSpot: ((x: Spot) => void) | null; step: CafeStep | null; beat: number; sweeping: boolean; swept: ReadonlySet<number>; setSwept: (f: (s: ReadonlySet<number>) => ReadonlySet<number>) => void }) {
   const svg = useRef<SVGSVGElement>(null)
   const camera = useRef<SVGGElement>(null)
   const door = useRef<SVGGElement>(null)
-  const sc = s.scene, cafe = sc?.k === 'cafe' ? sc : null, meet = sc?.k === 'meet' ? sc : null, fair = sc?.k === 'fair' ? sc : null
+  const sc = s.scene, cafe = sc?.k === 'cafe' ? sc : null, meet = sc?.k === 'meet' ? sc : null, fair = sc?.k === 'fair' ? sc : null, civic = sc?.k === 'civic' ? sc : null
+  const inRoom = room || !!(meet && s.cats[meet.letter.cat]!.away), aside = fair || civic || inRoom
   const mate = meet ? mateOf(s, meet.letter.cat) : null, duo = meet && (meet.said ? meet.both && mate : partner(s, meet.letter.cat, meet.letter.family)) || null
   const near = sc?.k === 'stay' || (sc?.k === 'fetch' && sc.to === 'cell') ? sc.cat : focus
   const homeOf = (c: Cat): [number, number] => { const l = s.cats[c]!; return l.at === 'cell' ? [cellAtSpot(l.spot)[0] + 24, cellAtSpot(l.spot)[1] + 14] : BEDS[l.spot] ?? BEDS[0] }
@@ -98,11 +106,11 @@ export function LoopWorld({ s, free, ready, focus, onSpot, step, beat, sweeping,
   const guest = arrived.at(-1)
   const clinic = s.site.built.clinic > 0, exam: [number, number] = clinic ? [YARD.clinic[0] + 30, YARD.clinic[1] + 28] : EXAM, by: [number, number] = clinic ? [YARD.clinic[0] + 9, YARD.clinic[1] + 32] : [190, 137]
   // 建っている物と、工事中の物が、みな入る広さ
-  const plots = BUILD_IDS.filter((b) => s.site.built[b] > 0 || s.site.now?.what === b)
+  const plots = PLOTS.filter((b) => s.site.built[b] > 0 || s.site.now?.what === b)
   const [l0, t0, r0, b0] = plots.reduce(([l, t, r, b], p) => { const [x, y] = YARD[p]; return [Math.min(l, iso(x, y + 54)[0] - 12), t, Math.max(r, iso(x + 54, y)[0] + 10), Math.max(b, iso(x + 52, y + 50)[1] + 8)] }, [-170, 31, 94, 213])
   const whole: [number, number, number, number] = [(l0 + r0) / 2, (t0 + b0) / 2, r0 - l0, b0 - t0]
   const eye = ([x, y]: [number, number], w: number, h: number): [number, number, number, number] => [...iso(x, y, 10), w, h]
-  const [cx, cy, w, h] = fair ? [FAIR_AT[0] + 19, FAIR_AT[1] + 52, 262, 190] : cafe ? (guest && !sweeping ? eye(cellAt(SEATS[s.guests.indexOf(guest)]), 176, 124) : [38, 62, 250, 176])
+  const [cx, cy, w, h] = inRoom ? [FAIR_AT[0] + 11, FAIR_AT[1] + 38, 212, 158] : civic?.act === 'school' ? [FAIR_AT[0] + 12, FAIR_AT[1] + 44, 226, 166] : fair || civic ? [FAIR_AT[0] + 19, FAIR_AT[1] + 52, 262, 190] : cafe ? (guest && !sweeping ? eye(cellAt(SEATS[s.guests.indexOf(guest)]), 176, 124) : [38, 62, 250, 176])
     : meet ? eye([170, 168], 150, 110) : sc?.k === 'vet' ? eye(clinic ? [YARD.clinic[0] + 26, YARD.clinic[1] + 24] : [172, 122], 160, 110) : near && (['cell', 'hall'].includes(s.cats[near]!.at) || s.over?.cat === near) ? eye(homeOf(near), 112, 88) : whole
   const zoom = Math.min(Math.max(Math.min((free.right - free.left) / w, (free.bottom - free.top) / h), .6), 3.4)
   const tx = (free.left + free.right) / 2 - cx * zoom, ty = (free.top + free.bottom) / 2 - cy * zoom
@@ -190,7 +198,7 @@ export function LoopWorld({ s, free, ready, focus, onSpot, step, beat, sweeping,
     </g>
   })
   const onTable = sc?.k === 'vet' ? sc.cats.map((c, i) => <At key={c} x={exam[0] - 5 + (i - (clinic ? .5 : 0)) * (sc.cats.length > 2 ? 8 : 13)} y={exam[1] + 1} z={16.4}><Puss cat={c} shape="wary" size={sc.cats.length > 2 ? .7 : .9} /></At>) : null
-  const yard = (b: Build) => {
+  const yard = (b: Yard) => {
     const [x, y] = YARD[b], now = s.site.now?.what === b
     if (!s.site.built[b] && !now) return null
     return <g key={b}><At x={x} y={y}><Art name={s.site.built[b] ? `loop-${b}` : 'loop-site'} />{s.site.built[b] > 1 && <Art name="loop-staff2" />}</At></g>
@@ -213,13 +221,29 @@ export function LoopWorld({ s, free, ready, focus, onSpot, step, beat, sweeping,
   const waits = waiting(s).length
   // 集会所
   const there = fair ? readyCats(s).filter((c) => !byPhoto(s, c)).concat(fair.said.flatMap((x) => (x.cat && x.go ? [x.cat] : []))) : [], photos = fair ? introCats(s).filter((c) => byPhoto(s, c)) : []
+  // 駅前の部屋。会う人がいる時は、猫が一匹、そばへ来る
+  const roomCats = catsAt(s, 'branch'), host = !sc && s.phase === 'day' ? at('branch') : undefined, sent = meet && inRoom ? [meet.letter.cat, ...(duo ? [duo] : [])] : []
+  const inRoomNow: { depth: number; node: ReactNode }[] = [
+    ...roomCats.filter((c) => !sent.includes(c)).map((c, i) => { const [x, y, z] = ROOM_CATS[(i + sent.length) % 2], state = stateOf({ ...s, cats: { ...s.cats, [c]: { ...s.cats[c]!, rest: 1 } } }, c); return { depth: x + y, node: <At key={c} x={x} y={y} z={z}><Puss cat={c} shape={state === 'sleep' ? 'asleep' : state === 'play' ? 'normal' : 'relaxed'} /></At> } }),
+    ...sent.map((c, i) => { const [x, y] = ROOM_NEAR[i]; return { depth: x + y, node: <At key={c} x={x} y={y}><Puss cat={c} shape={meet!.said === 'go' ? 'rub' : CATS[c].shy ? 'relaxed' : 'normal'} move={meet!.said === 'go' ? 'nuzzle' : 'still'} /></At> } }),
+    ...(meet ? [{ depth: ROOM_WHO[0] + ROOM_WHO[1], node: <g key="who" className="arrive"><Group family={meet.letter.family} x={ROOM_WHO[0]} y={ROOM_WHO[1]} glad={meet.said === 'go'} /></g> }] : []),
+    ...(meet || host ? [{ depth: ROOM_STAFF[0] + ROOM_STAFF[1], node: <Folk key="host" look={meet ? 'p-staff' : `p-${host}`} x={ROOM_STAFF[0]} y={ROOM_STAFF[1]} /> }] : []),
+  ].sort((a, b) => a.depth - b.depth)
   const queue: [number, number][] = [[30, 66], [28, 98], [112, 106]]
   const turnNow = fair ? fair.families[Math.min(fair.said.length, fair.families.length - 1)] : null
 
   return (
-    <svg ref={svg} className={`world day${ready ? ' ready' : ''}`} role="group" aria-label={fair ? '町の集会所。譲渡会' : hasCafe(s) ? '保護施設と、奥に猫カフェ' : '保護施設。奥の部屋は、準備中'} onPointerDown={(e) => { if (sweeping) { last.current = null; rub(e) } }} onPointerMove={(e) => { if (sweeping && (e.buttons || e.pointerType === 'touch')) rub(e) }} onPointerUp={stop} onPointerCancel={stop}>
-      <g ref={camera} className={fair ? '' : 'camera'} style={{ transform: `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${zoom.toFixed(3)})` }}>
-        {fair ? <g transform={`translate(${FAIR_AT.join(' ')})`}>
+    <svg ref={svg} className={`world day${ready ? ' ready' : ''}`} role="group" aria-label={inRoom ? '駅前の小さな部屋' : civic ? (civic.act === 'school' ? '学校の図書室' : '町の集会所') : fair ? '町の集会所。譲渡会' : hasCafe(s) ? '保護施設と、奥に猫カフェ' : '保護施設。奥の部屋は、準備中'} onPointerDown={(e) => { if (sweeping) { last.current = null; rub(e) } }} onPointerMove={(e) => { if (sweeping && (e.buttons || e.pointerType === 'touch')) rub(e) }} onPointerUp={stop} onPointerCancel={stop}>
+      <g ref={camera} className={aside ? '' : 'camera'} style={{ transform: `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${zoom.toFixed(3)})` }}>
+        {inRoom ? <g transform={`translate(${FAIR_AT.join(' ')})`} pointerEvents="none">
+          <rect x="-3000" y="-3000" width="6000" height="6000" fill="#cdd8c6" />
+          <Art name="loop-branch" />
+          {inRoomNow.map((x) => x.node)}
+        </g> : civic ? <g transform={`translate(${FAIR_AT.join(' ')})`} pointerEvents="none">
+          <rect x="-3000" y="-3000" width="6000" height="6000" fill="#c9d8bd" />
+          <Art name={civic.act === 'school' ? 'loop-class' : 'loop-fair'} />
+          {rowOf(civic.act, civic.round).map(([look, x, y]) => (look === 'carrier' ? <At key={`${x}-${y}`} x={x} y={y}><g transform="scale(.52)"><Art name="carrier" /></g></At> : <Folk key={look} look={look} x={x} y={y} glad={civic.pick !== null && look[0] === 's'} />))}
+        </g> : fair ? <g transform={`translate(${FAIR_AT.join(' ')})`}>
           <rect x="-3000" y="-3000" width="6000" height="6000" fill="#c9d8bd" />
           <Art name="loop-fair" />
           {photos.map((c, i) => <At key={c} x={52 + i * 26} y={1} z={27}><g transform="scale(.18)"><rect x="-52" y="-52" width="104" height="112" rx="6" fill="#fff" /><Head cat={c} x={0} y={0} /></g></At>)}
@@ -230,7 +254,7 @@ export function LoopWorld({ s, free, ready, focus, onSpot, step, beat, sweeping,
           {fair.families.filter((f) => f !== turnNow)[2] && <Group family={fair.families.filter((f) => f !== turnNow)[2]} x={queue[2][0]} y={queue[2][1]} />}
         </g> : <>
           <g pointerEvents="none">
-            <g transform="translate(0 20)" className={kindOf(s.season) === 3 ? 'winter' : ''}><Ground />{(['saeki', 'miura', 'noda'] as const).map((a) => <At key={a} x={LOTS[a].x} y={LOTS[a].y}><Art name={`${a}-lit`} /></At>)}</g>
+            <g transform="translate(0 20)" className={kindOf(s.season) === 3 ? 'winter' : ''}><Ground />{(['saeki', 'miura', 'noda'] as const).map((a) => <At key={a} x={LOTS[a].x} y={LOTS[a].y}><Art name={`${a}-lit`} /></At>)}{TOWN_CATS.slice(0, s.goods.town * 2).map(([look, x, y]) => <At key={`${x}${y}`} x={x} y={y}><g transform={`scale(${CAT}) translate(-120 -162)`}><Art name={look} /></g></At>)}</g>
             <Art name="loop-room" />
             {catsAt(s, 'home').sort((a, b) => s.cats[a]!.since - s.cats[b]!.since).slice(-20).map((c, i) => <At key={c} x={44 + (i % 10) * 6.5} y={1} z={42 + Math.floor(i / 10) * 8}><g transform="scale(.066)"><circle r="46" fill="#fff" /><Head cat={c} x={0} y={0} /></g></At>)}
             <Art name="loop-bar" />

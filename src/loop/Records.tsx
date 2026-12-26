@@ -15,7 +15,7 @@ export const Dated = ({ s }: { s: Loop }) => { const { season, year, n } = dayOf
 const seasonName = (season: number) => `${season > 3 ? `${YEAR[Math.floor(season / 4) + 1]}の` : ''}${SEASONS[season % 4]}`
 export const nameOf = (f: FamilyId) => FAMILIES[f].name
 
-const whereOf = (s: Loop, c: Cat): string => { const l = s.cats[c]!; return l.at === 'wait' ? '迎えを待っている' : l.at === 'foster' ? '預かりさんの家' : l.at === 'cell' ? '個室' : l.at === 'hall' ? '大部屋' : l.at === 'trial' ? `${nameOf(l.family!)}の家で、トライアル中` : `${nameOf(l.family!)}の${l.lent ? '家で、預かってもらっている' : '家族'}${s.over?.cat === c ? '。しばらく、施設で預かっている' : ''}` }
+const whereOf = (s: Loop, c: Cat): string => { const l = s.cats[c]!; return l.at === 'wait' ? '迎えを待っている' : l.at === 'foster' ? '預かりさんの家' : l.at === 'cell' ? '個室' : l.at === 'hall' ? '大部屋' : l.at === 'branch' ? '駅前の部屋' : l.at === 'trial' ? `${nameOf(l.family!)}の家で、トライアル中` : `${nameOf(l.family!)}の${l.lent ? '家で、預かってもらっている' : '家族'}${s.over?.cat === c ? '。しばらく、施設で預かっている' : ''}` }
 const Book = ({ s, c }: { s: Loop; c: Cat }) => <section>
   <div className="cathead"><Face cat={c} /><div><h3>{CATS[c].name}</h3><small>{whereOf(s, c)}</small></div></div>
   {known(s, c).length > 0 && <ul className="knows">{known(s, c).map((k) => <li key={k}>{k}</li>)}</ul>}

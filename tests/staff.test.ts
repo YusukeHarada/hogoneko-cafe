@@ -5,7 +5,7 @@ import { newLater } from '../src/game/chapters.ts'
 import { TURNS } from '../src/loop/data.ts'
 import * as E from '../src/loop/engine.ts'
 import { validLoop } from '../src/loop/save.ts'
-import { BEST, BUILD, BUILD_DAYS, BUILD_IDS, JOBS, LEARN, SEATS_PAID, STAFF, STAFF_IDS, type Job, type StaffId } from '../src/loop/staff.ts'
+import { BEST, BUILD, BUILD_IDS, JOBS, LEARN, SEATS_PAID, STAFF, STAFF_IDS, type Job, type StaffId } from '../src/loop/staff.ts'
 import { optionsOf } from './shelter.ts'
 
 type L = E.Loop
@@ -38,7 +38,8 @@ describe('手伝ってくれる人', () => {
     const s = base(['miyamoto', 'kinoshita', 'matsuda'])
     expect(duty(s, 'miyamoto', 'vet')).toBe(s)
     for (const w of STAFF_IDS.filter((x) => !STAFF[x].wage)) for (const j of ['cafe', 'vet'] as const) expect([...STAFF[w].can, ...STAFF[w].learn]).not.toContain(j)
-    for (const j of JOBS) expect(STAFF_IDS.some((w) => STAFF[w].can.includes(j))).toBe(true)
+    // 駅前は、カフェを任せられる人への、もう一つの担当。初めから「できる仕事」には入らない
+    for (const j of JOBS) expect(STAFF_IDS.some((w) => STAFF[w].can.includes(j))).toBe(j !== 'branch')
   })
   it('ふだんの担当は続き、今日だけの変更は、次の朝に戻る。回数は使わない', () => {
     let s = duty(base(['ishii']), 'ishii', 'care', true)
@@ -180,12 +181,15 @@ describe('手伝ってくれる人', () => {
     let s = at(base([]), 400)
     const before = { cell: E.roomOf(s).cell, seats: E.seats(s) }
     expect(E.step({ ...s, coins: BUILD.cells.prices[0] - 1 }, { type: 'build', what: 'cells' }).site.now).toBeNull()
-    for (const what of [...BUILD_IDS, 'staff' as const]) {
+    // 駅前の部屋は、夏にはまだ始められない
+    expect(E.sites(s)).not.toContain('branch')
+    expect(E.step(s, { type: 'build', what: 'branch' })).toBe(s)
+    for (const what of [...BUILD_IDS.filter((b) => b !== 'branch'), 'staff' as const]) {
       const t = E.step(s, { type: 'build', what })
       expect(t.coins).toBeLessThan(s.coins)
       for (const b of BUILD_IDS) expect(E.step(t, { type: 'build', what: b })).toBe(t)
       let u = t
-      for (let i = 1; i <= BUILD_DAYS; i++) { u = E.morning(u, u.day + 1); expect(u.site.fresh).toBe(i === BUILD_DAYS ? what : null) }
+      for (let i = 1; i <= BUILD[what].days; i++) { u = E.morning(u, u.day + 1); expect(u.site.fresh).toBe(i === BUILD[what].days ? what : null) }
       s = at(u, 400)
     }
     expect(E.sites(s)).toEqual([])

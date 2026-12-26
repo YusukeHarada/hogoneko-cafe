@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Icon } from '../ui/Icon.tsx'
-import { comes, crew, dutyOf, hasCafe, lessons, newFaces, nextVisit, openSeats, rankOf, seats, type Action, type Loop } from './engine.ts'
+import { canHost, comes, crew, dutyOf, hasCafe, lessons, newFaces, nextVisit, openSeats, rankOf, seats, type Action, type Loop } from './engine.ts'
 import { Who } from './Records.tsx'
 import { COINS } from './data.ts'
 import { JOB, PAPERS, RANKS, STAFF, type Job, type StaffId } from './staff.ts'
 
 const COUNT = ['', '一度', '二度', '三度'], PEOPLE = ['', '一人', '二人', '三人', '四人']
 const DAYS = ['', '明日', 'あさって']
-const jobsOf = (w: StaffId): Job[] => [...STAFF[w].can, ...STAFF[w].learn]
+const jobsOf = (w: StaffId, s?: Loop): Job[] => [...STAFF[w].can, ...STAFF[w].learn, ...(s && canHost(s, w) ? ['branch' as const] : [])]
 const when = (s: Loop, w: StaffId): string => { const n = nextVisit(s, w); return `次に来るのは、${DAYS[n] ?? `${n}日後`}` }
 const skill = (s: Loop, w: StaffId, job: Job): string => { const r = rankOf(s, w, job); return r === 0 ? `${RANKS[0]}。あと${COUNT[lessons(s, w, job)]}、一緒に` : r === 2 ? `${RANKS[2]}。${JOB[job].perk}` : RANKS[1] }
 
@@ -55,7 +55,7 @@ export function Team({ s, act, back }: { s: Loop; act: (a: Action) => void; back
   if (who && here.includes(who)) {
     const h = s.team.staff[who]!, now = dutyOf(s, who), today = comes(s, who)
     const pick = (once: boolean, on: Job | 'off') => <div className="jobs" role="group" aria-label={once ? '今日だけ' : 'ふだんの担当'}>
-      {[...jobsOf(who).filter((j) => j !== 'cafe' || hasCafe(s)), 'off' as const].map((j) => <button key={j} className={on === j ? 'mine' : ''} aria-pressed={on === j} onClick={() => act({ type: 'duty', who, job: j, once })}>{j === 'off' ? '休み' : JOB[j].name}</button>)}
+      {[...jobsOf(who, s).filter((j) => j !== 'cafe' || hasCafe(s)), 'off' as const].map((j) => <button key={j} className={on === j ? 'mine' : ''} aria-pressed={on === j} onClick={() => act({ type: 'duty', who, job: j, once })}>{j === 'off' ? '休み' : JOB[j].name}</button>)}
     </div>
     return (
       <>
