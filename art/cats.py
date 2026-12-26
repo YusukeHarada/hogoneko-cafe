@@ -1,4 +1,4 @@
-"""猫の絵。姿 4 つ＋まばたき、毛色 9 種。「カフェの一日」だけで使う、しぐさの姿 5 つ（POSES）。python cats.py 出力先 [毛色 ...]"""
+"""猫の絵。姿 4 つ＋まばたき、毛色 9 種。「保護施設の一日」だけで使う、しぐさの姿 5 つ（POSES）。python cats.py 出力先 [毛色 ...]"""
 import sys
 import os
 sys.path.insert(0, os.path.dirname(__file__))

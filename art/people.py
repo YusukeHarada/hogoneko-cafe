@@ -27,7 +27,7 @@ P = {
     'staff': dict(hair='bun', color='#4b352b', top='#e9dfc9', bottom='#4a5166', apron='#3f7565'),
 }
 KID = ('miura3', 'ogawa2')
-# 「カフェの一日」で、床に座る人（絵の名前は s-）
+# 「保護施設の一日」で、床に座る人（絵の名前は s-）
 SIT = ('guest1', 'guest2', 'yamaguchi', 'ogawa1', 'ogawa2', 'hayashi', 'sakaki', 'mori', 'neighbor')
 
 

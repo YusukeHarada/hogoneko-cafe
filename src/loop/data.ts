@@ -1,37 +1,21 @@
-// 「カフェの一日」の試作。ここにある言葉はすべて下書き
+// 「保護施設の一日」の試作。ここにある言葉はすべて下書き
 import type { FurnitureId } from '../data/furniture.ts'
 import type { Newcomer } from '../data/chapters.ts'
 import type { CatId } from '../data/types.ts'
 
 export type Cat = CatId | 'kiji' | Newcomer
-/** 猫の今日の様子。客の望みと同じ四つにそろえる */
+/** 猫の今日の様子 */
 export type State = 'play' | 'pet' | 'sleep' | 'calm'
-export type Place = FurnitureId | 'floor'
-export type GuestId = 'yamaguchi' | 'ogawa' | 'hayashi' | 'sakaki' | 'guest1' | 'guest2' | 'mori' | 'neighbor'
-
 export const STATE_IDS: State[] = ['play', 'pet', 'sleep', 'calm']
-export const STATES: Record<State, { cat: string; guest: string }> = {
-  play: { cat: 'あそびたい', guest: '遊びたい' },
-  pet: { cat: 'あまえたい', guest: 'なでたい' },
-  sleep: { cat: 'ねむい', guest: '寝顔を見たい' },
-  calm: { cat: 'のんびり', guest: '眺めたい' },
-}
-/** 上に乗ってよい物。机や受付台には乗らず、そばの床に座る */
-export const SEATS: FurnitureId[] = ['box', 'cushion', 'tower']
-export const GOODS: Record<FurnitureId, { name: string; price: number; hint: string }> = {
-  box: { name: '空き箱', price: 0, hint: '箱の中で' }, cushion: { name: '座布団', price: 0, hint: '座布団の上で' }, tower: { name: '猫の塔', price: 0, hint: '塔の上で' },
-  plant: { name: '鉢植え', price: 14, hint: '葉っぱのそばで' }, books: { name: '本棚', price: 18, hint: '本棚のそばで' }, counter: { name: '受付台', price: 24, hint: '受付のそばで' },
-  table1: { name: '丸い机', price: 20, hint: '丸い机のそばで' }, table2: { name: '四角い机', price: 26, hint: '四角い机のそばで' },
-}
-export const START_GOODS: FurnitureId[] = ['box', 'cushion', 'tower']
+export type Place = FurnitureId | 'floor'
 
 export interface CatInfo {
   name: string
   /** いつもの様子 */
   usual: State
   note: string
-  /** 猫がたくさん出ていると、休む */
-  alone?: boolean
+  /** 大勢の人が苦手。カフェには出ず、静かな部屋で会う */
+  shy?: boolean
   acts: Partial<Record<Place, string>>
   rest: string
 }
@@ -40,11 +24,11 @@ export const CATS: Record<Cat, CatInfo> = {
     acts: { floor: '返事をした。もう一回、返事をした。', box: '箱から顔だけ出して、呼んでいる。', cushion: '座布団を踏んで、のどを鳴らした。', counter: '受付の前で、客を出迎えた。' }, rest: '口を少し開けて寝ている。寝言も言った。' },
   kohaku: { name: 'こはく', usual: 'play', note: '動くものに飛びつく',
     acts: { floor: '自分のしっぽを、三周追いかけた。', tower: '塔のてっぺんから、跳んだ。', box: '箱ごと、少し進んだ。', table1: '机の下から、前足が出てきた。' }, rest: '遊びの途中の格好で寝た。' },
-  sumi: { name: 'すみ', usual: 'sleep', note: '静かな所が好き',
+  sumi: { name: 'すみ', usual: 'sleep', shy: true, note: '静かな所が好き',
     acts: { floor: '背中合わせに、そっと座った。', box: '箱が、ちょうどすみの形になった。', books: '本と本の間が、一冊ぶん黒い。', table2: '机の陰から、そっと見ている。' }, rest: 'しっぽの先まで、丸くしまって寝ている。' },
   kiji: { name: 'キジトラ', usual: 'calm', note: '見える所に人がいると安心',
     acts: { floor: 'ひと声鳴いて、人の数を確かめた。', plant: '葉っぱの間から、店を見張っている。', counter: '扉の開く音に、返事をした。', tower: '高い所から、いちばん遠い人を見た。' }, rest: '入り口の見える所で寝た。' },
-  azuki: { name: 'あずき', usual: 'pet', alone: true, note: '猫が多いと休む。人は好き',
+  azuki: { name: 'あずき', usual: 'pet', shy: true, note: 'ほかの猫が苦手。人は好き',
     acts: { floor: '差し出された手を、長く嗅いだ。', cushion: '座布団を、ひとりで広く使った。', plant: '葉っぱに、頬をこすりつけた。', table2: '机の下で、手の匂いを確かめた。' }, rest: '壁に背をつけて、すうすう寝ている。' },
   shiratama: { name: 'しらたま', usual: 'calm', note: '音は聞こえない。人の動きをよく見る',
     acts: { floor: '床の揺れに、顔を上げた。', tower: '塔の途中で、手を振り返した。', table1: '机の横で、湯気を目で追った。', cushion: '前から来た手に、鼻をつけた。' }, rest: 'にぎやかな中で、ぐっすり寝た。' },
@@ -54,19 +38,12 @@ export const CATS: Record<Cat, CatInfo> = {
     acts: { floor: '日なたと一緒に、少し動いた。', cushion: '座布団から、はみ出している。', table1: '机の下で、いびきをかいた。', counter: '受付の足元が、ふくらんでいる。' }, rest: '大きなあくびをして、寝た。' },
 }
 export const CAT_IDS = Object.keys(CATS) as Cat[]
-export const START_CATS: Cat[] = ['mugi', 'kohaku', 'sumi']
-
-/** 好きな家具が店にあると、もう一つの様子の人にも合う。家具と猫は、一つずつ対になる */
-export const FAVOR: Record<Cat, { good: FurnitureId; state: State }> = {
-  mugi: { good: 'cushion', state: 'calm' }, kohaku: { good: 'tower', state: 'calm' }, sumi: { good: 'box', state: 'play' }, kiji: { good: 'plant', state: 'play' },
-  azuki: { good: 'table2', state: 'calm' }, shiratama: { good: 'table1', state: 'pet' }, hachi: { good: 'books', state: 'pet' }, maru: { good: 'counter', state: 'pet' },
-}
 /** 二日続けて休んで、元気いっぱいの日のしぐさ */
 export const FRESH: Record<Cat, string> = {
   mugi: '伸びをしてから、店じゅうの人に声をかけた。', kohaku: '走って、跳んで、また走った。', sumi: '自分から、店の真ん中まで歩いてきた。', kiji: '扉に背を向けて、思いきり伸びをした。',
   azuki: '人の前で、ごろんとおなかを見せた。', shiratama: '日の当たる床で、高く跳んだ。', hachi: '店の端から端まで、二往復した。', maru: '今日は、起きている。みんなが二度見した。',
 }
-/** 夜、施設でそばにいた時の様子 */
+/** 慣れた猫のそばに、ゆっくりいた時の様子 */
 export const NIGHT: Record<Cat, string> = {
   mugi: '今日あったことを、全部話してくれた。', kohaku: '羽根を三回捕まえて、満足して寝た。', sumi: '黙って座ると、すみも黙って隣に来た。', kiji: '戸締まりを、一緒に見て回った。',
   azuki: '手の上に、そっとあごをのせた。', shiratama: '床を軽くたたくと、しっぽで返事をした。', hachi: 'ブラシを、獲物だと思っている。', maru: 'おなかをとかす間に、いびきが始まった。',
@@ -113,58 +90,160 @@ export const PAIRS: { from: Cat; to: Cat; text: string }[] = [
   { from: 'shiratama', to: 'kiji', text: '鼻と鼻で、あいさつをした。' },
 ]
 
-/** likes はいつもの望み。idle は、望みに合う猫がいなかった日の過ごし方 */
-export const GUESTS: Record<GuestId, { name: string; likes: State; idle: string; looks: string[] }> = {
-  guest1: { name: '本を読む人', likes: 'calm', idle: '本を一冊、読み終えた。', looks: ['guest1'] },
-  guest2: { name: '編み物の人', likes: 'sleep', idle: 'マフラーが、少し長くなった。', looks: ['guest2'] },
-  yamaguchi: { name: '山口さん', likes: 'sleep', idle: 'お茶を飲んで、畑の話をした。', looks: ['yamaguchi'] },
-  ogawa: { name: '小川さん親子', likes: 'play', idle: '猫の絵を、一枚描いた。', looks: ['ogawa1', 'ogawa2'] },
-  hayashi: { name: '林さん', likes: 'sleep', idle: '座ったまま、少し眠った。', looks: ['hayashi'] },
-  sakaki: { name: '榊さん', likes: 'calm', idle: '新聞を、すみまで読んだ。', looks: ['sakaki'] },
-  mori: { name: '森さん', likes: 'pet', idle: '家の猫の話をした。', looks: ['mori'] },
-  neighbor: { name: '近所の人', likes: 'pet', idle: '世間話をして帰った。', looks: ['neighbor'] },
-}
-export const GUEST_IDS = Object.keys(GUESTS) as GuestId[]
-
-/** 席の数ごとの決まり。混み合って見えないように、同時に出る数は少なめにする */
-export const SIZES = [
-  { cats: 2, goods: 3, guests: 2, price: 0 },
-  { cats: 3, goods: 4, guests: 3, price: 28 },
-  { cats: 3, goods: 4, guests: 4, price: 70 },
-  { cats: 4, goods: 5, guests: 4, price: 150 },
-]
-/** 閉店後の掃除の道具。広く掃けて、床もきれいになる */
-export const TOOLS = [
-  { name: 'ほうきとちりとり', price: 0, r: 10, shine: 0, note: '' },
-  { name: '粘着ローラー', price: 9, r: 14, shine: 5, note: '少し広く取れる' },
-  { name: '掃除機', price: 40, r: 21, shine: 12, note: '広く吸い取る' },
-  { name: '水拭きモップ', price: 110, r: 28, shine: 22, note: '拭き掃除もできる' },
-  { name: 'おそうじロボット', price: 260, r: 28, shine: 35, note: '勝手に走る。空いた手で拭き掃除' },
-]
-/** きれいな店としての評判 */
-export const CLEAN = [
-  { at: 40, name: '床に座れる店', gift: 4 }, { at: 110, name: '白い服で来られる店', gift: 8 }, { at: 210, name: '親子で長居する店', gift: 12 }, { at: 350, name: '深呼吸したくなる店', gift: 20 },
-  { at: 550, name: '近所で評判の店', gift: 30 }, { at: 800, name: '見学の人が来る店', gift: 50 }, { at: 1150, name: '町のお手本の店', gift: 80 }, { at: 1600, name: '床に空が映る店', gift: 150 },
-]
 export const FUR: Record<Cat, string> = { mugi: '#e0924a', kohaku: '#f3e6d2', sumi: '#4a4650', kiji: '#9b8468', azuki: '#8a4f38', shiratama: '#fbf8f2', hachi: '#6b6770', maru: '#d9c3a0' }
-export const COINS = { start: 6, found: 3, smile: 4, all: 3 }
-/** 少し変わった望みが混じり始める日 */
-export const SPECIAL = 4
-export const BOND = 3
-/** 新しい猫が来る日 */
-export const ARRIVALS = [4, 6, 9, 12, 15]
-/** 仲間に入る前に、個室で過ごす日数。トライアルの日数 */
-export const INTAKE = 2
+
+/** 家族になるかもしれない人。facts は、応募の時に聞いた暮らし */
+export type FamilyId = 'yamaguchi' | 'ogawa' | 'hayashi' | 'sakaki' | 'miura' | 'saeki' | 'mizuno' | 'noda' | 'kataoka'
+export const FAMILIES: Record<FamilyId, { name: string; looks: string[]; facts: [string, string]; idle: string }> = {
+  yamaguchi: { name: '山口さん', looks: ['s-yamaguchi'], facts: ['古い平屋に一人。昼は畑に出る', 'ほかに猫はいない。縁側がある'], idle: 'お茶を飲んで、畑の話をした。' },
+  ogawa: { name: '小川さん親子', looks: ['s-ogawa1', 's-ogawa2'], facts: ['家にいつも誰かがいる', '二歳の猫がいる。子どもはよく遊ぶ'], idle: '猫の絵を、一枚描いた。' },
+  hayashi: { name: '林さん', looks: ['s-hayashi'], facts: ['夜は勤め。昼はずっと家にいる', '一人で静か。朝、帰ったら遊べる'], idle: '座ったまま、少し眠った。' },
+  sakaki: { name: '榊さん', looks: ['s-sakaki'], facts: ['一人暮らし。昼は家にいる', '静かな家。庭に、紐や道具が多い'], idle: '新聞を、すみまで読んだ。' },
+  miura: { name: '三浦さん家族', looks: ['p-miura2', 'p-miura3'], facts: ['昼から子どもが家にいる', 'にぎやかで、毎日よく遊ぶ'], idle: '順番を守って、順番に手を振った。' },
+  saeki: { name: '佐伯さん', looks: ['p-saeki'], facts: ['会社勤めで、昼は留守', '静かな部屋。寝る所は、はしごの上'], idle: '上着の毛を、大事そうに取った。' },
+  mizuno: { name: '水野さん', looks: ['p-mizuno'], facts: ['家で翻訳の仕事。一日中いる', '静かな部屋。机のまわりに線が多い'], idle: '小さな声で、本を読んでいた。' },
+  noda: { name: '野田さん夫婦', looks: ['p-noda1', 'p-noda2'], facts: ['七十代の夫婦。いつも家にいる', '猫と二十年暮らした。走る遊びは難しい'], idle: '前の猫の写真を、見せてくれた。' },
+  kataoka: { name: '片岡さん夫婦', looks: ['p-kataoka1', 'p-kataoka2'], facts: ['十四歳の猫と、静かに暮らす', '通院に慣れている。日の当たる居間がある'], idle: '家の猫の、薬の飲ませ方を教えてくれた。' },
+}
+export const FAMILY_IDS = Object.keys(FAMILIES) as FamilyId[]
+
+/** 施設に来るまで */
+export const CAME: Record<Cat, { call: string; came: string }> = {
+  mugi: { call: '', came: '空き家の軒下で、人を呼んでいた。施設の、最初の一匹。' },
+  sumi: { call: '', came: '雨の日に、倉庫のすみで見つかった。通院を続けている。' },
+  kohaku: { call: '「資材置き場に、三毛猫がいます。ひもにじゃれて、危なくて」', came: '資材置き場で、荷造りのひもと遊んでいた。' },
+  kiji: { call: '「首輪の跡がある猫が、店の前で鳴いています」', came: '迷い猫かもしれない。警察と町の窓口に届けて、元の家を探すことにした。' },
+  azuki: { call: '「猫が増えすぎた家があります。一匹だけでも、先に」', came: '多くの猫と暮らしていた家から来た。八歳くらい。' },
+  shiratama: { call: '「駐車場の白猫が、車が来ても動かないんです」', came: '車の音に、振り向かなかった。耳が聞こえないようだ。' },
+  hachi: { call: '「物置で、子猫がずっと鳴いています」', came: '物置で、ひとりで鳴いていた。一歳になる前。' },
+  maru: { call: '「父が施設に入るんです。猫を、連れて行けなくて」', came: '飼い主と暮らした毛布を、一枚持ってきた。十歳をこえている。' },
+}
+/** そばでの過ごし方 */
+export type Way = 'still' | 'hand' | 'toy'
+export const WAYS: Record<Way, { name: string; no: string }> = {
+  still: { name: '黙って座る', no: 'しばらく、黙って座っていた。今日は、ここまで。' },
+  hand: { name: '手の匂いを嗅がせる', no: '手を出すと、少しだけ下がった。今日は、ここまで。' },
+  toy: { name: '羽根を動かす', no: '羽根が動くと、耳を伏せた。今日は、ここまで。' },
+}
+export const WAY_IDS = Object.keys(WAYS) as Way[]
+/** 慣れるまでの、四つの姿 */
+export const STAGE_SHORT = ['隠れている', '食べ始めた', '顔を出す', '慣れた'] as const
+type Turn = { clue: string; way: Way; ok: string }
+/** 段階ごとの様子と、合う過ごし方 */
+export const TURNS: Record<Cat, [Turn, Turn, Turn]> = {
+  mugi: [{ clue: '奥で小さく鳴いている。', way: 'still', ok: '返事の代わりに座っていたら、食べに来た。' }, { clue: '呼ぶと、鳴き返す。', way: 'hand', ok: '指の匂いを嗅いで、顔を出した。' }, { clue: '足元まで来て、見上げる。', way: 'hand', ok: '手に、頬を押しつけた。' }],
+  sumi: [{ clue: '足音がするたび、箱の奥へ下がる。', way: 'still', ok: '背を向けて座った。しばらくして、皿の音がした。' }, { clue: '皿は空。目が合うと、また隠れる。物音がない時だけ、耳が立つ。', way: 'still', ok: '背を向けて座っていたら、箱から顔が出た。' }, { clue: '離れた所から、手のほうをじっと見ている。', way: 'hand', ok: '手の甲に、そっと額をつけた。' }],
+  kohaku: [{ clue: '箱の中から、揺れる札だけを目で追っている。', way: 'toy', ok: '羽根の先に、前足だけ出した。夜、皿が空になった。' }, { clue: 'ごはんは食べる。動くものより、人が何をしているかが気になるようだ。', way: 'still', ok: '本を読んで待った。箱から顔を出して、のぞき込んだ。' }, { clue: '落ちた紐をくわえて、こちらを見ている。', way: 'toy', ok: '羽根を捕まえて、そのまま膝に転がった。' }],
+  kiji: [{ clue: '戸の見えるすみで、外の音を聞いている。人が動くと、体を低くする。', way: 'still', ok: '見える所に座っていた。背中の力が抜けて、食べ始めた。' }, { clue: '人が離れると、小さく鳴く。近くにいれば、鳴きやむ。', way: 'still', ok: '鳴くたびに、そこにいると分かるように座り直した。顔が出た。' }, { clue: '指の匂いを、確かめようとする。', way: 'hand', ok: '手を嗅いで、それから足に体をつけた。' }],
+  azuki: [{ clue: '壁に背をつけて、低く唸る。こちらが動くと、大きくなる。', way: 'still', ok: '動かずにいた。唸り声が止まって、ごはんの音がした。' }, { clue: '二人になると、首を伸ばす。鼻が動いている。', way: 'hand', ok: '差し出した手を、長く嗅いだ。' }, { clue: '皿よりも、皿を持つ手を見ている。', way: 'hand', ok: '手から、ごはんを食べた。' }],
+  shiratama: [{ clue: '戸の音には振り向かない。影が動くと、跳び上がる。', way: 'still', ok: '前から見える所に座った。目が合って、皿へ歩いた。' }, { clue: '指の動きを、箱の中からよく見ている。', way: 'toy', ok: '羽根を静かに動かした。箱から出て、目で追った。' }, { clue: '前から来た人に、自分から首を伸ばす。', way: 'hand', ok: '手のひらに、頭をあずけた。' }],
+  hachi: [{ clue: '戸の前で鳴いている。近づくと、箱へ走る。', way: 'still', ok: '戸を閉めて、同じ部屋にいた。鳴きやんで、食べに来た。' }, { clue: '箱から前足だけ出して、床のごみをつつく。', way: 'toy', ok: '羽根を追って、箱から転がり出た。' }, { clue: '遊び疲れて、指に鼻を近づけてくる。', way: 'hand', ok: '手のひらを枕にして、寝た。' }],
+  maru: [{ clue: '前の家の毛布に顔をうずめて、動かない。', way: 'still', ok: '毛布の端に、黙って座った。夜、少し食べた。' }, { clue: '名前を呼ぶと、耳が動く。手の匂いに、鼻が動いた。', way: 'hand', ok: '指を嗅いで、毛布から顔を上げた。' }, { clue: '日の当たる床で、隣を空けている。', way: 'still', ok: '隣に座ると、もたれて寝た。' }],
+}
+/** だれもそばにいられなくても、少しずつ慣れる */
+export const ALONE = ['夜のうちに、皿が空になっていた。', '通りかかると、箱から顔を出していた。', '仲間の足に、体をつけてきたという。']
+/** 慣れるうちに分かること。家族を考える手がかりになる */
+export const KNOWN: Record<Cat, [string, string]> = {
+  mugi: ['昼、人がいない部屋では鳴いて探す', '抱き上げられるのは苦手'], sumi: ['物音と、にぎやかな所が苦手', '持病があって、通院が続く'],
+  kohaku: ['ひもや線を見ると、止まらない', '毎日、たくさん走って遊びたい'], kiji: ['人の見える所が落ち着く', '呼ぶと、前の名前を探す顔をする'],
+  azuki: ['ほかの猫がいると食べない', '静かな人が好き'], shiratama: ['耳が聞こえない。戸の開け閉めが危ない', '後ろから触られると驚く'],
+  hachi: ['ひとりになると、ずっと鳴く', '相手がいるだけ、よく遊ぶ'], maru: ['高い所へは登れない', '日の当たる床で、昼を過ごす'],
+}
+
+type Talk = { go?: string; after?: string; later?: string }
+/** 本編の五組と、猫の話。山口さんたち四組は、本編の TALKS を使う */
+export const MORE: Record<'miura' | 'saeki' | 'mizuno' | 'noda' | 'kataoka', Record<Exclude<Cat, 'kiji'>, Talk>> = {
+  miura: {
+    mugi: { go: '「だっこは、むぎが来たい時だけ」息子が、紙に書いて冷蔵庫に貼るという。', after: '三浦さんの家のむぎは、二時になると玄関で鳴く。学校の鐘が聞こえるらしい。' },
+    sumi: { later: '友だちの声が響いて、すみは箱の奥へ下がった。静かにできる部屋を、考えてくれるという。' },
+    kohaku: { go: '「走る場所なら、あります」ひもは遊ぶ時だけ、と息子が約束した。', after: '三浦さんの家では、こはくが先に疲れたことが、まだ一度もない。' },
+    azuki: { later: '「うちは、少しにぎやかすぎるかな」大人だけで、もう一度会いに来ることになった。' },
+    shiratama: { later: '「玄関を、よく開けっぱなしにするんです」内側に柵を付けてから、また話すことになった。' },
+    hachi: { go: '「誰かは、必ず遊べます」はちは、息子の靴ひもをほどいて待っていた。', after: '三浦さんの家のはちは、宿題の上で寝る。宿題は、少し遅れる。' },
+    maru: { go: '「いちばん日の当たる所を、まるにあげる」息子が、床に線を引くという。', after: '三浦さんの家のまるは、床の線から、少しはみ出して寝ている。' },
+  },
+  saeki: {
+    mugi: { later: '「昼は、鳴いても誰もいないんですね」働き方を変えられる春に、また話すことになった。' },
+    sumi: { go: '持病のことを、先に話した。「静かなのだけが、取り柄の部屋です」通院は、土曜に行くという。', after: '佐伯さんの家のすみは、帰る時間になると、玄関の見える棚にいる。' },
+    kohaku: { later: '「帰るのが、遅い日もあって」遊ぶ時間を作ってから、もう一度来ることになった。' },
+    azuki: { go: '「一人と一匹が、ちょうどいいです」あずきは、佐伯さんの鞄の匂いを長く嗅いだ。', after: '佐伯さんの家のあずきは、鞄の上で帰りを待つ。鞄は、二つになった。' },
+    shiratama: { go: '「玄関は、二重になっています」帰った時は、先に灯りをつけると決めた。', after: '佐伯さんが灯りをつけると、しらたまが伸びをして出てくる。' },
+    hachi: { later: '「昼の間、ずっと鳴かせてしまう」もう一匹迎えることも考えて、また来るという。' },
+    maru: { later: '「寝る所が、はしごの上なんです」床で寝る支度をしてから、もう一度話すことになった。' },
+  },
+  mizuno: {
+    mugi: { go: '「返事なら、一日中できます」むぎが鳴くたび、水野さんは小さくうなずいた。', after: '水野さんの家のむぎは、訳に詰まると鳴く。だいたい、合っている。' },
+    sumi: { go: '持病のことを、先に話した。「電話も、鳴らないようにしてあります」すみは、本の陰に座った。', after: '水野さんの家のすみは、辞書の隣が定位置になった。' },
+    kohaku: { later: '「机の下が、線だらけで」全部しまえる棚が届いたら、また来ることになった。' },
+    azuki: { go: '「話しかけるのは、訳す時だけです」あずきは、その声に耳を向けた。', after: '水野さんの家のあずきは、原稿の束を枕にしている。' },
+    shiratama: { go: '「顔を上げれば、目が合う机にします」戸には、鈴でなく札を付けるという。', after: '水野さんの家のしらたまは、机の向かいで、画面をのぞき込んでいる。' },
+    hachi: { go: '「一時間ごとに、休憩があります」その休憩を、遊ぶ時間にするという。', after: '水野さんの家のはちは、休憩の時間を、水野さんより正しく知っている。' },
+    maru: { go: '「窓の下に、寝床を置けます」まるは、水野さんの膝掛けに乗った。', after: '水野さんの家のまるは、日なたと机の間を、一日一往復する。' },
+  },
+  noda: {
+    mugi: { go: '「一日中、話し相手がいるよ」抱き上げなくても、隣にいればいいと言った。', after: '野田さんの家のむぎは、夫婦の話に、必ず途中から入ってくる。' },
+    sumi: { go: '持病のことを、先に話した。「病院なら、二人とも通い慣れてる」もしもの時は、娘さんが迎えに来る。', after: '野田さんの家のすみは、薬の時間が、三人おそろいになった。' },
+    kohaku: { later: '「走るのには、もう付き合えないなあ」遊びに来てくれる孫のことを、聞いてみるという。' },
+    azuki: { go: '「急がないよ。二十年、猫とそうしてきた」あずきは、二人の間まで来た。', after: '野田さんの家のあずきは、こたつの、いちばん静かな角にいる。' },
+    shiratama: { go: '「足音で分からないなら、手を振ろう」二人とも、前から近づいた。', after: '野田さんの家のしらたまは、手を振ると、しっぽを振り返す。' },
+    hachi: { later: '「元気だねえ。こっちが先に寝ちゃうよ」もう少し落ち着いた頃に、また会いに来るという。' },
+    maru: { go: '「年寄り同士、よろしく」もしもの時は、娘さんが迎えに来ると約束した。', after: '野田さんの家のまるは、昼寝の時間が、三人そろってきた。' },
+  },
+  kataoka: {
+    mugi: { go: '「うちの子は、もう耳が遠いので」にぎやかな返事も、大丈夫だという。', after: '片岡さんの家のむぎは、年上の猫の隣で、少し小さな声で鳴く。' },
+    sumi: { go: '持病のことを、先に話した。「薬なら、毎日やっています」部屋は、しばらく分けるという。', after: '片岡さんの家のすみは、年上の猫と、窓の両端に座っている。' },
+    kohaku: { later: '「うちのおばあちゃんが、びっくりしちゃうかな」部屋を分ける工夫をして、また来るという。' },
+    azuki: { later: '「猫がいる家は、この子にはつらいですね」二部屋を行き来できるか、試してみるという。' },
+    shiratama: { go: '「戸は、必ず閉める癖がついています」年上の猫とは、ガラス越しに始める。', after: '片岡さんの家のしらたまは、年上の猫の歩く先を、いつも見ている。' },
+    hachi: { later: '「十四歳に、子猫の相手は重いかしら」もう少し大きくなったら、また会うことになった。' },
+    maru: { go: '「日なたなら、二匹分あります」まるは、奥さんの上着の上で寝た。', after: '片岡さんの家の日なたには、丸い背中が二つ並んでいる。' },
+  },
+}
+/** 前に「また来ます」と言った人が、支度をして戻ってきた時 */
+export const AGAIN = '「この前の話、家で考えて、支度してきました」写真を見せながら、ひとつずつ話してくれた。'
+export const AFTER = 'の家で、新しい居場所を見つけた。'
+/** 迷い猫の、元の家が見つかった時 */
+export const RETURN = '窓口から電話が来た。「届けの出ている猫と、似ています」元の家の人が呼ぶと、キジトラは走っていった。'
+
+export type Goods = 'cell' | 'hall' | 'foster' | 'den' | 'tower'
+export const SHOP: Record<Goods, { name: string; note: string; prices: number[] }> = {
+  cell: { name: '個室を増やす', note: '受け入れられる猫が、一匹増える', prices: [22, 45] },
+  hall: { name: '大部屋を広げる', note: '寝床が二つ増える', prices: [30] },
+  foster: { name: '預かりさんの支度', note: '預かってもらえる猫が、一匹増える', prices: [16] },
+  den: { name: '隠れ家の寝床', note: '怖がりの猫が、少し早く落ち着く', prices: [14] },
+  tower: { name: '猫の塔', note: '大部屋の猫が、一日休めば元気になる', prices: [20] },
+}
+export const SHOP_IDS = Object.keys(SHOP) as Goods[]
+
+export const COINS = { start: 14, gift: 2, guest: 4, lively: 3, vet: 8, fair: 4 }
+/** 一日にできること */
+export const SLOTS = 2
+/** 個室・大部屋・預かりさんの、はじめの数 */
+export const ROOM = { cell: 2, hall: 4, foster: 1 }
+/** 新しい相談が来る日。部屋が空いて待つ猫がいなければ、早く来る */
+export const CALLS = [2, 4, 7, 10, 13, 16]
+/** だれも行けない時に、預かりさんの知り合いが迎えに行くまでの日数 */
+export const HELP = 4
+/** 検査を頼めない時に、先生が寄ってくれるまで。面会できない時に、仲間が代わりに会うまで */
+export const VISIT = 6
+export const COVER = 5
+/** 譲渡会は、七日ごと。一度に会えるのは四組 */
+export const FAIR = 7
+export const BOOTHS = 4
 export const TRIAL = 3
-export const MILESTONE = 10
+/** 元の家が見つかるまで、「また来ます」と言った人が戻るまで、ひとりで慣れるまで */
+export const FOUND = 6
+export const BACK = 5
+export const SETTLE = 5
+/** 掲示の写真を見て、手紙が届く間 */
+export const LETTER = 4
+/** カフェに一度に出る猫と、来る人の組 */
+export const OUT = 3
+export const GUESTS = 2
 
 export const TEXT = {
-  title: 'カフェの一日（試作）',
-  lead: '猫を置いて、店を開ける。\n今日、だれをカフェに出すか。',
-  first: ['お客さんと同じ印の猫を、カフェに出す。\n下の猫に触れる。', 'お客さんと同じ印の猫も、カフェに出す。', '喜んでくれそう。店を開けよう。'],
-  second: '昨日カフェに出た猫は、今日は休む。\n寝顔は、ガラス越しに見てもらえる。',
-  third: '好きな家具があると、印がもう一つ付く。\nどちらの人にも合う。',
-  quiet: '静かな一日だった。それも、いい日。',
-  tenth: '十日たった。店の扉の音を、みんなが覚えた。',
-  arrive: '個室から、仲間に入った',
+  title: '保護施設の一日（試作）',
+  first: '施設の朝。仲間が、ごはんと掃除を始めている。\nすみは、まだ人が怖い。そばに行ってみよう。',
+  second: '午後も、できることは一つ。',
+  end: '八匹とも、行き先が決まった。',
 }

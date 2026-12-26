@@ -11,7 +11,7 @@ export function Art({ name, className }: { name: string; className?: string }) {
 }
 
 let asked = false
-/** 「カフェの一日」だけの絵 */
+/** 「保護施設の一日」だけの絵 */
 const LOOP = /^(loop|s)-|^p-staff$|-(stretch|jump|reach|belly|rub)$/
 /** only を渡すと、名前が合う絵だけを先に読む */
 export function preloadArt(only?: RegExp) {
