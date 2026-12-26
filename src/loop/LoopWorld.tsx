@@ -5,20 +5,35 @@ import { CatFigure, Head } from '../ui/CatArt.tsx'
 import { Person } from '../ui/Person.tsx'
 import { iso, LOTS, type PersonId } from '../ui/view.ts'
 import { At, Flat, Furniture, Ground, Hit, type Free } from '../ui/World.tsx'
-import { CATS, GOODS, GUESTS, MOODS, SIGNALS, TOOLS, type Cat, type Signal } from './data.ts'
+import { IconPath } from '../ui/Icon.tsx'
+import { CATS, GOODS, GUESTS, STATES, TOOLS, type Cat, type State } from './data.ts'
 import { tuftArt } from './fur.ts'
-import { catAt, catsOf, cellsOf, givesAt, goodAt, goodsOf, isCat, links, moodOf, noticesOf, put, rankOf, shy, type Loop, type Step } from './engine.ts'
+import { catsOf, cellsOf, goodAt, goodsOf, happy, isCat, outCount, put, rankOf, shy, stateOf, type Loop, type Seat, type Step } from './engine.ts'
 
 export type Held = Cat | FurnitureId | null
-const GLYPHS: Record<Signal, string> = {
-  move: 'M-6 3L-1-5L1 1L6-4M6-4L2.500-4.300M6-4L5.500-.5',
-  sound: 'M-2.500 4V-5L4-6.500V2.500M-2.500 4A1.900 1.900 0 1 1-2.510 3.900M4 2.500A1.900 1.900 0 1 1 3.990 2.400',
-  warm: 'M-4.500 5C-7 2-2 0-4.500-5M0 5C-2.500 2 2.500 0 0-5M4.500 5C2 2 7 0 4.500-5',
-  smell: 'M0-1.500C-3-7 3-7 0-1.500C6-4 6 2 0-1.500C4 4-1 6 0-1.500C-4 5-7 0 0-1.500C-7-1-5-6 0-1.500',
+/** 様子の印。猫と客で同じ絵を使い、形・色・言葉で分ける。12×12 */
+const Glyph = ({ kind }: { kind: State }) => <g className={`st st-${kind}`}><circle r="6.500" />{kind === 'play'
+  ? <path d="M-3.600 0A3.600 3.600 0 1 1 3.600 0A3.600 3.600 0 1 1-3.600 0M-3-2Q0 0 3-2M-3 2Q0 0 3 2" />
+  : <g transform="scale(.37) translate(-12 -12)"><IconPath name={kind === 'pet' ? 'hand' : kind === 'sleep' ? 'moon' : 'eye'} /></g>}</g>
+export const StateTag = ({ kind, text }: { kind: State; text?: string }) => <span className="sttag"><svg viewBox="-7 -7 14 14" aria-hidden="true"><Glyph kind={kind} /></svg>{text ?? STATES[kind].cat}</span>
+const PLACE: Partial<Record<FurnitureId, string>> = { box: '箱の猫', cushion: '座布団の猫', tower: '塔の猫' }
+export const wishText = ({ wish: w }: Pick<Seat, 'wish'>): string => (w.k === 'state' ? STATES[w.state].guest : w.k === 'place' ? PLACE[w.good]! : w.k === 'two' ? '猫二匹' : w.k === 'cat' ? CATS[w.cat].name : '猫なら誰でも')
+const Smile = () => <g><circle r="9" fill="#ffd862" stroke="#fff" strokeWidth="1.500" /><path d="M-4.500-1.500Q-3-4-1.500-1.500M1.500-1.500Q3-4 4.500-1.500M-4 2Q0 6 4 2" fill="none" stroke="#5a4320" strokeWidth="1.500" strokeLinecap="round" /></g>
+/** 客の望み。合う猫が隣に来ると、笑顔に変わる */
+function Bubble({ g, glad }: { g: Seat; glad: boolean }) {
+  if (glad) return <g key="glad" className="burst"><Smile /></g>
+  const text = wishText(g), w = g.wish, wide = text.length * 8 + 22
+  return (
+    <g className="burst">
+      <path d={`M${-wide / 2 + 8}-9H${wide / 2 - 8}A8 8 0 0 1 ${wide / 2 - 8} 7H4L0 12L-4 7H${-wide / 2 + 8}A8 8 0 0 1 ${-wide / 2 + 8}-9Z`} className="bubble" />
+      <g transform={`translate(${-wide / 2 + 9.500} -1)`}>
+        {w.k === 'state' ? <Glyph kind={w.state} /> : w.k === 'place' ? <g transform="scale(.24) translate(0 14)"><Art name={w.good === 'box' ? 'boxback' : w.good} />{w.good === 'box' && <Art name="boxfront" />}</g>
+          : <>{w.k === 'two' && <g transform="translate(-3 -1.500) scale(.13)"><circle r="41" fill="#f1dcb4" /><Head cat="sumi" x={0} y={0} /></g>}<g transform={w.k === 'two' ? 'translate(2.500 1) scale(.13)' : 'scale(.16)'}><circle r="41" fill="#f1dcb4" /><Head cat={w.k === 'cat' ? w.cat : 'mugi'} x={0} y={0} /></g></>}
+      </g>
+      <text className="word" x="8" y="2">{text}</text>
+    </g>
+  )
 }
-/** 伝わるものの印。形と色と名前で分ける */
-export const SignalMark = ({ kind, r = 9 }: { kind: Signal; r?: number }) => <g className={`sig sig-${kind}`}><circle r={r} /><path d={GLYPHS[kind]} transform={`scale(${r / 10})`} /></g>
-export const SignalIcon = ({ kind }: { kind: Signal }) => <span className="sigtag"><svg viewBox="-11 -11 22 22" aria-hidden="true"><SignalMark kind={kind} r={10} /></svg>{SIGNALS[kind]}</span>
 
 /** 家具の上での、猫の足元のずれと高さ */
 const ON: Partial<Record<FurnitureId, [number, number, number]>> = { box: [0, 1, 2], cushion: [0, 1, 3], tower: [0, 0, 31], plant: [8, 8, 0], books: [8, 8, 0], counter: [9, 9, 0], table1: [9, 9, 0], table2: [9, 9, 0] }
@@ -53,7 +68,7 @@ const BIN = iso(12, 178)
 const Bin = () => <g transform={`translate(${BIN[0]} ${BIN[1]})`}><ellipse cy="1" rx="9" ry="4" fill="#26332f" opacity=".25" /><path d="M-7-14L-6 0Q0 3 6 0L7-14Z" fill="#7fa79a" /><ellipse cy="-14" rx="7.500" ry="3.500" fill="#245447" /><ellipse cy="-15.500" rx="7.500" ry="3.500" fill="#3f7565" /></g>
 const Spark = ({ x, y }: { x: number; y: number }) => <path className="spark" d="M0-6Q1-1 6 0Q1 1 0 6Q-1 1-6 0Q-1-1 0-6Z" transform={`translate(${x} ${y})`} fill="#fff" />
 
-export function LoopWorld({ s, free, ready, held, setHeld, onPut, step, playing, tell, sweeping, swept, setSwept }: { sweeping: boolean; swept: ReadonlySet<number>; setSwept: (f: (s: ReadonlySet<number>) => ReadonlySet<number>) => void; s: Loop; free: Free; ready: boolean; held: Held; setHeld: (h: Held) => void; onPut: (what: Cat | FurnitureId, cell: number | null) => void; step: Step | null; playing: boolean; tell: (cat: Cat) => void }) {
+export function LoopWorld({ s, free, ready, held, setHeld, onPut, step, playing, beat, tell, sweeping, swept, setSwept }: { beat: number; sweeping: boolean; swept: ReadonlySet<number>; setSwept: (f: (s: ReadonlySet<number>) => ReadonlySet<number>) => void; s: Loop; free: Free; ready: boolean; held: Held; setHeld: (h: Held) => void; onPut: (what: Cat | FurnitureId, cell: number | null) => void; step: Step | null; playing: boolean; tell: (cat: Cat) => void }) {
   const svg = useRef<SVGSVGElement>(null)
   const camera = useRef<SVGGElement>(null)
   const drag = useRef<{ what: Cat | FurnitureId; x: number; y: number; moved: boolean } | null>(null)
@@ -136,20 +151,22 @@ export function LoopWorld({ s, free, ready, held, setHeld, onPut, step, playing,
   const cancel = () => { last.current = null; setBrush(null); drag.current = null; setGhost(null); setHeld(null) }
 
   const now = step && step.kind !== 'open' ? step : null
+  /** いま相手をしている客 */
+  const arrivedAt = playing ? s.result!.steps.slice(0, beat + 1).flatMap((x) => (x.kind === 'open' ? [x.guest] : [])).at(-1) : null
   const moodArt = (c: Cat, on: boolean): 'normal' | 'relaxed' | 'asleep' | 'wary' => {
     if (now?.kind === 'cat' && now.cat === c) return 'normal'
     if (s.phase === 'evening' && !playing) return s.result?.rests.includes(c) || !on ? 'asleep' : 'relaxed'
-    return !on ? 'relaxed' : shy(s, c) ? 'wary' : moodOf(s, c) === 'sleepy' ? 'relaxed' : 'normal'
+    return !on ? 'relaxed' : shy(s, c) ? 'wary' : stateOf(s, c) === 'sleep' ? 'asleep' : stateOf(s, c) === 'calm' ? 'relaxed' : 'normal'
   }
   const figure = (c: Cat, x: number, y: number, z: number, on: boolean) => {
     const [a, b] = iso(x, y, z)
     const acts = now?.kind === 'cat' && now.cat === c
-    const label = `${CATS[c].name}。${MOODS[moodOf(s, c)].name}。${on ? '店に出ている' : '奥で休んでいる'}`
+    const label = `${CATS[c].name}。${STATES[stateOf(s, c)].cat}。${on ? '店に出ている' : '奥で休んでいる'}`
     return (
       <g key={c} className="actor" data-what={c} style={{ transform: `translate(${a.toFixed(1)}px, ${b.toFixed(1)}px)`, opacity: ghost && held === c ? .35 : 1 }} pointerEvents={held && edit ? 'none' : undefined}>
         <Hit label={label} selected={held === c} onSelect={edit ? () => setHeld(c) : () => tell(c)}>
           <rect x="-15" y="-34" width="30" height="38" fill="transparent" />
-          <g key={acts ? `${step!.chain}-${step!.n}` : ''} className={acts ? 'leap' : ''} pointerEvents="none"><g transform="scale(.27) translate(-120 -162)"><CatFigure cat={c} mood={moodArt(c, on)} /></g></g>
+          <g key={acts ? beat : ''} className={acts ? 'leap' : ''} pointerEvents="none"><g transform="scale(.27) translate(-120 -162)"><CatFigure cat={c} mood={moodArt(c, on)} /></g></g>
         </Hit>
       </g>
     )
@@ -165,28 +182,14 @@ export function LoopWorld({ s, free, ready, held, setHeld, onPut, step, playing,
     // 閉店したら、客は帰る
     ...(sweeping || cleaned ? [] : s.today.guests).map((g) => {
       const [x, y] = cellAt(g.cell), looks = GUESTS[g.id].looks
-      const glad = now?.kind === 'smile' && now.guest === g.id
-      return { depth: x + y, node: <g key={g.id} pointerEvents="none">{looks.map((k, i) => <At key={k} x={x - (looks.length > 1 ? 6 - i * 13 : 0)} y={y + (looks.length > 1 ? 4 - i * 6 : 0)}><g key={glad ? `${step!.chain}-${step!.n}` : ''} className={glad ? 'glad' : ''}><g transform="scale(.7)"><Person who={k as PersonId} talk={glad} /></g></g></At>)}</g> }
+      const glad = !!now && now.kind === 'smile' && now.guest === g.id
+      return { depth: x + y, node: <g key={g.id} pointerEvents="none">{looks.map((k, i) => <At key={k} x={x - (looks.length > 1 ? 6 - i * 13 : 0)} y={y + (looks.length > 1 ? 4 - i * 6 : 0)}><g key={glad ? beat : ''} className={glad ? 'glad' : ''}><g transform="scale(.7)"><Person who={k as PersonId} talk={glad} /></g></g></At>)}</g> }
     }),
   ].sort((a, b) => a.depth - b.depth)
 
-  const head = (cell: number): [number, number] => {
-    const c = catAt(s, cell)
-    if (!c) return iso(...cellAt(cell), 47)
-    const [x, y, z] = spotOf(s, c, cell)
-    return iso(x, y, z + 37)
-  }
-  const heart = (cell: number): [number, number] => { const [a, b] = head(cell); return [a, b + 24] }
-  const arc = (from: number, to: number) => { const [a, b] = heart(from), [c, d] = heart(to); const mx = (a + c) / 2 + (d - b) * .16, my = (b + d) / 2 - 13 - (c - a) * .1; return { d: `M${a} ${b}Q${mx} ${my} ${c} ${d}`, mid: [(a + c) / 4 + mx / 2, (b + d) / 4 + my / 2] as const } }
-  const lines = edit ? links(s) : []
-  const heldAt = held ? (isCat(held) ? s.cats[held] : s.goods[held]) ?? null : null
-  // 線が多い時は、触れているものの線だけを濃く見せる
-  const busy = lines.length > 7
   const lockedFrom = cellsOf(s)
-  const mark = (cell: number, gives: Signal, wants: Signal[], key: string) => {
-    const [a, b] = head(cell)
-    return <g key={key} transform={`translate(${a} ${b})`}><SignalMark kind={gives} r={busy ? 6 : 7.5} />{(!busy || held) && wants.map((x, i) => <g key={x} transform={`translate(${(i - (wants.length - 1) / 2) * 9.5} 12)`} className="want"><SignalMark kind={x} r={4.6} /></g>)}</g>
-  }
+  // 初めの二日は、喜ばせられるマスに印を出す
+  const good = (i: number) => s.day <= 2 && !!held && isCat(held) && (() => { const t = put(s, held, i); return !!t && t.today.guests.some((g) => happy(t, g) && !happy(s, g)) })()
   const cells = edit && held ? Array.from({ length: CELLS }, (_, i) => i).filter((i) => (isCat(held) ? s.cats[held] : s.goods[held]) === i || put(s, held, i)) : []
   const press = (i: number) => {
     const mine = (isCat(held!) ? s.cats[held] : s.goods[held as FurnitureId]) === i
@@ -194,8 +197,14 @@ export function LoopWorld({ s, free, ready, held, setHeld, onPut, step, playing,
     if (mine) setHeld(isCat(held!) ? goodAt(s, i) : null)
     else { onPut(held!, i); setHeld(null) }
   }
+  // 吹き出しが隣と重なる時は、片方を上げる
+  const bubbles: Record<string, [number, number]> = {}
+  for (const { id, at: [a, b] } of s.today.guests.map((g) => ({ id: g.id, at: iso(...cellAt(g.cell), 53) })).sort((p, q) => q.at[1] - p.at[1])) {
+    let y = b
+    while (Object.values(bubbles).some(([u, v]) => Math.abs(u - a) < 60 && Math.abs(v - y) < 18)) y -= 6
+    bubbles[id] = [a, y]
+  }
   const back = catsOf(s).filter((c) => s.cats[c] === null)
-  const [sa, sb] = step ? head(step.cell) : [0, 0]
   return (
     <svg ref={svg} className={`world day${ready ? ' ready' : ''}${ghost ? ' moving' : ''}`} role="group" aria-label="保護猫カフェ" onClick={() => setHeld(null)}
       onClickCapture={(e: MouseEvent) => { if (swallow.current) { e.stopPropagation(); swallow.current = false } }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel}>
@@ -210,7 +219,7 @@ export function LoopWorld({ s, free, ready, held, setHeld, onPut, step, playing,
         {back.map((c, i) => ({ c, p: BACK[i % BACK.length] })).sort((a, b) => a.p[0] + a.p[1] - b.p[0] - b.p[1]).map(({ c, p }) => figure(c, p[0], p[1], 0, false))}
         <g pointerEvents="none"><Art name="shopfloor" /><Art name="lowwall" /></g>
         {Array.from({ length: CELLS }, (_, i) => { const [x, y] = cellAt(i); return lockedFrom.includes(i) ? edit && <Flat key={i} x={x - 12.5} y={y - 12.5} w={25} h={25} fill="#fff" o={.16} /> : <Flat key={i} x={x - 14} y={y - 13.5} w={28} h={27} fill="#40362a" o={.42} /> })}
-        {cells.map((i) => { const [x, y] = cellAt(i); return <Hit key={i} label={`${i < 6 ? '奥' : '手前'}の、左から${(i % 6) + 1}番目に置く`} selected={false} onSelect={() => press(i)}><g className="cell"><Flat x={x - 12.5} y={y - 12.5} w={25} h={25} fill="#fff" o={.8} /></g></Hit> })}
+        {cells.map((i) => { const [x, y] = cellAt(i); return <Hit key={i} label={`${i < 6 ? '奥' : '手前'}の、左から${(i % 6) + 1}番目に置く`} selected={false} onSelect={() => press(i)}><g className="cell"><Flat x={x - 12.5} y={y - 12.5} w={25} h={25} fill={good(i) ? '#ffd862' : '#fff'} o={good(i) ? .95 : .8} /></g></Hit> })}
         {s.clean > 0 && <g pointerEvents="none" className="gloss">{[24, 78, 132].map((x) => <Flat key={x} x={x} y={114} w={9} h={54} fill="#fff" o={.035 * rankOf(s.clean)} />)}</g>}
         {(sweeping || cleaned) && <g pointerEvents="none"><Bin /></g>}
         {sweeping && <g pointerEvents="none" className="dust">
@@ -221,16 +230,22 @@ export function LoopWorld({ s, free, ready, held, setHeld, onPut, step, playing,
         <g className={sweeping && laid.length > 4 ? 'see' : ''}>{items.map((x) => x.node)}</g>
         {sweeping && brush && <circle className="brush" pointerEvents="none" cx={brush[0]} cy={brush[1]} r={reach} />}
         {cleaned && <g pointerEvents="none">{[[22, 150], [60, 122], [88, 160], [126, 138], [150, 156]].map(([x, y]) => <Spark key={x} x={iso(x, y)[0]} y={iso(x, y)[1]} />)}</g>}
-        {edit && <g pointerEvents="none" className="wires" opacity={ghost ? .3 : 1}>
-          {lines.map((l) => { const a = arc(l.from, l.to); return <g key={`${l.from}-${l.to}-${l.signal}`} className={`sig-${l.signal}${heldAt === l.from || heldAt === l.to ? '' : heldAt !== null ? ' faint' : busy ? ' thin' : ''}`}><path className="under" d={a.d} /><path className="wire" d={a.d} /><g transform={`translate(${heart(l.to).join(' ')})`}><circle className="tip" r="2.6" /></g></g> })}
-          {s.today.guests.map((g) => mark(g.cell, GUESTS[g.id].gives, [GUESTS[g.id].likes], g.id))}
-          {catsOf(s).filter((c) => s.cats[c] !== null).map((c) => (shy(s, c) ? <g key={c} transform={`translate(${head(s.cats[c]!).join(' ')})`}><rect x="-13" y="-7" width="26" height="13" rx="6.500" fill="#fff" /><text className="tiny" y="3">休む</text></g> : mark(s.cats[c]!, givesAt(s, c, s.cats[c]!), noticesOf(s, c), c)))}
-        </g>}
-        {step && playing && <g pointerEvents="none" key={`${step.chain}-${step.n}`}>
-          {step.kind !== 'open' && (() => { const a = arc(step.from, step.cell); return <g className={`sig-${step.heard}`}><path className="under" d={a.d} /><path className="wire run" d={a.d} pathLength={1} /></g> })()}
-          <g transform={`translate(${sa} ${sb})`}><g className="burst">
-            {step.kind === 'smile' ? <><path d="M0 9C-14 0-12-10-5-10C-2-10 0-7 0-6C0-7 2-10 5-10C12-10 14 0 0 9Z" fill="#d9534f" stroke="#fff" strokeWidth="1.500" /><text className="plus" y="2">+{step.n}</text></> : <SignalMark kind={step.signal} r={10} />}
-          </g></g>
+        {(edit || playing) && <g pointerEvents="none" opacity={ghost ? .55 : 1}>
+          {catsOf(s).filter((c) => edit && s.cats[c] !== null).sort((a, b) => s.cats[a]! - s.cats[b]!).map((c) => {
+            const [x, y, z] = spotOf(s, c, s.cats[c]!), [a, b] = iso(x, y, z), rest = shy(s, c), text = rest ? 'ひとりがいい' : s.treated === c ? 'だれとでも' : STATES[stateOf(s, c)].cat, wide = text.length * 7.200 + (rest ? 8 : 17)
+            // 混んできたら、札が重ならないように絵だけにする。言葉は下の一覧にある
+            if (!rest && s.treated !== c && outCount(s) > 2 && held !== c) return <g key={c} transform={`translate(${a} ${b + 2})`}><circle r="7.500" fill="#fff" /><Glyph kind={stateOf(s, c)} /></g>
+            return <g key={c} transform={`translate(${a} ${b + 3})`}><rect x={-wide / 2} y="-6" width={wide} height="12" rx="6" fill="#fff" />{!rest && <g transform={`translate(${-wide / 2 + 6.500} 0) scale(.8)`}><Glyph kind={stateOf(s, c)} /></g>}<text className="tiny" x={rest ? 0 : 5} y="2.600">{text}</text></g>
+          })}
+          {s.today.guests.map((g, i) => {
+            const [a, b] = bubbles[g.id]
+            // 店を開けた後は、来た客から順に出す
+            const turn = playing && step ? s.today.guests.findIndex((x) => x.id === arrivedAt) : s.today.guests.length
+            if (i > turn) return null
+            const done = playing && (i < turn || step?.kind === 'smile')
+            if (playing && !happy(s, g) && (i < turn || step?.kind === 'idle')) return null
+            return <g key={g.id} transform={`translate(${a} ${b})`}><Bubble key={String(edit ? happy(s, g) : done)} g={g} glad={edit ? happy(s, g) : done} /></g>
+          })}
         </g>}
         {ghost && held && <g pointerEvents="none" transform={`translate(${ghost[0]} ${ghost[1] + 8})`} opacity=".9">{isCat(held) ? <g transform="scale(.3) translate(-120 -162)"><CatFigure cat={held} mood="wary" /></g> : <Art name={held === 'box' ? 'boxback' : held} />}</g>}
       </g>

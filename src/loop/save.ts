@@ -1,6 +1,6 @@
 import { FURNITURE_IDS } from '../data/furniture.ts'
 import { CATS, GUESTS, SIZES, TOOLS } from './data.ts'
-import type { Loop } from './engine.ts'
+import { seat, type Loop } from './engine.ts'
 
 /** 本編の記録とは別の場所に置く */
 const KEY = 'hogineko-loop:v1'
@@ -18,7 +18,10 @@ export function parseLoop(raw: string | null): Loop | null {
     s.tool ??= 0
     delete (s as { fur?: unknown }).fur
     if (s.result && !Number.isInteger(s.result.shine)) Object.assign(s.result, { fur: [], swept: true, shine: 0 })
-    return TOOLS[s.tool] ? s : null
+    if (!TOOLS[s.tool]) return null
+    // 望みの決まりが入る前の記録は、その日の朝からやり直す
+    if (s.today.guests.some((g) => !g.wish) || (s.result && !Array.isArray(s.result.smiles))) return seat({ ...s, today: { guests: [], moods: {}, arrived: null } })
+    return s
   } catch { return null }
 }
 export const loadLoop = (): Loop | null => { try { return parseLoop(localStorage.getItem(KEY)) } catch { return null } }
