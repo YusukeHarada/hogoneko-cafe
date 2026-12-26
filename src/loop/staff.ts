@@ -1,8 +1,10 @@
 // 従業員とボランティア。だれに何を頼めるかと、来る日と、言葉。すべて下書き
-export type Job = 'cafe' | 'vet' | 'fetch' | 'care'
+import type { Act } from './civic.ts'
+/** branch は、駅前の部屋。カフェをひとりでできる人に頼め、経験はカフェに数える */
+export type Job = 'cafe' | 'vet' | 'fetch' | 'care' | 'branch'
 /** 一日の終わりに、この順で進める。検査が済むと個室が空き、迎えに行ける */
-export const JOBS: Job[] = ['cafe', 'vet', 'fetch', 'care']
-export type StaffId = 'kinoshita' | 'matsuda' | 'ishii' | 'hara' | 'miyamoto' | 'kobayashi' | 'daniel' | 'linh' | 'emma'
+export const JOBS: Job[] = ['branch', 'cafe', 'vet', 'fetch', 'care']
+export type StaffId = 'kinoshita' | 'matsuda' | 'ishii' | 'hara' | 'miyamoto' | 'kobayashi' | 'daniel' | 'linh' | 'emma' | 'sano'
 
 export interface Worker {
   name: string
@@ -19,6 +21,8 @@ export interface Worker {
   from: [season: number, day: number]
   /** ボランティアが来る日（七日のうち）。用事で来られない日もある */
   days?: number[]
+  /** この町への活動を、一度してから会える */
+  met?: Act
   /** ほかの言葉でも、施設の案内を作れる */
   speaks?: string
 }
@@ -32,6 +36,7 @@ export const STAFF: Record<StaffId, Worker> = {
   daniel: { name: 'ダニエルさん', was: 'ブラジル出身。この町で育ち、食堂の店長をしていた', hello: '「仕入れで、毎朝運転していました。店も、車もできます」', can: ['cafe', 'fetch'], learn: ['care'], wage: 3, from: [0, 1], speaks: 'ポルトガル語' },
   linh: { name: 'リンさん', was: 'ベトナム出身。日本の学校で、動物看護を学んだ', hello: '「検査の手伝いは、実習でたくさんしました」', can: ['vet', 'cafe'], learn: ['care'], wage: 3, from: [0, 1], speaks: 'ベトナム語' },
   emma: { name: 'エマさん', was: 'イギリス出身。庭木の手入れの仕事をしている', hello: '「仕事のない日に、猫のそばで本を読んでもいいですか」', can: ['care'], learn: ['fetch'], wage: 0, from: [1, 2], days: [2, 4, 0], speaks: '英語' },
+  sano: { name: '佐野さん', was: '小学校の先生をしている', hello: '「休みの日なら、手が空いています。待つのは、得意です」', can: ['care'], learn: ['fetch'], wage: 0, from: [2, 2], days: [1, 5, 6], met: 'school' },
 }
 export const STAFF_IDS = Object.keys(STAFF) as StaffId[]
 
@@ -40,6 +45,7 @@ export const JOB: Record<Job, { name: string; note: string; alone: string; best:
   vet: { name: '検査', note: '往診に付き添う', alone: '{name}は、往診の段取りを覚えた。検査を、任せられる。', best: '{name}がいると、診察台の猫が、じっとしている。検査は、もう安心。', perk: '一度に、一部屋多く診てもらえる' },
   fetch: { name: '迎え', note: '相談の猫を、迎えに行く', alone: '{name}は、キャリーに布をかける順番を覚えた。迎えを、任せられる。', best: '{name}の車では、猫が鳴きやむという。迎えは、もう安心。', perk: '車での様子から、猫のことが一つ分かる' },
   care: { name: 'お世話', note: 'まだ慣れない猫の、そばにいる', alone: '{name}は、猫の隣に、静かに座れるようになった。お世話を、任せられる。', best: '{name}の足音に、猫が隠れなくなった。お世話は、もう安心。', perk: '猫が、もう少し早く慣れる' },
+  branch: { name: '駅前', note: '予約の人と、猫を会わせる', alone: '{name}は、駅前の部屋も、任せられる。', best: '{name}に会いに来る人も増えた。店は、もう安心。', perk: '一日に、二組会える' },
 }
 /** はじめに来てもらえる従業員の数。スタッフの部屋を建てると増える。ボランティアは数えない */
 export const SEATS_PAID = 2
@@ -47,15 +53,14 @@ export const SEATS_PAID = 2
 export const PAPERS = '来てもらう時は、働く条件を書いた紙を、一緒に読む。外国籍の人には、在留カードも見せてもらい、ハローワークに届ける。'
 
 /** 敷地に建てる物。一度に一つだけ工事をする */
-export type Build = 'cells' | 'clinic' | 'staff'
-export const BUILD: Record<Build, { name: string; note: string; prices: number[]; done: string }> = {
-  cells: { name: '個室の棟', note: '個室が二つ増え、多くの猫を迎えられる', prices: [52], done: '新しい個室に、朝の光が入っている。' },
-  clinic: { name: '診察室', note: '検査が二枚安くなり、一度に三部屋診てもらえる', prices: [42], done: '往診の先生が、道具を置く棚を決めていった。' },
-  staff: { name: 'スタッフの部屋', note: '雇える従業員が、一人増える', prices: [36, 56], done: '休む場所ができて、みんなの声が明るい。' },
+export type Build = 'cells' | 'clinic' | 'staff' | 'branch'
+export const BUILD: Record<Build, { name: string; note: string; prices: number[]; done: string; /** 工事か、支度にかかる日数 */ days: number; season: number }> = {
+  cells: { name: '個室の棟', note: '個室が二つ増え、多くの猫を迎えられる', prices: [52], done: '新しい個室に、朝の光が入っている。', days: 5, season: 1 },
+  clinic: { name: '診察室', note: '検査が二枚安くなり、一度に三部屋診てもらえる', prices: [42], done: '往診の先生が、道具を置く棚を決めていった。', days: 5, season: 1 },
+  staff: { name: 'スタッフの部屋', note: '雇える従業員が、一人増える', prices: [36, 56], done: '休む場所ができて、みんなの声が明るい。', days: 5, season: 1 },
+  branch: { name: '駅前の部屋', note: '大勢が苦手な猫も、一組ずつ人に会える', prices: [40], done: '窓から、電車が見える。猫が二匹、泊まれる。', days: 7, season: 3 },
 }
 export const BUILD_IDS = Object.keys(BUILD) as Build[]
-/** 工事にかかる日数 */
-export const BUILD_DAYS = 5
 
 /** 仕事を覚えるまで、一緒にする回数。ボランティアは、少し長くかかる */
 export const LEARN = { paid: 2, free: 3 }

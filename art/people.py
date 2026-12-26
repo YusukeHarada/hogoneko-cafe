@@ -44,6 +44,8 @@ P = {
     'daniel': dict(hair='short', color='#1f1917', top='#e6c65f', bottom='#3f4a5a', skin='#c48a60'),
     'linh': dict(hair='bun', color='#1d1a1e', top='#8a9fc6', bottom='#ece7dc'),
     'emma': dict(hair='bob', color='#a8683a', top='#6f8f5f', bottom='#6b5a4a', skin='#f7d4ba'),
+    'sano': dict(hair='short', color='#5a4a42', top='#a9b86a', bottom='#5b5148', glasses=1),
+    'vet': dict(hair='bun', color='#3a3230', top='#f4f6f4', bottom='#6f98a0'),
     'yang': dict(hair='short', color='#232026', top='#3f6f72', bottom='#4f4a48', glasses=1),
     'nakano': dict(hair='bob', color='#6b4630', top='#f1e6cf', bottom='#a5744d'),
     # 秋の後に越してくる人。b は、一緒に来る人

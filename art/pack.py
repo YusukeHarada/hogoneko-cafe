@@ -2,7 +2,7 @@
 import sys, os, json
 sys.path.insert(0, os.path.dirname(__file__))
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 from props import JOBS, STYLE
 from people import P, SEATED, SIT
 from cats import COATS, LOOP, POSES
@@ -15,13 +15,24 @@ boxes = {n: (j[0], j[1], j[2], j[3]) for n, j in JOBS.items()}
 boxes |= {f'p-{w}': (20, -36, 104, 98) for w in P if w not in SEATED} | {f's-{w}': (20, -36, 104, 98) for w in SIT}
 boxes |= {f'{c}-{m}': (0, -45, 260, 210) for c in COATS for m in ('normal', 'blink', 'relaxed', 'wary', 'asleep', 'normaltail', 'relaxedtail')}
 boxes |= {f'{c}-{m}': (0, -65, 260, 250) for c in LOOP for m in POSES}
+# 手術を済ませた、町の猫。耳の先を、桜の花びらの形に切る。値は、元の絵と、耳の先の位置
+EAR = {'town-1': ('kijishiro', 'normal', 344, 46), 'town-2': ('chashiro', 'relaxed', 364, 143), 'town-3': ('sabi', 'normal', 343, 46)}
+def tipped(cat, pose, x, y):
+    im = Image.open(f'{src}/{cat}-{pose}tail.png').convert('RGBA')
+    im.alpha_composite(Image.open(f'{src}/{cat}-{pose}.png').convert('RGBA'))
+    a = im.getchannel('A')
+    ImageDraw.Draw(a).polygon([(x - 13, y - 12), (x + 13, y - 12), (x - 1, y + 27)], fill=0)
+    im.putalpha(a)
+    return im
+if os.path.exists(f'{src}/kijishiro-normal.png'):
+    boxes |= {n: boxes[f'{c}-{m}'] for n, (c, m, *_) in EAR.items()}
 table, total = {}, 0
 for name, (cx, cy, w, h) in boxes.items():
     f = f'{src}/{name}.png'
-    if not os.path.exists(f):
+    if name not in EAR and not os.path.exists(f):
         print('まだない:', name)
         continue
-    im = Image.open(f).convert('RGBA')
+    im = tipped(*EAR[name]) if name in EAR else Image.open(f).convert('RGBA')
     k = im.width / w
     solid = name in ('ground', 'far')
     a = im.getchannel('A').point(lambda v: max(0, v - 10) * 255 // 245)

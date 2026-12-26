@@ -10,6 +10,7 @@ import * as rooms from '../src/data/rooms.ts'
 import * as kin from '../src/data/kin.ts'
 import * as loop from '../src/loop/data.ts'
 import * as staff from '../src/loop/staff.ts'
+import { BRANCH, CIVIC, QUIET } from '../src/loop/civic.ts'
 import * as more from '../src/loop/more.ts'
 import * as parts from '../src/loop/parts.ts'
 import { POOL, POOL_FAMILIES } from '../src/loop/pool.ts'
@@ -82,6 +83,10 @@ for (const k of ['STAFF', 'JOB', 'RANKS', 'SAID', 'BUILD', 'PAPERS'] as const) w
 out.push('', '## 秋の後に来る猫と、越してくる人の部品', '')
 // 年ごろの印（k・a・s）は、言葉ではないので外す
 for (const [k, v] of Object.entries(parts)) walk(k, k === 'KNOW' ? Object.fromEntries(Object.entries(parts.KNOW).map(([n, x]) => [n, x.map((y) => y[1])])) : k === 'FROM' ? parts.FROM.map(({ call, came, care }) => ({ call, came, care })) : k === 'NAMES' || k === 'SURNAMES' ? (v as string[]).join('、') : v)
+out.push('', '## 町への活動と、駅前の部屋', '')
+walk('CIVIC', CIVIC)
+walk('QUIET', QUIET)
+walk('BRANCH', BRANCH)
 out.push('', '## 町の相談と、決まりのメモ', '')
 for (const [k, v] of Object.entries(town)) if (!k.endsWith('_IDS')) walk(k, v)
 out.push('', '## 相手の家を整える', '')
