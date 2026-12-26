@@ -1,9 +1,12 @@
 import { CatFigure } from '../ui/CatArt.tsx'
 import { CAT_IDS, CATS, FAMILIES, type Cat, type FamilyId } from './data.ts'
 import { afterOf, catsAt, dayOf, fromBefore, known, type Loop } from './engine.ts'
+import type { StaffId } from './staff.ts'
+import { Art } from '../ui/Art.tsx'
 import './loop.css'
 
 export const Face = ({ cat }: { cat: Cat }) => <svg className="face" viewBox={cat === 'kohaku' || cat === 'hachi' || cat === 'yuzu' ? '86 56 82 82' : '80 36 98 98'} aria-hidden="true"><CatFigure cat={cat} mood="normal" /></svg>
+export const Who = ({ who }: { who: StaffId }) => <svg className="face" viewBox="-23 -76 46 46" aria-hidden="true"><Art name={`p-${who}`} /></svg>
 /** 「夏3日目」 */
 export const dated = (s: Loop, day = s.day) => { const { season, n } = dayOf(s, day); return `${season}${n}日目` }
 export const nameOf = (f: FamilyId) => FAMILIES[f].name

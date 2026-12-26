@@ -9,6 +9,7 @@ import * as chapters from '../src/data/chapters.ts'
 import * as rooms from '../src/data/rooms.ts'
 import * as kin from '../src/data/kin.ts'
 import * as loop from '../src/loop/data.ts'
+import * as staff from '../src/loop/staff.ts'
 import * as more from '../src/loop/more.ts'
 import * as town from '../src/data/town.ts'
 import * as texts from '../src/data/texts.ts'
@@ -73,6 +74,7 @@ const LOOP = ['WAYS', 'CATS', 'CAME', 'TURNS', 'KNOWN', 'FRESH', 'NIGHT', 'MEETS
 for (const k of LOOP) walk(k, loop[k])
 for (const k of ['HOMES', 'HAVE', 'TOGETHER', 'LATER', 'FOLLOW', 'OVER'] as const) walk(k, more[k])
 for (const [k, c] of Object.entries(more.NEW)) { walk(`${k}.nod`, c.nod); walk(`${k}.after`, c.after) }
+for (const k of ['STAFF', 'JOB', 'RANKS', 'SAID'] as const) walk(k, staff[k])
 out.push('', '## 町の相談と、決まりのメモ', '')
 for (const [k, v] of Object.entries(town)) if (!k.endsWith('_IDS')) walk(k, v)
 out.push('', '## 相手の家を整える', '')

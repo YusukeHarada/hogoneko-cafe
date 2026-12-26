@@ -2,6 +2,7 @@ import { CELLS, defaultDecor, FURNITURE_IDS } from '../data/furniture.ts'
 import { kinOf } from './engine.ts'
 import { newLater, validLater, validScene, type Later } from './chapters.ts'
 import { validLayout } from './arrange.ts'
+import { withTeam } from '../loop/save.ts'
 import type { GameState, Scene } from './state.ts'
 
 const KEY = 'hogineko-cafe:v3'
@@ -28,7 +29,7 @@ export function parseSave(raw: string | null): GameState | null {
     const was = JSON.parse(raw) as GameState
     // 施設の一日ができる前の第2章・第3章の記録は、第1章の結果を残して、第2章の初めから
     const old = !!was?.later && !was.later.shelter
-    const s: GameState = !old ? was : was.scene?.type === 'later' ? { ...was, later: newLater(was, kinOf(was)), scene: { type: 'later', step: 'spring', index: 0 } } : { ...was, later: null }
+    const s: GameState = !old ? (was?.later ? { ...was, later: { ...was.later, shelter: withTeam(was.later.shelter) } } : was) : was.scene?.type === 'later' ? { ...was, later: newLater(was, kinOf(was)), scene: { type: 'later', step: 'spring', index: 0 } } : { ...was, later: null }
     const ok = s && s.version === 3 && Number.isInteger(s.day)
       && (s.later == null || validLater(s.later))
       && (s.scene === null || isScene(s.scene, s.later))

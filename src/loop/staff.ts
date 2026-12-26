@@ -1,0 +1,51 @@
+// 従業員とボランティア。だれに何を頼めるかと、来る日と、言葉。すべて下書き
+export type Job = 'cafe' | 'vet' | 'fetch' | 'care'
+/** 一日の終わりに、この順で進める。検査が済むと個室が空き、迎えに行ける */
+export const JOBS: Job[] = ['cafe', 'vet', 'fetch', 'care']
+export type StaffId = 'kinoshita' | 'matsuda' | 'ishii' | 'hara' | 'miyamoto'
+
+export interface Worker {
+  name: string
+  /** これまでにしてきたこと。できる仕事は、ここから決まる */
+  was: string
+  /** 会った時の一言 */
+  hello: string
+  /** はじめから任せられる仕事と、一緒にするうちに覚えられる仕事 */
+  can: Job[]
+  learn: Job[]
+  /** 働いた日のお給料。0 はボランティア */
+  wage: number
+  /** 会える季節と、その何日目か */
+  from: [season: number, day: number]
+  /** ボランティアが来る日（七日のうち）。用事で来られない日もある */
+  days?: number[]
+}
+export const STAFF: Record<StaffId, Worker> = {
+  kinoshita: { name: '木下さん', was: '猫のお世話は、はじめて', hello: '「掃除でも何でも。猫に、慣れてもらえたら」', can: ['care'], learn: ['fetch'], wage: 0, from: [0, 2], days: [3, 6, 0] },
+  matsuda: { name: '松田さん', was: '近所で店をしている。車がある', hello: '「店の手の空く日なら、車を出せるよ」', can: ['fetch'], learn: ['care'], wage: 0, from: [0, 4], days: [1, 3, 5] },
+  ishii: { name: '石井さん', was: '動物病院で働いていた', hello: '「往診の付き添いなら、すぐにできます」', can: ['vet', 'care'], learn: ['fetch'], wage: 3, from: [0, 6] },
+  hara: { name: '原さん', was: '配達の仕事をしていた。車がある', hello: '「道なら、任せてください。猫は、静かに運びます」', can: ['fetch'], learn: ['care', 'cafe'], wage: 2, from: [1, 3] },
+  miyamoto: { name: '宮本さん', was: '喫茶店で働いていた', hello: '「お茶は得意です。猫のことは、教えてください」', can: ['cafe'], learn: ['care'], wage: 3, from: [1, 2] },
+}
+export const STAFF_IDS = Object.keys(STAFF) as StaffId[]
+
+export const JOB: Record<Job, { name: string; note: string; alone: string; best: string; perk: string }> = {
+  cafe: { name: 'カフェ', note: '元気な猫と、店を開ける', alone: '{name}は、猫の休みたい時が、分かるようになった。店を、任せられる。', best: '{name}に会いに来る人も増えた。店は、もう安心。', perk: '来る人が、一組多い' },
+  vet: { name: '検査', note: '往診に付き添う', alone: '{name}は、往診の段取りを覚えた。検査を、任せられる。', best: '{name}がいると、診察台の猫が、じっとしている。検査は、もう安心。', perk: '一度に、一部屋多く診てもらえる' },
+  fetch: { name: '迎え', note: '相談の猫を、迎えに行く', alone: '{name}は、キャリーに布をかける順番を覚えた。迎えを、任せられる。', best: '{name}の車では、猫が鳴きやむという。迎えは、もう安心。', perk: '車での様子から、猫のことが一つ分かる' },
+  care: { name: 'お世話', note: 'まだ慣れない猫の、そばにいる', alone: '{name}は、猫の隣に、静かに座れるようになった。お世話を、任せられる。', best: '{name}の足音に、猫が隠れなくなった。お世話は、もう安心。', perk: '猫が、もう少し早く慣れる' },
+}
+/** 仕事を覚えるまで、一緒にする回数。ボランティアは、少し長くかかる */
+export const LEARN = { paid: 2, free: 3 }
+/** 任せてから、ベテランになるまでの回数 */
+export const BEST = 6
+/** お世話で、慣れるのが早まる日数。従業員、ボランティア、ベテランで増える分 */
+export const CARE = { paid: 2, free: 1, best: 1 }
+
+export const RANKS = ['見習い', 'ひとりでできる', 'ベテラン']
+export const SAID = {
+  cafe: '{name}が、店を開けた。', visit: '{family}が、{cat}に会いたいという。', quiet: '猫と、ゆっくりした一日だった。',
+  vet: '{name}が付き添って、{cat}の検査が済んだ。', fetch: '{name}が、{cat}を迎えに行った。',
+  care: ['{name}が、{cat}の隣で、本を読んでいた。', '{name}が掃除をする間、{cat}が、箱から見ていた。', '{name}の声に、{cat}の耳が向いた。'],
+  with: '{name}と、一緒に{job}をした。', short: '{name}には、休んでもらった。施設のお金が、少し足りない。', away: '{name}は、明日は用事で来られない。',
+}

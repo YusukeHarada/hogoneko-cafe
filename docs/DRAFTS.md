@@ -1521,6 +1521,67 @@
 - okoge.after：日なたの場所を、家の人に毎日教えている。
 - ame.nod：あめは、頭突きであいさつをした。
 - ame.after：一日の最後に、家の人に頭突きをして寝る。
+- STAFF.kinoshita.name：木下さん
+- STAFF.kinoshita.was：猫のお世話は、はじめて
+- STAFF.kinoshita.hello：「掃除でも何でも。猫に、慣れてもらえたら」
+- STAFF.kinoshita.can 1：care
+- STAFF.kinoshita.learn 1：fetch
+- STAFF.matsuda.name：松田さん
+- STAFF.matsuda.was：近所で店をしている。車がある
+- STAFF.matsuda.hello：「店の手の空く日なら、車を出せるよ」
+- STAFF.matsuda.can 1：fetch
+- STAFF.matsuda.learn 1：care
+- STAFF.ishii.name：石井さん
+- STAFF.ishii.was：動物病院で働いていた
+- STAFF.ishii.hello：「往診の付き添いなら、すぐにできます」
+- STAFF.ishii.can 1：vet
+- STAFF.ishii.can 2：care
+- STAFF.ishii.learn 1：fetch
+- STAFF.hara.name：原さん
+- STAFF.hara.was：配達の仕事をしていた。車がある
+- STAFF.hara.hello：「道なら、任せてください。猫は、静かに運びます」
+- STAFF.hara.can 1：fetch
+- STAFF.hara.learn 1：care
+- STAFF.hara.learn 2：cafe
+- STAFF.miyamoto.name：宮本さん
+- STAFF.miyamoto.was：喫茶店で働いていた
+- STAFF.miyamoto.hello：「お茶は得意です。猫のことは、教えてください」
+- STAFF.miyamoto.can 1：cafe
+- STAFF.miyamoto.learn 1：care
+- JOB.cafe.name：カフェ
+- JOB.cafe.note：元気な猫と、店を開ける
+- JOB.cafe.alone：{name}は、猫の休みたい時が、分かるようになった。店を、任せられる。
+- JOB.cafe.best：{name}に会いに来る人も増えた。店は、もう安心。
+- JOB.cafe.perk：来る人が、一組多い
+- JOB.vet.name：検査
+- JOB.vet.note：往診に付き添う
+- JOB.vet.alone：{name}は、往診の段取りを覚えた。検査を、任せられる。
+- JOB.vet.best：{name}がいると、診察台の猫が、じっとしている。検査は、もう安心。
+- JOB.vet.perk：一度に、一部屋多く診てもらえる
+- JOB.fetch.name：迎え
+- JOB.fetch.note：相談の猫を、迎えに行く
+- JOB.fetch.alone：{name}は、キャリーに布をかける順番を覚えた。迎えを、任せられる。
+- JOB.fetch.best：{name}の車では、猫が鳴きやむという。迎えは、もう安心。
+- JOB.fetch.perk：車での様子から、猫のことが一つ分かる
+- JOB.care.name：お世話
+- JOB.care.note：まだ慣れない猫の、そばにいる
+- JOB.care.alone：{name}は、猫の隣に、静かに座れるようになった。お世話を、任せられる。
+- JOB.care.best：{name}の足音に、猫が隠れなくなった。お世話は、もう安心。
+- JOB.care.perk：猫が、もう少し早く慣れる
+- RANKS 1：見習い
+- RANKS 2：ひとりでできる
+- RANKS 3：ベテラン
+- SAID.cafe：{name}が、店を開けた。
+- SAID.visit：{family}が、{cat}に会いたいという。
+- SAID.quiet：猫と、ゆっくりした一日だった。
+- SAID.vet：{name}が付き添って、{cat}の検査が済んだ。
+- SAID.fetch：{name}が、{cat}を迎えに行った。
+- SAID.care 1：{name}が、{cat}の隣で、本を読んでいた。
+- SAID.care 2：{name}が掃除をする間、{cat}が、箱から見ていた。
+- SAID.care 3：{name}の声に、{cat}の耳が向いた。
+- SAID.with：{name}と、一緒に{job}をした。
+- SAID.short：{name}には、休んでもらった。施設のお金が、少し足りない。
+- SAID.away：{name}は、明日は用事で来られない。
 
 ## 町の相談と、決まりのメモ
 

@@ -35,6 +35,11 @@ P = {
     'nishimura1': dict(hair='short', color='#6d6058', top='#7b9bb5', bottom='#55504a'),
     'nishimura2': dict(hair='bob', color='#6b4b3a', top='#cf9a8c', bottom='#4f5560'),
     'staff': dict(hair='bun', color='#4b352b', top='#e9dfc9', bottom='#4a5166', apron='#3f7565'),
+    'ishii': dict(hair='bob', color='#4a3a38', top='#7fc0b4', bottom='#e8e6df'),
+    'hara': dict(hair='short', color='#2f2622', top='#3f5f86', bottom='#8a7350'),
+    'miyamoto': dict(hair='bun', color='#7a6a60', top='#fbf6ea', bottom='#4a3f3a', apron='#7a4a36'),
+    'kinoshita': dict(hair='short', color='#6b4a34', top='#f0b45a', bottom='#5b7a9a'),
+    'matsuda': dict(hair='bob', color='#9a918a', top='#b85c50', bottom='#4c5a4c', apron='#e3d3ad'),
     'nakano': dict(hair='bob', color='#6b4630', top='#f1e6cf', bottom='#a5744d'),
 }
 KID = ('miura3', 'ogawa2', 'hori2')
