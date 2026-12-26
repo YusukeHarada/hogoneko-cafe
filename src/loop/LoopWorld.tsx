@@ -60,7 +60,7 @@ export function LoopCat({ cat, shape, move = 'still' }: { cat: Cat; shape: Shape
 }
 /** 猫や客の前にあると、姿を隠してしまう背の高い家具 */
 const TALL: FurnitureId[] = ['tower', 'books', 'plant', 'counter', 'table1', 'table2']
-const BOX: [number, number, number, number] = [-27, 72, 248, 196]
+const BOX: [number, number, number, number] = [-12, 72, 272, 196]
 const spotOf = (s: Loop, cell: number): [number, number, number] => { const [x, y] = cellAt(cell); const g = goodAt(s, cell); const o = g ? ON[g]! : [0, 2, 0]; return [x + o[0], y + o[1], o[2]] }
 
 export interface Fluff { x: number; y: number; cat: Cat; r: number; turn: number }
@@ -193,10 +193,12 @@ export function LoopWorld({ s, free, ready, held, setHeld, onPut, onShow, step, 
   const open = edit || playing
   const seats = open ? spots(s, edit ? turn : {}) : {}
   /** 猫がそばにいる客 */
-  const withWhom = (c: Cat) => s.today.guests.find((g) => (edit ? who[g.id] === c : past.some((x) => x.kind === 'come' && x.cat === c && x.guest === g.id)))
+  const withWhom = (c: Cat) => s.today.guests.filter((g) => (edit ? who[g.id] === c : past.some((x) => x.kind === 'come' && x.cat === c && x.guest === g.id))).at(edit ? 0 : -1)
   /** カフェでの居場所と、重なりの順。施設にいれば null */
   const place = (c: Cat): { p: [number, number, number]; depth: number } | null => {
     if (!open || !s.cats[c]) return null
+    // 元気いっぱいのしぐさは、来ている客の近くで見せる
+    if (seat && now && 'cat' in now && now.cat === c && now.ids[0].endsWith(':fresh')) { const [x, y] = cellAt(seat.cell), p: [number, number, number] = [Math.min(x + 24, 160), Math.min(y + 12, 162), 0]; return { p, depth: p[0] + p[1] } }
     const g = withWhom(c)
     if (g) { const [x, y] = cellAt(g.cell); return { p: [x + 12, y + 5, 0], depth: x + y + 8 } }
     const cell = seats[c]

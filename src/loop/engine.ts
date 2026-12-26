@@ -89,8 +89,8 @@ export const tired = (s: Loop, c: Cat): boolean => (s.rest[c] ?? 1) === 0
 export const lively = (s: Loop, c: Cat): boolean => (s.rest[c] ?? 1) >= 2
 /** 猫の様子。昨日出た猫はねむい。そうでなければ、今日の気分か、いつもの様子 */
 export const stateOf = (s: Loop, c: Cat): State => (tired(s, c) ? 'sleep' : s.today.moods[c] ?? CATS[c].usual)
-/** 好きな家具のおかげで、もう一つ合う様子 */
-export const extraOf = (s: Loop, c: Cat): State | null => { const { good, state } = FAVOR[c]; return !tired(s, c) && s.goods[good] != null && state !== stateOf(s, c) ? state : null }
+/** 好きな家具のおかげで、もう一つ合う様子。はじめの二日は、印を一つだけにしておく */
+export const extraOf = (s: Loop, c: Cat): State | null => { const { good, state } = FAVOR[c]; return s.day > 2 && !tired(s, c) && s.goods[good] != null && state !== stateOf(s, c) ? state : null }
 /** 施設で寝ている猫。寝顔が、ガラス越しに見える */
 export const dozing = (s: Loop, c: Cat): boolean => s.cats[c] === false && stateOf(s, c) === 'sleep'
 /** 猫が多くて、休んでいるか */
@@ -141,7 +141,7 @@ export const about = (id: string, cat: Cat) => id.split(/[:>@]/).includes(cat)
 /** しぐさの図鑑 */
 export const BOOK: Entry[] = CAT_IDS.flatMap((cat): Entry[] => [
   ...Object.entries(CATS[cat].acts).map(([p, text]) => ({ id: placeId(cat, p as Place), cat, hint: p === 'floor' ? '床の上で' : GOODS[p as FurnitureId].hint, text })),
-  ...STATE_IDS.map((x) => ({ id: `${cat}@${x}`, cat, hint: `「${STATES[x].cat}」日に、お客さんと`, text: MEETS[cat][x] })),
+  ...STATE_IDS.map((x) => ({ id: `${cat}@${x}`, cat, hint: `「${STATES[x].cat}」日、客と`, text: MEETS[cat][x] })),
   { id: `${cat}:fresh`, cat, hint: '元気いっぱいの日に', text: FRESH[cat] },
   { id: `${cat}:night`, cat, hint: '夜、そばにいると', text: NIGHT[cat] },
   { id: `${cat}:rest`, cat, hint: '施設で休んだ日に', text: CATS[cat].rest },
@@ -235,10 +235,10 @@ export function morning(s: Loop, day: number): Loop {
   const more = planOf(base, day), told = s.plan.length ? s.plan : more
   const come = [...told, ...more.filter((p) => !told.some((q) => q.id === p.id))].slice(0, Math.max(told.length, more.length))
     .map((p): Plan => (p.wish.k === 'cat' && cats[p.wish.cat] === undefined ? { id: p.id, wish: { k: 'any' } } : p))
-  // 客は、互いに離れて、前に家具がない席に座る。人も、寄ってきた猫も見えるように
+  // 客は、互いに離れて、前に家具がなく、すぐ後ろの家具も隠さない席に座る。人も、寄ってきた猫も見えるように
   let free = shuffle(FLOOR.filter((c) => !goodAt(base, c)), dice(s.seed, day, 3))
   const guests: Seat[] = []
-  const ease = (c: number) => Math.min(3, ...guests.map((g) => far(g.cell, c))) * 3 + (goodAt(base, c + COLS) ? 0 : 4)
+  const ease = (c: number) => Math.min(3, ...guests.map((g) => far(g.cell, c))) * 3 + (goodAt(base, c + COLS) ? 0 : 4) + (c % COLS && goodAt(base, c - COLS - 1) ? 0 : 2)
   for (const p of come) {
     const cell = day === 1 ? 12 : [...free].sort((a, b) => ease(b) - ease(a))[0]
     if (cell === undefined) break

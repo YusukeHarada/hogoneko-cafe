@@ -50,8 +50,8 @@
 .tray .off { background: #e9e7e0; border-style: dashed; } .tray .off .face { filter: saturate(.45) opacity(.7); }
 .here.up { background: #ffd24d; color: var(--ink); }
 .sigs small { font-size: .8125rem; }
-.news { margin: 0 0 .75rem; } .news small, .night small { display: block; color: var(--sub); font-size: .8125rem; }
-.night { margin: 0 0 .75rem; padding: .625rem .875rem; border-radius: 1rem; background: #e6e8f4; } .night h2 { margin: 0 0 .25rem; font-size: 1.0625rem; } .night p { margin: 0; }
+.news { margin: 0 0 .75rem; } .news small { display: block; color: var(--sub); font-size: .8125rem; }
+.aside { display: block; color: var(--sub); font-size: .8125rem; }
 .tray .new { margin: auto; font: 700 .9375rem var(--round); }
 .loop button.primary { margin-top: .75rem; }
 @media (max-width: 899px) { .loop .sheet-body:has(.foot) { max-height: 72dvh; } }
@@ -79,7 +79,6 @@
 .shop { display: grid; grid-template-columns: repeat(2, 1fr); gap: .375rem; margin: 0 0 .75rem; }
 .shop button { margin: 0; padding: .5rem; line-height: 1.35; font-size: .9375rem; display: flex; flex-direction: column; gap: .125rem; }
 .shop small { font-size: .8125rem; } .shop .mine { opacity: 1; border: 2px solid var(--main); background: #dcebe3; }
-.tomorrow { margin: 0; line-height: 1.6; } .tomorrow .tag { font-size: .875rem; padding: 0 .5rem; }
 dialog section { margin: 0 0 1rem; } dialog .yet, .unmet { color: var(--sub); }
 .unmet .face { filter: brightness(0) opacity(.35); }
 .tagline { display: flex; justify-content: space-between; gap: .25rem; }

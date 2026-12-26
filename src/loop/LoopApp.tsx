@@ -133,6 +133,7 @@ function Morning({ s, held, setHeld, say, last, open, onPut, onShow }: { s: Loop
             : s.day === 1 ? <p>{TEXT.first[outCount(s) ? 1 : 0]}</p>
               : last && s.cats[last] !== undefined ? <><p><strong>{CATS[last].name}</strong>　{CATS[last].note}。</p><p className="sigs">{shy(s, last) ? '今日は猫が多くて、休んでいる' : <>{lively(s, last) && <strong>元気いっぱい。二人まで</strong>}<StateTag kind={stateOf(s, last)} />{extraOf(s, last) && <><StateTag kind={extraOf(s, last)!} /><small>{GOODS[FAVOR[last].good].name}があるので</small></>}</>}</p></>
                 : s.day === 2 ? <p>{TEXT.second}</p>
+                  : s.day === 3 ? <p>{TEXT.third}</p>
                   : arrived ? <p>{TEXT.arrive}。<strong>{CATS[arrived].name}</strong>。{CATS[arrived].note}。</p>
                     : cell && cell.day - s.day === 2 ? <p>個室に、新しい猫がいる。<strong>{CATS[cell.cat].name}</strong>。検査をして、ここに慣れるのを待つ。</p>
                     : <p>{odd ? `${GUESTS[odd.id].name}は、${longWish(odd)}。` : '今日は、だれをカフェに出す？'}</p>}
@@ -155,7 +156,7 @@ function Morning({ s, held, setHeld, say, last, open, onPut, onShow }: { s: Loop
             {goodsOf(s).filter((f) => s.goods[f] === null).map((f) => <button key={f} onClick={() => setHeld(f)}><span className="new">家具</span><small>{GOODS[f].name}</small></button>)}
           </div>
           {s.day > 1 && <p className="soon"><span>明日</span>{s.plan.map((g) => <WishTag key={g.id} g={g} />)}</p>}
-          <button className="primary" disabled={s.day === 1 && outCount(s) === 0} onClick={open}>店を開ける{outCount(s) === 0 && s.day > 1 && <small>今日は、ガラス越しの日</small>}</button>
+          <button className="primary" disabled={s.day === 1 && outCount(s) === 0} onClick={open}>店を開ける{outCount(s) === 0 && s.day > 1 && <small>だれも出さず、ガラス越しに会う日</small>}</button>
         </>
       )}
     </>
@@ -168,9 +169,10 @@ const offerText = (s: Loop, o: Offer) => o === 'tool' ? { name: TOOLS[s.tool + (
 
 function Evening({ s, act, next, replay }: { s: Loop; act: (a: Action) => void; next: () => void; replay: () => void }) {
   const r = s.result!
+  /** 買い物の後、施設の猫に会いに行ったか */
+  const [visit, setVisit] = useState(false)
   const ask = askOf(s)
   const coming = arrival(s, s.day + 1)
-  const names = s.plan.map((g) => GUESTS[g.id].name)
   const cell = comingOf(s), news = newsOf(s), rests = nightCats(s)
   if (ask) {
     const t = talkOf(ask.guest, ask.cat)
@@ -197,6 +199,18 @@ function Evening({ s, act, next, replay }: { s: Loop; act: (a: Action) => void; 
   const rank = rankOf(s.clean), was = rankOf(s.clean - r.shine), grew = rank > was
   const gone = s.homes.find((h) => h.day === s.day)
   const close = closeOf(s).find((x) => r.smiles.includes(x.guest))
+  if (visit) return (
+    <>
+      <h1>{s.night ? `${CATS[s.night].name}のそばで` : '夜のひととき'}</h1>
+      {rests.length === 0 ? <p>みんな、もう寝ている。</p>
+        : s.night ? <div className="caption"><Face cat={s.night} /><p>{NIGHT[s.night]}<small className="aside">明日は、元気いっぱい。</small></p></div>
+          : <><p>今日休んだ猫の、だれのそばにいる？<small className="aside">その猫は、明日は元気いっぱい。二人まで相手ができる。</small></p>
+            <div className="tray" role="group" aria-label="そばにいる猫">{rests.map((c) => <button key={c} onClick={() => act({ type: 'night', cat: c })}><Face cat={c} /><small>{CATS[c].name}</small><small className={`stword st-${CATS[c].usual}`}>{STATES[CATS[c].usual].cat}</small></button>)}</div></>}
+      <p className="soon"><span>明日</span>{s.plan.map((g) => <WishTag key={g.id} g={g} />)}</p>
+      {(coming || cell?.day === s.day + 3) && <p>{coming ? <>明日、<strong>{CATS[coming].name}</strong>が仲間に入る。{CATS[coming].note}。</> : '明日、新しい猫が個室に入る。'}</p>}
+      <div className="foot"><button className="primary" onClick={next}>次の朝へ</button></div>
+    </>
+  )
   return (
     <>
       <h1>{r.smiles.length === 0 ? TEXT.quiet : r.smiles.length === s.today.guests.length && r.smiles.length > 1 ? 'みんなが笑った' : `${r.smiles.length === 1 ? GUESTS[r.smiles[0]].name : `${r.smiles.length}人`}が笑った`}</h1>
@@ -213,12 +227,8 @@ function Evening({ s, act, next, replay }: { s: Loop; act: (a: Action) => void; 
           return <button key={o} disabled={!canBuy(s, o)} className={mine ? 'mine' : ''} onClick={() => act({ type: 'buy', offer: o })}><span className="tagline"><strong>{t.name}</strong><small>{mine ? '買った' : `${priceOf(s, o)}枚`}</small></span><small>{t.note ?? fans(s, o as FurnitureId)}</small></button>
         })}
       </div>
-      {rests.length > 0 && <section className="night"><h2>{s.night ? `${CATS[s.night].name}のそばで` : '夜のひととき'}</h2>
-        {s.night ? <div className="caption"><Face cat={s.night} /><p>{NIGHT[s.night]}<small>明日は、元気いっぱい。</small></p></div>
-          : <><p>今日休んだ猫の、だれのそばにいる？<small>明日、元気いっぱいになる。</small></p><div className="tray" role="group" aria-label="そばにいる猫">{rests.map((c) => <button key={c} onClick={() => act({ type: 'night', cat: c })}><Face cat={c} /><small>{CATS[c].name}</small></button>)}</div></>}</section>}
-      <p className="tomorrow"><span className="tag">明日</span> {coming ? <><strong>{CATS[coming].name}が、仲間に入る。</strong>{CATS[coming].note}。</> : <>{names.join('、')}が来る。{cell && cell.day - s.day === 3 && '新しい猫が、個室に入る。'}</>}</p>
       <button className="link" onClick={replay}>今日をもう一度見る</button>
-      <div className="foot"><button className="primary" onClick={next}>次の朝へ</button></div>
+      <div className="foot"><button className="primary" onClick={() => setVisit(true)}>施設の猫に会いに行く</button></div>
     </>
   )
 }

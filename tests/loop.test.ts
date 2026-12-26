@@ -53,7 +53,7 @@ describe('カフェの一日', () => {
     }
   })
   const all = (cats: Cat[]) => Object.fromEntries(CAT_IDS.map((c) => [c, cats.includes(c)]))
-  const base: Loop = { ...newLoop(1), size: 3, cats: all([]), goods: Object.fromEntries(FURNITURE_IDS.map((f) => [f, null])), rest: {} }
+  const base: Loop = { ...newLoop(1), day: 3, size: 3, cats: all([]), goods: Object.fromEntries(FURNITURE_IDS.map((f) => [f, null])), rest: {} }
   const room = (cats: Cat[], wishes: Wish[], more: Partial<Loop> = {}): Loop =>
     ({ ...base, cats: all(cats), today: { guests: wishes.map((wish, i) => ({ id: (['mori', 'guest1', 'neighbor'] as const)[i], cell: i * 2, wish })), moods: {}, arrived: null }, ...more })
   it('出せる猫がいる朝は、必ず一人は喜ばせられる。前の日の予告の通りに来る', () => {
