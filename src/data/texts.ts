@@ -1,7 +1,7 @@
 // ここにある言葉はすべて下書き（品と条件・選択肢の名前を除く）
 import type { CatId, ItemId, RescueChoice } from './types.ts'
 
-export const TITLE = '保護猫カフェ（仮題）'
+export const TITLE = '保護猫カフェ'
 export const TAGLINE = 'ひとりの部屋から、保護猫カフェまで。'
 
 export const INTRO: string[][] = [
