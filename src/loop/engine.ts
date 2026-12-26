@@ -341,7 +341,7 @@ function runCafe(s: Loop, cats: Cat[]): Extract<Scene, { k: 'cafe' }> {
   steps.push(...acts)
   const both = PAIRS.find((p) => cats.includes(p.from) && cats.includes(p.to))
   if (both) steps.push({ kind: 'cat', cat: both.to, text: both.text, pose: `${both.from}>${both.to}` })
-  else if (s.season > FINALE && cats.length > 1) { const roll = dice(s.seed, s.day, 95); if (roll(3)) steps.push({ kind: 'cat', cat: cats[1], text: MIX[roll(MIX.length)].replace('{a}', CATS[cats[0]].name).replace('{b}', CATS[cats[1]].name), pose: `${cats[0]}>${cats[1]}` }) }
+  else if (s.season > FINALE && cats.length > 1 && cats.slice(0, 2).every((c) => c in NEW && !NEW[c as PoolCat].needs.includes('alone'))) { const roll = dice(s.seed, s.day, 95); if (roll(3)) steps.push({ kind: 'cat', cat: cats[1], text: MIX[roll(MIX.length)].replace('{a}', CATS[cats[0]].name).replace('{b}', CATS[cats[1]].name), pose: `${cats[0]}>${cats[1]}` }) }
   return { k: 'cafe', cats, steps, letters, earned: s.guests.length * COINS.guest + cats.filter((c) => lively(s, c)).length * COINS.lively }
 }
 
