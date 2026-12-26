@@ -35,6 +35,7 @@ P = {
     'nishimura1': dict(hair='short', color='#6d6058', top='#7b9bb5', bottom='#55504a'),
     'nishimura2': dict(hair='bob', color='#6b4b3a', top='#cf9a8c', bottom='#4f5560'),
     'staff': dict(hair='bun', color='#4b352b', top='#e9dfc9', bottom='#4a5166', apron='#3f7565'),
+    'nakano': dict(hair='bob', color='#6b4630', top='#f1e6cf', bottom='#a5744d'),
 }
 KID = ('miura3', 'ogawa2', 'hori2')
 # 「保護施設の一日」で、床に座る人（絵の名前は s-）

@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { GUEST_IDS, NEWCOMER_IDS, ROOM_IDS, ROOMS, TALKS, TOOL_IDS, type Newcomer, type Room, type Tool } from '../src/data/chapters.ts'
 import { CASE_IDS, type CaseId } from '../src/data/town.ts'
-import { learned, movesOf, moveTown, newTown, type Town } from '../src/game/town.ts'
-import { guestsOf, homes, inRoom, newLater, openDay, staying, stepLater, talk, validLater, week, type Later, type LaterStep } from '../src/game/chapters.ts'
-import { newGame, step } from '../src/game/engine.ts'
+import { KIN, type KinHow } from '../src/data/kin.ts'
+import { APPLICANT_IDS } from '../src/data/applicants.ts'
+import { askKin, deepCount, kinFor, learned, movesOf, moveTown, newTown, type Town } from '../src/game/town.ts'
+import { guestsOf, homes, inRoom, newLater, openDay, staying, stepLater, talk, traces, validLater, week, type Later, type LaterStep } from '../src/game/chapters.ts'
+import { kinOf, newGame, step } from '../src/game/engine.ts'
 import { parseSave } from '../src/game/save.ts'
 
 const layouts: Later['rooms'][] = []
@@ -34,12 +36,39 @@ describe('第2章 保護施設', () => {
 })
 
 describe('第2章 町の相談', () => {
-  const deep = (t: Town | null, id: CaseId) => (t && moveTown(t, id, 'look') ? moveTown(moveTown(t, id, 'look')!, id, 'deep') : null)
+  const all = () => newTown(APPLICANT_IDS)
+  /** 話を聞き、頼める家族がいれば頼んで、力を合わせる */
+  const deep = (t: Town | null, id: CaseId): Town | null => {
+    let n = t && moveTown(t, id, 'look')
+    const k = n && kinFor(n, id).find((x) => x.how === 'deep')
+    if (n && k) n = askKin(n, id, k.who)
+    return n && moveTown(n, id, 'deep')
+  }
   const orders = CASE_IDS.flatMap((a) => CASE_IDS.flatMap((b) => CASE_IDS.flatMap((c) => CASE_IDS.map((d) => [a, b, c, d])))).filter((o) => new Set(o).size === 4)
   it('四件すべてに力を合わせられる順番は、いくつもあるが、どの順でもよいわけではない', () => {
-    const ok = orders.filter((o) => o.reduce<Town | null>(deep, newTown()))
-    expect(ok.length).toBeGreaterThan(4)
-    expect(ok.length).toBeLessThan(orders.length)
+    const ok = orders.filter((o) => o.reduce<Town | null>(deep, all()))
+    expect(ok.length).toBe(12)
+  })
+  it('家族に頼まなければ、力を合わせられるのは三件まで', () => {
+    const best = (t: Town): number => Math.max(deepCount(t), ...CASE_IDS.flatMap((id) => movesOf(t, id).flatMap((m) => { const n = m === 'rush' ? null : moveTown(t, id, m); return n ? [best(n)] : [] })))
+    expect(best(newTown())).toBe(3)
+  })
+  it('家族は、二つの違う相談を助けられる。頼めるのは一度だけで、ひとつの相談に一家族', () => {
+    for (const a of APPLICANT_IDS) expect(KIN[a].deep.case).not.toBe(KIN[a].light.case)
+    for (const h of ['deep', 'light'] as KinHow[]) expect(new Set(APPLICANT_IDS.map((a) => KIN[a][h].case)).size).toBe(4)
+    expect(kinFor(all(), 'park').map((k) => k.who)).toEqual(['noda'])
+    let t = moveTown(all(), 'park', 'look')!
+    expect(kinFor(t, 'park').map((k) => k.who)).toEqual(['miura', 'noda', 'kataoka'])
+    t = askKin(t, 'park', 'miura')!
+    expect([t.days, askKin(t, 'park', 'kataoka'), askKin(t, 'lost', 'miura')]).toEqual([9, null, null])
+    const u = askKin(all(), 'lost', 'mizuno')!
+    expect([u.days, u.cases.lost.done, learned(u), kinFor(u, 'lost')]).toEqual([10, 'light', ['lost'], []])
+    expect(validLater({ ...newLater(), town: u })).toBe(true)
+  })
+  it('家族は、猫を迎えたかどうかに関係なく手を貸してくれる', () => {
+    const g = newGame()
+    const s = { ...g, interviews: { ...g.interviews, miura: { ...g.interviews.miura, status: 'done' as const }, noda: { ...g.interviews.noda, status: 'held' as const } } }
+    expect(kinOf(s)).toEqual(['miura', 'noda'])
   })
   it('気持ちだけで動くと、一日を使って決まりを知り、調べ直せる', () => {
     const t = moveTown(newTown(), 'many', 'rush')!
@@ -47,10 +76,27 @@ describe('第2章 町の相談', () => {
     expect(moveTown(t, 'many', 'deep')).toBeNull()
   })
   it('公園の相談を町の人と進めた時だけ、榊さんがカフェに来る', () => {
-    const town = deep(newTown(), 'park')!
+    const town = deep(all(), 'park')!
     expect(guestsOf({ ...newLater(), town })).toContain('sakaki')
     expect(guestsOf(newLater())).toHaveLength(3)
     expect(act({ ...newLater(), town }, 'reply', { type: 'next' }, 2)!.to).toMatchObject({ step: 'guest', index: 3 })
+  })
+  it('力を合わせた相談は、カフェに残る', () => {
+    const lease = deep(all(), 'lease')!, many = deep(all(), 'many')!, lost = deep(all(), 'lost')!
+    const l: Later = { ...newLater(), town: lease }
+    expect(guestsOf(l)).toEqual(['yamaguchi', 'ogawa', 'hayashi', 'nakano'])
+    expect(act(l, 'guest', { type: 'introduce', cat: 'hachi' }, 3)!.later.guests).toEqual({ nakano: 'hachi' })
+    const m: Later = { ...newLater(), town: many, floor: ['azuki'], rules: ['lift', 'behind', 'toys'] }
+    expect(openDay(m)[0].calm).toBe(true)
+    expect(openDay({ ...m, town: newTown() })[0].calm).toBe(false)
+    expect(talk(m, 'ogawa', 'azuki').after).toBeTruthy()
+    expect(traces({ ...newLater(), town: lost })).toHaveLength(2)
+    expect(traces(newLater())).toEqual([])
+  })
+  it('家族の手伝いがなかった頃の記録にも、頼める家族を足す', () => {
+    const g = newGame(), { kin: _k, asked: _a, ...town } = newTown()
+    const s = parseSave(JSON.stringify({ ...g, interviews: { ...g.interviews, saeki: { ...g.interviews.saeki, status: 'done' } }, later: { ...newLater(), town: { ...town, days: 6 } }, scene: { type: 'later', step: 'town', index: 0 } }))!
+    expect(s.later!.town).toMatchObject({ days: 6, kin: ['saeki'], asked: {} })
   })
   it('相談がなかった頃の記録も、続きから遊べる', () => {
     const old = (step: string) => parseSave(JSON.stringify({ ...newGame(), later: { ...newLater(), town: undefined }, scene: { type: 'later', step, index: 0 } }))!.later!.town

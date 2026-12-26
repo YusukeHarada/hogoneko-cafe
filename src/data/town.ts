@@ -3,7 +3,7 @@ export type CaseId = 'lost' | 'park' | 'many' | 'lease'
 export const CASE_IDS: CaseId[] = ['many', 'park', 'lease', 'lost']
 /** 動ける日。四件すべてに力を合わせる道を通すには、手伝いの順番を考える必要がある */
 export const TOWN_DAYS = 10
-export const COST = { look: 1, rush: 1, light: 1, deep: 2 }
+export const COST = { look: 1, rush: 1, light: 1, deep: 3 }
 
 export interface TownCase {
   title: string

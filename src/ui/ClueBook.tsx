@@ -3,6 +3,7 @@ import { APPLICANTS } from '../data/applicants.ts'
 import { CARE_LABELS, CAT_IDS, CATS } from '../data/cats.ts'
 import { NEWCOMER_IDS, NEWCOMERS } from '../data/chapters.ts'
 import { CASES, LAW_NOTE } from '../data/town.ts'
+import { KIN, KIN_TEXT } from '../data/kin.ts'
 import { learned } from '../game/town.ts'
 import { MONEY } from '../data/money.ts'
 import { PAPERS_LATER } from '../data/texts.ts'
@@ -51,6 +52,15 @@ export function ClueBook({ s, close }: { s: GameState; close: () => void }) {
           <p>{NEWCOMERS[id].seen}</p>
         </section>
       ))}
+      {s.later?.town && s.later.town.kin.length > 0 && (
+        <section>
+          <h3>{KIN_TEXT.book}</h3>
+          {s.later.town.kin.map((a) => {
+            const how = s.later!.town!.asked[a]
+            return <div key={a} className="found"><strong>{APPLICANTS[a].name}</strong><p>{KIN[a].hello}</p>{how ? <p>「{CASES[KIN[a][how].case].title}」で、手を貸してくれた。</p> : <ul>{(['deep', 'light'] as const).map((h) => <li key={h}>「{CASES[KIN[a][h].case].title}」：{KIN[a][h].label}</li>)}</ul>}</div>
+          })}
+        </section>
+      )}
       {s.later?.town && learned(s.later.town).length > 0 && (
         <section>
           <h3>決まりのメモ</h3>

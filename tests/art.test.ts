@@ -7,7 +7,7 @@ import { NEWCOMER_IDS } from '../src/data/chapters.ts'
 import { GOODS_IDS } from '../src/data/rooms.ts'
 import { FURNITURE_IDS } from '../src/data/furniture.ts'
 
-const people = ['miura1', 'miura2', 'miura3', 'saeki', 'mizuno', 'noda1', 'noda2', 'kataoka1', 'kataoka2', 'neighbor', 'friend', 'guest1', 'guest2', 'takada', 'sakaki', 'mori', 'yamaguchi', 'ogawa1', 'ogawa2', 'hayashi']
+const people = ['miura1', 'miura2', 'miura3', 'saeki', 'mizuno', 'noda1', 'noda2', 'kataoka1', 'kataoka2', 'neighbor', 'friend', 'guest1', 'guest2', 'takada', 'sakaki', 'mori', 'yamaguchi', 'ogawa1', 'ogawa2', 'hayashi', 'nakano']
 const needed = [
   ...[...CAT_IDS, ...NEWCOMER_IDS, 'kiji', 'sora', 'chacha', 'gin'].flatMap((c) => ['normal', 'normaltail', 'blink', 'relaxed', 'relaxedtail', 'wary', 'asleep'].map((m) => `${c}-${m}`)),
   ...APPLICANT_IDS.flatMap((a) => ['dark', 'lit', 'open'].map((x) => `${a}-${x}`)),

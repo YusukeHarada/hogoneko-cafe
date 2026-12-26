@@ -7,6 +7,7 @@ import { MATCHES } from '../src/data/matches.ts'
 import { MOMENTS } from '../src/data/moments.ts'
 import * as chapters from '../src/data/chapters.ts'
 import * as rooms from '../src/data/rooms.ts'
+import * as kin from '../src/data/kin.ts'
 import * as town from '../src/data/town.ts'
 import * as texts from '../src/data/texts.ts'
 import type { CareAct } from '../src/data/types.ts'
@@ -69,6 +70,8 @@ out.push('', '## 町の相談と、決まりのメモ', '')
 for (const [k, v] of Object.entries(town)) if (!k.endsWith('_IDS')) walk(k, v)
 out.push('', '## 相手の家を整える', '')
 for (const [k, v] of Object.entries(rooms)) if (!k.endsWith('_IDS')) walk(k, v)
+out.push('', '## 縁のある人の手伝い', '')
+for (const [k, v] of Object.entries(kin)) walk(k, v)
 out.push('', '## 店に置く物', '')
 for (const f of Object.values(FURNITURE)) { line('名前', f.name); line('　猫が来た時', f.visit) }
 writeFileSync(new URL('../docs/DRAFTS.md', import.meta.url), out.join('\n') + '\n')

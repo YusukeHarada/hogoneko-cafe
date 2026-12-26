@@ -8,7 +8,7 @@ export type Resident = Newcomer | Elder
 export type Room = 'sunny' | 'wide' | 'small'
 export type Tool = 'cloth' | 'knock' | 'step' | 'play'
 export type Rule = 'lift' | 'behind' | 'quiet' | 'few' | 'toys'
-export type Guest = 'yamaguchi' | 'ogawa' | 'hayashi' | 'sakaki'
+export type Guest = 'yamaguchi' | 'ogawa' | 'hayashi' | 'sakaki' | 'nakano'
 
 export const TOOL_LIMIT = 2
 export const RULE_LIMIT = 3
@@ -77,9 +77,10 @@ export const FLOOR: Record<Newcomer, { rule: Rule; ok: string; no: string; rest:
 export const QUIET_LINE = '声が小さいと、寝息まで聞こえた。'
 export const FLOOR_FINE = '閉店の後、猫たちは水を飲んで、いつもの寝床へ戻った。'
 
-/** sakaki は、公園の相談を町の人と進めた時だけ来る */
-export const GUEST_IDS: Guest[] = ['yamaguchi', 'ogawa', 'hayashi', 'sakaki']
+/** sakaki は公園の、nakano は住まいの相談を町の人と進めた時だけ来る */
+export const GUEST_IDS: Guest[] = ['yamaguchi', 'ogawa', 'hayashi', 'sakaki', 'nakano']
 export const GUESTS: Record<Guest, { name: string; talk: string[] }> = {
+  nakano: { name: '中野さん', talk: ['「大家さんの紙を見たんです。猫、相談できますって」森さんの大家さんの部屋に、越してきた人だ。', '「パン屋なので、朝は暗いうちに出ます。昼過ぎからは、ずっと家です」'] },
   sakaki: { name: '榊さん', talk: ['「苦情を言いに行ったはずが、当番をしています」公園の話し合いにいた、榊さんだ。', '「朝は庭、昼からは家にいます。にぎやかなのは、少し苦手でね」'] },
   yamaguchi: { name: '山口さん', talk: ['「古い平屋に、ひとりです。昼は畑に出ています」', '「縁側があって、そこがいちばん暖かいんです」'] },
   ogawa: { name: '小川さん親子', talk: ['「家に、二歳の猫がいます。遊び相手を探しているみたいで」', '子どもは、壁の約束を声に出して読んでいた。「寝る部屋は二階だよ」'] },
@@ -119,6 +120,17 @@ export const TALKS: Record<Guest, Record<Resident, { rule?: Rule; go?: string; a
     shiratama: { go: '「呼び鈴が鳴っても、起きないんですね。私より上手だ」帰った時は、灯りで知らせることにした。', after: '林さんが灯りを二回つけると、しらたまが廊下の奥から歩いてくる。' },
     hachi: { later: '「夜、ひとりにしてしまうな」夜勤のない月に、もう一度来ることになった。' },
     maru: { go: '「昼に日の当たる部屋があります。私は、寝てますけど」低い寝床を、窓の下に置くことにした。', after: '林さんの家のまるは、カーテンの端の、細い日なたで寝ている。' },
+  },
+  nakano: {
+    mugi: { rule: 'lift', go: '「だっこより、隣がいいんだね」むぎは、粉の匂いのする袖に頬を寄せた。朝は、同じ階の大家さんが顔を見に来てくれるという。', after: '中野さんの家のむぎは、昼過ぎの足音を、階段の下から聞き分ける。',
+      later: '抱き上げられたむぎが、足を突っ張って逃げた。触り方を覚えに、また来ることになった。' },
+    sumi: { later: '「朝の薬の時間に、もう家にいないんです」薬の時間をずらせるか、病院に聞いてから、また来ることになった。' },
+    kohaku: { go: '「昼過ぎから夕方まで、付き合えます」紐は棚にしまい、窓には柵を付けると、大家さんとも話してあった。', after: '中野さんの家のこはくは、午後いっぱい遊んで、パン屋と同じ時間に眠る。' },
+    kiji: { later: '「朝が、長いですよね」鳴き声を隣の部屋に話してから、もう一度会いに来ることになった。' },
+    azuki: { go: '「午後は、静かに寝ているだけですが」あずきは少し離れて座り、同じように目を閉じた。', after: '中野さんの家のあずきは、昼寝の足元で眠る。少しずつ、枕に近づいている。' },
+    shiratama: { later: '「戸を開けると、すぐ階段なんです」戸の内側に柵を付けられるか、大家さんに聞いてくることになった。' },
+    hachi: { go: '「くたくたになるまで遊ぶのは、得意です」朝のひとりの時間は、少しずつ延ばして慣らすことにした。', after: '中野さんの家のはちは、午後の遊びのあと、朝までよく眠る。' },
+    maru: { later: '「二階で、階段が急なんです」一階の部屋が空くと聞いて、その頃にまた来ることになった。' },
   },
   sakaki: {
     mugi: { go: 'むぎは、榊さんの靴の匂いを長く嗅いだ。「どこの部屋へ行くにも、ついてくる気だな」', after: '榊さんの家のむぎは、朝の庭仕事が終わるのを、窓の内側で待っている。' },

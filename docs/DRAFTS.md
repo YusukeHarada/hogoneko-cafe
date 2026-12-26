@@ -588,6 +588,9 @@
 - FLOOR.maru.no：抱き上げられて、体をかたくした。
 - FLOOR.maru.rest：奥で休んだ。日が動くと、寝る場所も動いた。
 - FLOOR_FINE：閉店の後、猫たちは水を飲んで、いつもの寝床へ戻った。
+- GUESTS.nakano.name：中野さん
+- GUESTS.nakano.talk 1：「大家さんの紙を見たんです。猫、相談できますって」森さんの大家さんの部屋に、越してきた人だ。
+- GUESTS.nakano.talk 2：「パン屋なので、朝は暗いうちに出ます。昼過ぎからは、ずっと家です」
 - GUESTS.sakaki.name：榊さん
 - GUESTS.sakaki.talk 1：「苦情を言いに行ったはずが、当番をしています」公園の話し合いにいた、榊さんだ。
 - GUESTS.sakaki.talk 2：「朝は庭、昼からは家にいます。にぎやかなのは、少し苦手でね」
@@ -698,6 +701,20 @@
 - TALKS.hayashi.hachi.later：「夜、ひとりにしてしまうな」夜勤のない月に、もう一度来ることになった。
 - TALKS.hayashi.maru.go：「昼に日の当たる部屋があります。私は、寝てますけど」低い寝床を、窓の下に置くことにした。
 - TALKS.hayashi.maru.after：林さんの家のまるは、カーテンの端の、細い日なたで寝ている。
+- TALKS.nakano.mugi.rule：lift
+- TALKS.nakano.mugi.go：「だっこより、隣がいいんだね」むぎは、粉の匂いのする袖に頬を寄せた。朝は、同じ階の大家さんが顔を見に来てくれるという。
+- TALKS.nakano.mugi.after：中野さんの家のむぎは、昼過ぎの足音を、階段の下から聞き分ける。
+- TALKS.nakano.mugi.later：抱き上げられたむぎが、足を突っ張って逃げた。触り方を覚えに、また来ることになった。
+- TALKS.nakano.sumi.later：「朝の薬の時間に、もう家にいないんです」薬の時間をずらせるか、病院に聞いてから、また来ることになった。
+- TALKS.nakano.kohaku.go：「昼過ぎから夕方まで、付き合えます」紐は棚にしまい、窓には柵を付けると、大家さんとも話してあった。
+- TALKS.nakano.kohaku.after：中野さんの家のこはくは、午後いっぱい遊んで、パン屋と同じ時間に眠る。
+- TALKS.nakano.kiji.later：「朝が、長いですよね」鳴き声を隣の部屋に話してから、もう一度会いに来ることになった。
+- TALKS.nakano.azuki.go：「午後は、静かに寝ているだけですが」あずきは少し離れて座り、同じように目を閉じた。
+- TALKS.nakano.azuki.after：中野さんの家のあずきは、昼寝の足元で眠る。少しずつ、枕に近づいている。
+- TALKS.nakano.shiratama.later：「戸を開けると、すぐ階段なんです」戸の内側に柵を付けられるか、大家さんに聞いてくることになった。
+- TALKS.nakano.hachi.go：「くたくたになるまで遊ぶのは、得意です」朝のひとりの時間は、少しずつ延ばして慣らすことにした。
+- TALKS.nakano.hachi.after：中野さんの家のはちは、午後の遊びのあと、朝までよく眠る。
+- TALKS.nakano.maru.later：「二階で、階段が急なんです」一階の部屋が空くと聞いて、その頃にまた来ることになった。
 - TALKS.sakaki.mugi.go：むぎは、榊さんの靴の匂いを長く嗅いだ。「どこの部屋へ行くにも、ついてくる気だな」
 - TALKS.sakaki.mugi.after：榊さんの家のむぎは、朝の庭仕事が終わるのを、窓の内側で待っている。
 - TALKS.sakaki.sumi.go：持病と通院のことを、先に話した。「急がなくていいなら、私に向いている」すみは、背中のほうから近づいた。
@@ -1028,6 +1045,67 @@
 - SLEEP.kohaku.lines.bed：夜、こはくは{where}の寝床を何度も踏んで、急に眠った。
 - SLEEP.kohaku.lines.den：夜、こはくは{where}の隠れ箱に頭だけ入れて眠っていた。
 - SLEEP.kohaku.none：夜、こはくは走っていた床の真ん中で、そのまま眠った。
+
+## 縁のある人の手伝い
+
+- KIN.miura.hello：「うちは人の出入りだけは多いんです。声をかけるなら、任せてください」
+- KIN.miura.deep.case：park
+- KIN.miura.deep.label：友だちの家に声をかけてもらう
+- KIN.miura.deep.text：三浦さんの声かけで、話し合いに十人が集まった。息子さんは、いちばん前に座っていた。
+- KIN.miura.deep.after：三浦さんの息子さんは、友だちと当番の日を取り合っている。
+- KIN.miura.light.case：lost
+- KIN.miura.light.label：警察と窓口への届けを任せる
+- KIN.miura.light.text：三浦さん親子が、届けを出してくれた。息子さんは、猫の絵に特徴を書き込んで渡したという。
+- KIN.miura.light.after：三浦さんの息子さんが描いた絵は、まだ窓口の壁にある。
+- KIN.saeki.hello：「平日の昼は動けません。でも、会社の帰りなら毎日通ります」
+- KIN.saeki.deep.case：lost
+- KIN.saeki.deep.label：帰り道の駅に、貼り紙を頼む
+- KIN.saeki.deep.text：佐伯さんが、会社から帰るたびに一駅ずつ降りて、貼り紙を頼んでくれた。
+- KIN.saeki.deep.after：佐伯さんの所に、飼い主さんからお礼の葉書が届いた。
+- KIN.saeki.light.case：lease
+- KIN.saeki.light.label：預かり先探しを任せる
+- KIN.saeki.light.text：佐伯さんが会社で聞いて回り、三か月預かってくれる人を見つけた。森さんは、週末ごとに会いに行く。
+- KIN.saeki.light.after：佐伯さんは、預かり先の同僚から猫の写真を毎朝もらっている。
+- KIN.mizuno.hello：「外を回るのは苦手です。電話と、文章なら」
+- KIN.mizuno.deep.case：lease
+- KIN.mizuno.deep.label：約束を、書面の言葉にしてもらう
+- KIN.mizuno.deep.text：水野さんが、話し合いで出た約束を、読み違えのない短い文に直してくれた。
+- KIN.mizuno.deep.after：水野さんの書いた文は、大家さんがほかの部屋の契約にも使っている。
+- KIN.mizuno.light.case：lost
+- KIN.mizuno.light.label：届けと、電話番を任せる
+- KIN.mizuno.light.text：水野さんが届けを出し、家で電話を受けてくれることになった。猫は、近所の人が預かっている。
+- KIN.mizuno.light.after：水野さんの机には、迷い猫の特徴を書いた紙が、まだ貼ってある。
+- KIN.noda.hello：「待つことなら、二人とも慣れております」
+- KIN.noda.deep.case：many
+- KIN.noda.deep.label：高田さんを、一緒に訪ねてもらう
+- KIN.noda.deep.text：野田さん夫婦は、戸の外で前の猫の話をした。高田さんは、戸を閉めずに最後まで聞いていた。
+- KIN.noda.deep.after：野田さん夫婦と高田さんは、月に一度、猫の話をしている。
+- KIN.noda.light.case：park
+- KIN.noda.light.label：朝の片づけを任せる
+- KIN.noda.light.text：野田さん夫婦が、餌をやる人と並んで皿を洗うようになった。榊さんの庭のごみも、少し減った。
+- KIN.noda.light.after：野田さん夫婦の朝の散歩は、公園を一周してから帰る。
+- KIN.kataoka.hello：「かかりつけの先生とは、長い付き合いです。空いている部屋もあります」
+- KIN.kataoka.deep.case：park
+- KIN.kataoka.deep.label：手術の日を、病院に相談してもらう
+- KIN.kataoka.deep.text：片岡さんのかかりつけの先生が、六匹ぶんの手術の日を空けてくれた。送り迎えの車も出してくれた。
+- KIN.kataoka.deep.after：片岡さんは、公園の猫の通院の記録をつけている。
+- KIN.kataoka.light.case：many
+- KIN.kataoka.light.label：三匹の預かりを任せる
+- KIN.kataoka.light.text：高田さんが三匹を選び、書面を交わした。片岡さんは、先の猫と離れた空き部屋で預かってくれた。
+- KIN.kataoka.light.after：片岡さんの空き部屋から、三匹とも新しい家へ行った。部屋は、また空けてある。
+- KIN_TEXT.title：縁のある人に頼む
+- KIN_TEXT.rule：一家族に頼めるのは、一度だけ。ひとつの相談で頼めるのは、一家族まで。
+- KIN_TEXT.book：縁
+- KIN_TEXT.hint：第1章で会った家族も、一度ずつ手を貸してくれる。
+- KIN_TEXT.shorter：力を合わせる日が、一日短くなる
+- KIN_TEXT.entrust：代わりに動いてくれる。0日
+- KIN_TEXT.home：{cat}の写真を見せてくれた。
+- KIN_TEXT.apart：猫を迎える話は、まとまらなかった。それでも、電話には出てくれた。
+- TRACE.many.floor：高田さんに教わって、低い棚に布を垂らした。あずきは、その隙間から店を見ていた。
+- TRACE.many.ogawa.go：高田さんから聞いた、あずきの暮らし方を伝えた。「部屋は、ずっと分けたままでいいんですね」小川さんは、使っていない部屋の話を始めた。
+- TRACE.many.ogawa.after：小川さんの家のあずきは、二階の自分の部屋にいる。夕方は、子どもが本を読みに来る。
+- TRACE.lost：入り口の横に、窓口の人が机を出した。マイクロチップの登録を直しに、三人が立ち寄った。
+- TRACE.kin：{names}が、店をのぞきに来てくれた。
 
 ## 店に置く物
 

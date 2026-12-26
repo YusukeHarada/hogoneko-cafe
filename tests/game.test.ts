@@ -1,6 +1,6 @@
 import { NEWCOMER_IDS, ROOM_IDS, RULE_IDS, TOOL_IDS } from '../src/data/chapters.ts'
 import { CASE_IDS } from '../src/data/town.ts'
-import { canMove, movesOf } from '../src/game/town.ts'
+import { canMove, kinFor, movesOf } from '../src/game/town.ts'
 import { finaleLines, ready, staying } from '../src/game/chapters.ts'
 import { describe, expect, it } from 'vitest'
 import { CAT_IDS } from '../src/data/cats.ts'
@@ -69,7 +69,7 @@ function options(s: GameState): Action[] {
         case 'floor': return [...go, ...NEWCOMER_IDS.filter((c) => l.floor.length < 3 || l.floor.includes(c)).map((cat): Action => ({ type: 'floor', cat }))]
         case 'open': return [...go, ...(l.rules.length === 3 ? RULE_IDS.filter((r) => !l.rules.includes(r)) : []).map((rule): Action => ({ type: 'rule', rule }))]
         case 'town': return [...next, ...CASE_IDS.filter((id) => !l.town!.cases[id].done && l.town!.days > 0).map((id): Action => ({ type: 'openCase', id }))]
-        case 'case': return [...next, ...movesOf(l.town!, CASE_IDS[sc.index]).filter((m) => canMove(l.town!, CASE_IDS[sc.index], m)).map((move): Action => ({ type: 'town', move }))]
+        case 'case': return [...next, ...movesOf(l.town!, CASE_IDS[sc.index]).filter((m) => canMove(l.town!, CASE_IDS[sc.index], m)).map((move): Action => ({ type: 'town', move })), ...kinFor(l.town!, CASE_IDS[sc.index]).map(({ who }): Action => ({ type: 'kin', who }))]
         case 'guest': return [...staying(l), 'none' as const].map((cat) => ({ type: 'introduce', cat }))
         default: return next
       }
