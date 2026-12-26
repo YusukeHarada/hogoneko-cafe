@@ -55,10 +55,23 @@
 .fresh p { margin: 0; line-height: 1.4; font-size: 1rem; } .fresh small { display: block; color: var(--sub); font-size: .8125rem; }
 .sum { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; margin: 0 0 .75rem; font-size: .9375rem; }
 .sum .icon { color: var(--main); } .sum strong { margin-left: auto; font: 700 1.25rem var(--round); }
-.shop { display: grid; grid-template-columns: repeat(3, 1fr); gap: .375rem; margin: 0 0 .75rem; }
+.dust > g { transition: transform .45s cubic-bezier(.5, 0, .8, .6), opacity .15s .4s; }
+.dust .gone { opacity: 0; }
+.brush { fill: #fff; fill-opacity: .3; stroke: #fff; stroke-width: 1.6; }
+.ball { transition: transform .3s cubic-bezier(.3, 1.8, .5, 1); }
+.count { position: absolute; z-index: 2; top: 4.25rem; left: 0; right: 0; width: fit-content; margin: 0 auto; padding: .125rem 1.125rem; border-radius: 2rem; background: #fff; box-shadow: 0 1px 4px rgb(38 51 47 / .25); font: 700 1rem/1.5 var(--round); pointer-events: none; font-variant-numeric: tabular-nums; }
+.count strong { font-size: 1.75rem; margin-right: .25rem; }
+@media (min-width: 900px) { .count, .combo { right: 27rem; } }
+.ballnote { display: flex; align-items: center; flex-wrap: wrap; margin: 0 0 .75rem; font-size: .9375rem; }
+.ballnote.grew { padding: .375rem .75rem; border-radius: 1rem; background: #fff3d6; font-size: 1rem; }
+.ballnote .gift { margin-left: auto; font: 700 1.125rem var(--round); }
+.shop { display: grid; grid-template-columns: repeat(2, 1fr); gap: .375rem; margin: 0 0 .75rem; }
 .shop button { margin: 0; padding: .5rem; line-height: 1.35; font-size: .9375rem; display: flex; flex-direction: column; gap: .125rem; }
 .shop small { font-size: .8125rem; } .shop .mine { opacity: 1; border: 2px solid var(--main); background: #dcebe3; }
 .shop .sigtag svg { width: 1.125rem; height: 1.125rem; }
 .tomorrow { margin: 0; line-height: 1.6; } .tomorrow .tag { font-size: .875rem; padding: 0 .5rem; }
 dialog section { margin: 0 0 1rem; } dialog .yet, .unmet { color: var(--sub); }
 .unmet .face { filter: brightness(0) opacity(.35); }
+.tagline { display: flex; justify-content: space-between; gap: .25rem; }
+.tagline small { white-space: nowrap; }
+@media (max-width: 899px) { .shop button { font-size: .875rem; } .fresh li { padding-block: .1875rem; } }

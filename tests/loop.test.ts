@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { FURNITURE_IDS } from '../src/data/furniture.ts'
 import { BOND, CAT_IDS, CATS, PAIRS, SIZES } from '../src/loop/data.ts'
-import { askOf, BOOK, canBuy, catAt, catsOf, cellsOf, dice, entry, goodsOf, guestAt, newLoop, offers, put, runDay, step, type Loop } from '../src/loop/engine.ts'
+import { askOf, BOOK, canBuy, catAt, catsOf, cellsOf, dice, entry, furOf, goodsOf, guestAt, newLoop, offers, put, runDay, step, type Loop } from '../src/loop/engine.ts'
 import { parseLoop } from '../src/loop/save.ts'
 
 /** でたらめに置いて、一日を進める */
@@ -17,6 +17,17 @@ const day = (s: Loop, roll: (n: number) => number, yes = true): Loop => {
 }
 
 describe('カフェの一日', () => {
+  it('抜け毛は一度だけ集まり、長くつながるほど多い。前の記録も読める', () => {
+    let s = put(put(newLoop(1), 'mugi', 1)!, 'kohaku', 8)!
+    s = step(s, { type: 'open' })
+    const fur = s.result!.fur.reduce((a, t) => a + t.n, 0)
+    const once = step(s, { type: 'sweep' })
+    expect(furOf(once)).toBe(fur)
+    expect(step(once, { type: 'sweep' })).toBe(once)
+    expect(step(s, { type: 'next' })).toEqual(step(once, { type: 'next' }))
+    const { fur: _f, tool: _t, ...old } = newLoop(1)
+    expect(parseLoop(JSON.stringify(old))).toEqual(newLoop(1))
+  })
   it('同じ朝に同じ置き方なら、同じ結果になる', () => {
     const run = () => { const roll = dice(3, 1, 1); let s = newLoop(42); for (let i = 0; i < 12; i++) s = day(s, roll); return s }
     expect(run()).toEqual(run())

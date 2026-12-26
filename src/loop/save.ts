@@ -1,5 +1,5 @@
 import { FURNITURE_IDS } from '../data/furniture.ts'
-import { CATS, GUESTS, SIZES } from './data.ts'
+import { CATS, GUESTS, SIZES, TOOLS } from './data.ts'
 import type { Loop } from './engine.ts'
 
 /** 本編の記録とは別の場所に置く */
@@ -12,7 +12,12 @@ export function parseLoop(raw: string | null): Loop | null {
       && Object.entries(s.cats).every(([c, x]) => c in CATS && cell(x)) && Object.entries(s.goods).every(([f, x]) => (FURNITURE_IDS as string[]).includes(f) && cell(x))
       && [s.found, s.homes, s.answered, s.today.guests].every(Array.isArray) && s.today.guests.every((g) => g.id in GUESTS && cell(g.cell))
       && ['morning', 'evening'].includes(s.phase) && (s.phase === 'morning' || Array.isArray(s.result?.steps)) && typeof s.bonds === 'object'
-    return ok ? s : null
+    if (!ok) return null
+    // 抜け毛を集める前の記録も、続きから遊べる
+    s.fur ??= {}
+    s.tool ??= 0
+    if (s.result) { s.result.fur ??= []; s.result.swept ??= true }
+    return TOOLS[s.tool] && Object.entries(s.fur).every(([c, n]) => c in CATS && Number.isInteger(n)) ? s : null
   } catch { return null }
 }
 export const loadLoop = (): Loop | null => { try { return parseLoop(localStorage.getItem(KEY)) } catch { return null } }

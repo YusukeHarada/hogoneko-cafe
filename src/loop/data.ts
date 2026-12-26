@@ -92,6 +92,20 @@ export const SIZES = [
   { cells: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], cats: 6, goods: 8, guests: 4, price: 120 },
 ]
 export const TREAT = { name: 'おやつ', price: 8, note: '食べた日は、なんにでも気づく' }
+/** 抜け毛を集める道具。広く、奥まで取れるようになる */
+export const TOOLS = [
+  { name: '手', price: 0, r: 8, times: 1, note: '' },
+  { name: '粘着ローラー', price: 9, r: 13, times: 2, note: '少し広く取れる。毛は2倍' },
+  { name: '大きなほうき', price: 40, r: 20, times: 4, note: '一気に掃ける。毛は4倍' },
+  { name: '業務用の掃除機', price: 110, r: 32, times: 8, note: '吸い込む。毛は8倍' },
+  { name: 'おそうじロボット', price: 260, r: 32, times: 16, note: '勝手に走る。毛は16倍' },
+]
+/** 毛玉の育ち具合 */
+export const BALLS = [
+  { at: 20, name: 'どんぐり', gift: 4 }, { at: 80, name: 'りんご', gift: 8 }, { at: 250, name: '子猫一匹', gift: 12 }, { at: 700, name: 'まる一匹', gift: 20 },
+  { at: 1800, name: '運動会の大玉', gift: 30 }, { at: 4500, name: '山口さんの背丈', gift: 50 }, { at: 10000, name: '軽トラック', gift: 80 }, { at: 25000, name: 'この部屋', gift: 150 },
+]
+export const FUR: Record<Cat, string> = { mugi: '#e0924a', kohaku: '#f3e6d2', sumi: '#4a4650', kiji: '#9b8468', azuki: '#8a4f38', shiratama: '#fbf8f2', hachi: '#6b6770', maru: '#d9c3a0' }
 export const COINS = { start: 6, found: 3, wish: 6 }
 export const BOND = 3
 /** 新しい猫が来る日 */

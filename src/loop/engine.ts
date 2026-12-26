@@ -1,6 +1,6 @@
 import { FURNITURE_IDS, type FurnitureId } from '../data/furniture.ts'
 import { TALKS } from '../data/chapters.ts'
-import { ARRIVALS, BOND, CAT_IDS, CATS, COINS, GIVES, GOODS, GUEST_IDS, GUESTS, MOODS, PAIRS, SIGNAL_IDS, SIZES, START_CATS, START_GOODS, TREAT, type Cat, type GuestId, type Mood, type Place, type Signal } from './data.ts'
+import { ARRIVALS, BALLS, BOND, CAT_IDS, CATS, COINS, GIVES, GOODS, GUEST_IDS, GUESTS, MOODS, PAIRS, SIGNAL_IDS, SIZES, START_CATS, START_GOODS, TOOLS, TREAT, type Cat, type GuestId, type Mood, type Place, type Signal } from './data.ts'
 
 export interface Seat { id: GuestId; cell: number }
 export interface Today { guests: Seat[]; moods: Partial<Record<Cat, Mood>>; wish: string | null; arrived: Cat | null }
@@ -8,8 +8,10 @@ export type Step =
   | { kind: 'open'; chain: number; n: 0; guest: GuestId; cell: number; signal: Signal }
   | { kind: 'cat'; chain: number; n: number; cat: Cat; cell: number; from: number; heard: Signal; signal: Signal; text: string; ids: string[] }
   | { kind: 'smile'; chain: number; n: number; guest: GuestId; cell: number; from: number; heard: Signal; by: Cat | null }
-export interface Result { steps: Step[]; best: number; smiles: number; fresh: string[]; photos: string[]; wish: boolean; earned: number; rests: Cat[] }
-export type Offer = FurnitureId | 'room' | 'treat'
+export interface Result { steps: Step[]; best: number; smiles: number; fresh: string[]; photos: string[]; wish: boolean; earned: number; rests: Cat[]; fur: Tuft[]; swept: boolean }
+/** 猫がいた所に落ちた、抜け毛 */
+export interface Tuft { cat: Cat; cell: number; n: number }
+export type Offer = FurnitureId | 'room' | 'treat' | 'tool'
 export interface Ask { guest: GuestId; cat: Cat; go: boolean }
 export interface Loop {
   v: 1
@@ -33,11 +35,15 @@ export interface Loop {
   today: Today
   result: Result | null
   bought: Offer | null
+  /** 集めた抜け毛。送り出した猫の分も、毛玉に残る */
+  fur: Partial<Record<Cat, number>>
+  tool: number
 }
 export type Action =
   | { type: 'put'; what: Cat | FurnitureId; cell: number | null }
   | { type: 'treat'; cat: Cat }
   | { type: 'open' }
+  | { type: 'sweep' }
   | { type: 'answer'; yes: boolean }
   | { type: 'buy'; offer: Offer }
   | { type: 'next' }
@@ -133,7 +139,9 @@ export function runDay(s: Loop): Result {
   const fresh = seen.filter((id) => !s.found.includes(id))
   const wish = s.today.wish !== null && seen.includes(s.today.wish)
   const smiles = steps.reduce((a, x) => a + (x.kind === 'smile' ? x.n : 0), 0)
-  return { steps, best: Math.max(0, ...steps.map((x) => x.n)), smiles, fresh, wish, photos, rests, earned: smiles + fresh.length * COINS.found + (wish ? COINS.wish : 0) }
+  // よく動いた猫ほど、毛が抜ける
+  const fur = out(s).map((cat): Tuft => ({ cat, cell: s.cats[cat]!, n: TOOLS[s.tool].times * (6 + steps.reduce((a, x) => a + (x.kind === 'cat' && x.cat === cat ? x.n : 0), 0)) }))
+  return { steps, fur, swept: false, best: Math.max(0, ...steps.map((x) => x.n)), smiles, fresh, wish, photos, rests, earned: smiles + fresh.length * COINS.found + (wish ? COINS.wish : 0) }
 }
 const SIGNALS_DO: Record<Signal, string> = { move: '急にそわそわし始めた。', sound: 'ひと声鳴いた。', warm: '丸くなった。', smell: '匂いを確かめた。' }
 
@@ -181,7 +189,18 @@ export function newLoop(seed: number): Loop {
   const goods = { box: 1, cushion: 9, tower: 3 } satisfies Partial<Record<FurnitureId, number>>
   if (Object.keys(goods).length !== START_GOODS.length) throw new Error('goods')
   return morning({ v: 1, seed, day: 0, coins: COINS.start, cats: Object.fromEntries(START_CATS.map((c) => [c, null])), goods, size: 0, treats: 0, treated: null, found: [], bonds: {}, homes: [], answered: [], arrivals: 0,
-    phase: 'morning', today: { guests: [], moods: {}, wish: null, arrived: null }, result: null, bought: null }, 1)
+    phase: 'morning', today: { guests: [], moods: {}, wish: null, arrived: null }, result: null, bought: null, fur: {}, tool: 0 }, 1)
+}
+
+export const furOf = (s: Loop): number => Object.values(s.fur).reduce((a, n) => a + n, 0)
+/** 毛玉が、いくつめの大きさか */
+export const ballOf = (fur: number): number => BALLS.filter((b) => b.at <= fur).length
+function sweep(s: Loop): Loop {
+  if (!s.result || s.result.swept) return s
+  const fur = { ...s.fur }
+  for (const t of s.result.fur) fur[t.cat] = (fur[t.cat] ?? 0) + t.n
+  const next = { ...s, fur, result: { ...s.result, swept: true } }
+  return { ...next, coins: s.coins + BALLS.slice(ballOf(furOf(s)), ballOf(furOf(next))).reduce((a, b) => a + b.gift, 0) }
 }
 
 /** 縁が深まった客の申し出。一晩にひとつ */
@@ -199,12 +218,13 @@ export function askOf(s: Loop): Ask | null {
 }
 export const talkOf = (guest: GuestId, cat: Cat) => TALKS[guest as keyof typeof TALKS][cat]
 
-export const priceOf = (s: Loop, o: Offer): number => (o === 'treat' ? TREAT.price : o === 'room' ? SIZES[s.size + 1].price : GOODS[o].price)
-/** 今夜、店に並ぶ品。三つまで */
+export const priceOf = (s: Loop, o: Offer): number => (o === 'treat' ? TREAT.price : o === 'tool' ? TOOLS[s.tool + (s.bought === 'tool' ? 0 : 1)].price : o === 'room' ? SIZES[s.size + 1].price : GOODS[o].price)
+/** 今夜、店に並ぶ品。四つまで */
 export function offers(s: Loop): Offer[] {
   const left = shuffle(FURNITURE_IDS.filter((f) => s.goods[f] === undefined || s.bought === f), dice(s.seed, s.day, 6))
   const room = s.size + 1 < SIZES.length || s.bought === 'room'
-  return [...left.slice(0, room ? 1 : 2), ...(room ? ['room' as const] : []), 'treat' as const]
+  const tool = s.tool + 1 < TOOLS.length || s.bought === 'tool'
+  return [...(tool ? ['tool' as const] : []), ...left.slice(0, 3 - Number(room) - Number(tool)), ...(room ? ['room' as const] : []), 'treat' as const]
 }
 export const canBuy = (s: Loop, o: Offer): boolean => s.phase === 'evening' && s.bought === null && offers(s).includes(o) && s.coins >= priceOf(s, o)
 
@@ -232,6 +252,7 @@ export function step(s: Loop, a: Action): Loop {
       for (const k of new Set(result.steps.flatMap((x) => (x.kind === 'smile' && x.by && x.guest in TALKS ? [`${x.guest}:${x.by}`] : [])))) bonds[k] = Math.min(BOND, (bonds[k] ?? 0) + 1)
       return { ...s, phase: 'evening', result, bonds, coins: s.coins + result.earned, found: [...s.found, ...result.fresh] }
     }
+    case 'sweep': return sweep(s)
     case 'answer': {
       const ask = askOf(s)
       if (!ask) return s
@@ -245,8 +266,8 @@ export function step(s: Loop, a: Action): Loop {
     case 'buy': {
       if (!canBuy(s, a.offer)) return s
       const paid = { ...s, coins: s.coins - priceOf(s, a.offer), bought: a.offer }
-      return a.offer === 'treat' ? { ...paid, treats: s.treats + 1 } : a.offer === 'room' ? { ...paid, size: s.size + 1 } : { ...paid, goods: { ...s.goods, [a.offer]: null } }
+      return a.offer === 'treat' ? { ...paid, treats: s.treats + 1 } : a.offer === 'tool' ? { ...paid, tool: s.tool + 1 } : a.offer === 'room' ? { ...paid, size: s.size + 1 } : { ...paid, goods: { ...s.goods, [a.offer]: null } }
     }
-    case 'next': return s.phase === 'evening' && !askOf(s) ? morning(s, s.day + 1) : s
+    case 'next': return s.phase === 'evening' && !askOf(s) ? morning(sweep(s), s.day + 1) : s
   }
 }

@@ -1,12 +1,13 @@
-import { useRef, useState, type MouseEvent, type PointerEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
 import { cellAt, CELLS, type FurnitureId } from '../data/furniture.ts'
 import { Art } from '../ui/Art.tsx'
 import { CatFigure, Head } from '../ui/CatArt.tsx'
 import { Person } from '../ui/Person.tsx'
 import { iso, LOTS, type PersonId } from '../ui/view.ts'
 import { At, Flat, Furniture, Ground, Hit, type Free } from '../ui/World.tsx'
-import { CATS, GOODS, GUESTS, MOODS, SIGNALS, type Cat, type Signal } from './data.ts'
-import { catAt, catsOf, cellsOf, givesAt, goodAt, goodsOf, isCat, links, moodOf, noticesOf, put, shy, type Loop, type Step } from './engine.ts'
+import { CATS, GOODS, GUESTS, MOODS, SIGNALS, TOOLS, type Cat, type Signal } from './data.ts'
+import { ballArt, tuftArt } from './fur.ts'
+import { catAt, catsOf, cellsOf, furOf, givesAt, goodAt, goodsOf, isCat, links, moodOf, noticesOf, put, shy, type Loop, type Step } from './engine.ts'
 
 export type Held = Cat | FurnitureId | null
 const GLYPHS: Record<Signal, string> = {
@@ -22,11 +23,40 @@ export const SignalIcon = ({ kind }: { kind: Signal }) => <span className="sigta
 /** 家具の上での、猫の足元のずれと高さ */
 const ON: Partial<Record<FurnitureId, [number, number, number]>> = { box: [0, 1, 2], cushion: [0, 1, 3], tower: [0, 0, 31], plant: [8, 8, 0], books: [8, 8, 0], counter: [1, 1, 20], table1: [0, 1, 16], table2: [0, 1, 16] }
 /** 奥で休む猫の場所 */
-const BACK: [number, number][] = [[92, 92], [58, 92], [26, 84], [150, 64], [120, 66], [84, 60], [146, 98], [52, 60]]
+const BACK: [number, number][] = [[92, 94], [58, 94], [26, 84], [150, 64], [132, 92], [70, 72], [150, 98], [44, 66]]
 const BOX: [number, number, number, number] = [-48, 98, 206, 168]
 const spotOf = (s: Loop, cat: Cat, cell: number): [number, number, number] => { const [x, y] = cellAt(cell); const g = goodAt(s, cell); const o = g ? ON[g]! : [0, 2, 0]; void cat; return [x + o[0], y + o[1], o[2]] }
 
-export function LoopWorld({ s, free, ready, held, setHeld, onPut, step, playing, tell }: { s: Loop; free: Free; ready: boolean; held: Held; setHeld: (h: Held) => void; onPut: (what: Cat | FurnitureId, cell: number | null) => void; step: Step | null; playing: boolean; tell: (cat: Cat) => void }) {
+export interface Fluff { x: number; y: number; cat: Cat; r: number; turn: number }
+/** 床に散らばった毛。同じ日なら、いつも同じ場所 */
+export function fluffs(s: Loop): Fluff[] {
+  const fur = s.result?.fur ?? [], total = fur.reduce((a, t) => a + t.n, 0)
+  const shown = Math.min(110, Math.max(14, Math.round(total * .8)))
+  let k = s.day * 7
+  const next = () => { k = (k * 1103515245 + 12345) % 2147483648; return k / 2147483648 }
+  return fur.flatMap((t) => {
+    const [x, y] = cellAt(t.cell)
+    return Array.from({ length: Math.max(2, Math.round((t.n / total) * shown)) }, () => {
+      const [a, b] = iso(Math.min(Math.max(x + (next() - .5) * 58, 4), 166), Math.min(Math.max(y + (next() - .5) * 46, 116), 166))
+      return { x: a, y: b, cat: t.cat, r: 2.6 + next() * 2.2, turn: next() * 360 }
+    })
+  })
+}
+/** 毛玉の置き場所。家の、丸い敷物の上 */
+const BALL = iso(104, 62)
+export const ballSize = (fur: number): number => (fur ? Math.min(50, 2.2 + 1.05 * fur ** .4) : 0)
+function Ball({ s, fur }: { s: Loop; fur: number }) {
+  const r = ballSize(fur), total = furOf(s)
+  if (!r) return null
+  return (
+    <g className="ball" style={{ transform: `translate(${BALL[0]}px, ${BALL[1]}px) scale(${(r / 20).toFixed(3)})` }}>
+      <ellipse cy="1" rx="19" ry="7" fill="#26332f" opacity=".25" />
+      <image href={ballArt(total ? s.fur : { [s.result!.fur[0].cat]: 1 })} x="-24" y="-41" width="48" height="48" />
+    </g>
+  )
+}
+
+export function LoopWorld({ s, free, ready, held, setHeld, onPut, step, playing, tell, sweeping, swept, setSwept }: { sweeping: boolean; swept: ReadonlySet<number>; setSwept: (f: (s: ReadonlySet<number>) => ReadonlySet<number>) => void; s: Loop; free: Free; ready: boolean; held: Held; setHeld: (h: Held) => void; onPut: (what: Cat | FurnitureId, cell: number | null) => void; step: Step | null; playing: boolean; tell: (cat: Cat) => void }) {
   const svg = useRef<SVGSVGElement>(null)
   const camera = useRef<SVGGElement>(null)
   const drag = useRef<{ what: Cat | FurnitureId; x: number; y: number; moved: boolean } | null>(null)
@@ -43,18 +73,57 @@ export function LoopWorld({ s, free, ready, held, setHeld, onPut, step, playing,
     const col = Math.round((x - 15) / 28), row = y < 140.5 ? 0 : 1
     return col >= 0 && col < 6 && y > 108 && y < 176 ? col + row * 6 : null
   }
+  // 抜け毛を集める
+  const dust = useMemo(() => (sweeping ? fluffs(s) : []), [sweeping, s])
+  const [brush, setBrush] = useState<[number, number] | null>(null)
+  const last = useRef<[number, number] | null>(null)
+  const { r: reach } = TOOLS[s.tool]
+  const rub = (p: [number, number]) => {
+    const q = last.current ?? p
+    last.current = p
+    setBrush(p)
+    const dx = p[0] - q[0], dy = p[1] - q[1], len = dx * dx + dy * dy
+    const hit = dust.flatMap((f, i) => { const t = len ? Math.min(1, Math.max(0, ((f.x - q[0]) * dx + (f.y - q[1]) * dy) / len)) : 0; return Math.hypot(f.x - q[0] - dx * t, f.y - q[1] - dy * t) <= reach ? [i] : [] })
+    setSwept((was) => (hit.some((i) => !was.has(i)) ? new Set([...was, ...hit]) : was))
+  }
+  // ロボットは、いちばん近い毛へ勝手に走る
+  const robot = sweeping && s.tool === TOOLS.length - 1
+  const at0 = useRef<[number, number]>([-20, 130])
+  const [bot, setBot] = useState<[number, number]>([-20, 130])
+  const sweptRef = useRef(swept)
+  sweptRef.current = swept
+  useEffect(() => {
+    if (!robot) return
+    // 動きを減らす設定では、走らずに集め終える
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { const t = setTimeout(() => setSwept(() => new Set(dust.keys())), 600); return () => clearTimeout(t) }
+    const t = setInterval(() => {
+      const [x, y] = at0.current
+      const near = dust.map((f, i) => ({ f, i, d: Math.hypot(f.x - x, f.y - y) })).filter((o) => !sweptRef.current.has(o.i)).sort((a, b) => a.d - b.d)
+      if (!near.length) return
+      const { f, d } = near[0], go = Math.min(1, 5 / Math.max(d, .1))
+      at0.current = [x + (f.x - x) * go, y + (f.y - y) * go]
+      setBot(at0.current)
+      const got = near.filter((o) => o.d < 13).map((o) => o.i)
+      if (got.length) setSwept((was) => new Set([...was, ...got]))
+    }, 60)
+    return () => clearInterval(t)
+  }, [robot, dust, setSwept])
   const down = (e: PointerEvent) => {
     swallow.current = false
+    if (sweeping) { last.current = null; rub(at(e)); return }
     const what = edit && (e.target as Element).closest<SVGElement>('[data-what]')?.dataset.what
     if (what) drag.current = { what: what as Cat, x: e.clientX, y: e.clientY, moved: false }
   }
   const move = (e: PointerEvent) => {
+    if (sweeping) { if (e.buttons || e.pointerType === 'touch') rub(at(e)); return }
     const d = drag.current
     if (!d || (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 9)) return
     if (!d.moved) { d.moved = true; setHeld(d.what) }
     setGhost(at(e))
   }
   const up = (e: PointerEvent) => {
+    last.current = null
+    setBrush(null)
     const d = drag.current
     drag.current = null
     if (!d?.moved) return
@@ -66,7 +135,7 @@ export function LoopWorld({ s, free, ready, held, setHeld, onPut, step, playing,
     else if (isCat(d.what)) onPut(d.what, null)
     setHeld(null)
   }
-  const cancel = () => { drag.current = null; setGhost(null); setHeld(null) }
+  const cancel = () => { last.current = null; setBrush(null); drag.current = null; setGhost(null); setHeld(null) }
 
   const now = step && step.kind !== 'open' ? step : null
   const moodArt = (c: Cat, on: boolean): 'normal' | 'relaxed' | 'asleep' | 'wary' => {
@@ -139,11 +208,17 @@ export function LoopWorld({ s, free, ready, held, setHeld, onPut, step, playing,
           {s.homes.slice(-5).map((m, i) => <At key={m.cat} x={34 + i * 15} y={1.6} z={53.5}><g transform="scale(.125)"><circle r="46" fill="#fff" /><Head cat={m.cat} x={0} y={0} /></g></At>)}
           <Art name="shelf" />
         </g>
+        {sweeping || playing || s.phase === 'morning' || s.result ? <g pointerEvents="none"><Ball s={s} fur={furOf(s) + (sweeping && dust.length ? s.result!.fur.reduce((a, t) => a + t.n, 0) * swept.size / dust.length : 0)} /></g> : null}
         {back.map((c, i) => ({ c, p: BACK[i % BACK.length] })).sort((a, b) => a.p[0] + a.p[1] - b.p[0] - b.p[1]).map(({ c, p }) => figure(c, p[0], p[1], 0, false))}
         <g pointerEvents="none"><Art name="shopfloor" /><Art name="lowwall" /></g>
         {Array.from({ length: CELLS }, (_, i) => { const [x, y] = cellAt(i); return lockedFrom.includes(i) ? edit && <Flat key={i} x={x - 12.5} y={y - 12.5} w={25} h={25} fill="#fff" o={.16} /> : <Flat key={i} x={x - 14} y={y - 13.5} w={28} h={27} fill="#40362a" o={.42} /> })}
         {cells.map((i) => { const [x, y] = cellAt(i); return <Hit key={i} label={`${i < 6 ? '奥' : '手前'}の、左から${(i % 6) + 1}番目に置く`} selected={false} onSelect={() => press(i)}><g className="cell"><Flat x={x - 12.5} y={y - 12.5} w={25} h={25} fill="#fff" o={.8} /></g></Hit> })}
         {items.map((x) => x.node)}
+        {sweeping && <g pointerEvents="none" className="dust">
+          {dust.map((f, i) => <g key={i} className={swept.has(i) ? 'gone' : ''} style={{ transform: swept.has(i) ? `translate(${BALL[0]}px, ${BALL[1] - 12}px) scale(.3)` : `translate(${f.x.toFixed(1)}px, ${f.y.toFixed(1)}px)` }}><image href={tuftArt(f.cat, i % 4)} x="-12" y="-12" width="24" height="24" transform={`rotate(${f.turn.toFixed(0)}) scale(${(f.r / 5).toFixed(2)})`} /></g>)}
+          {robot && <g transform={`translate(${bot[0]} ${bot[1]})`}><ellipse cy="2" rx="13" ry="7.500" fill="#26332f" opacity=".3" /><ellipse rx="12" ry="7" fill="#dfe6e2" /><ellipse cy="-3" rx="12" ry="7" fill="#fff" stroke="#788a82" strokeWidth=".8" /><circle cy="-4" r="2" fill="#245447" /></g>}
+          {brush && <circle className="brush" cx={brush[0]} cy={brush[1]} r={reach} />}
+        </g>}
         {edit && <g pointerEvents="none" className="wires" opacity={ghost ? .3 : 1}>
           {lines.map((l) => { const a = arc(l.from, l.to); return <g key={`${l.from}-${l.to}-${l.signal}`} className={`sig-${l.signal}${heldAt === l.from || heldAt === l.to ? '' : heldAt !== null ? ' faint' : busy ? ' thin' : ''}`}><path className="under" d={a.d} /><path className="wire" d={a.d} /><g transform={`translate(${heart(l.to).join(' ')})`}><circle className="tip" r="2.6" /></g></g> })}
           {s.today.guests.map((g) => mark(g.cell, GUESTS[g.id].gives, [GUESTS[g.id].likes], g.id))}
