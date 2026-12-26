@@ -1,6 +1,6 @@
 # 公開の手順
 
-題名は「保護猫カフェ」。このリポジトリを公開し、ゲームは GitHub Pages（https://yusukeharada.github.io/hogineko-cafe/）に置く。
+題名は「保護猫カフェ」。このリポジトリを公開し、ゲームは GitHub Pages（https://yusukeharada.github.io/hogoneko-cafe/）に置く。
 
 ## はじめの一度だけ
 

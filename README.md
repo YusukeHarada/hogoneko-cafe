@@ -2,7 +2,7 @@
 
 ![トレイラー。ひとりの部屋で猫を預かるところから、保護施設をつくり、保護猫カフェを開くまで](docs/media/trailer.gif)
 
-**[ブラウザで遊ぶ](https://yusukeharada.github.io/hogineko-cafe/)**
+**[ブラウザで遊ぶ](https://yusukeharada.github.io/hogoneko-cafe/)**
 
 会社を辞めて、ひとりの部屋で猫を三匹預かるところから始まる、ブラウザのゲームです。猫のくせを見つけて、暮らしに合う家を探します。やがて保護施設をつくり、保護猫カフェを開きます。
 
