@@ -74,7 +74,7 @@ const LOOP = ['WAYS', 'CATS', 'CAME', 'TURNS', 'KNOWN', 'FRESH', 'NIGHT', 'MEETS
 for (const k of LOOP) walk(k, loop[k])
 for (const k of ['HOMES', 'HAVE', 'TOGETHER', 'LATER', 'FOLLOW', 'OVER'] as const) walk(k, more[k])
 for (const [k, c] of Object.entries(more.NEW)) { walk(`${k}.nod`, c.nod); walk(`${k}.after`, c.after) }
-for (const k of ['STAFF', 'JOB', 'RANKS', 'SAID'] as const) walk(k, staff[k])
+for (const k of ['STAFF', 'JOB', 'RANKS', 'SAID', 'BUILD', 'PAPERS'] as const) walk(k, staff[k])
 out.push('', '## 町の相談と、決まりのメモ', '')
 for (const [k, v] of Object.entries(town)) if (!k.endsWith('_IDS')) walk(k, v)
 out.push('', '## 相手の家を整える', '')

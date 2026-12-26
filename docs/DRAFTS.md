@@ -1224,6 +1224,11 @@
 - FAMILIES.nishimura.facts 1：庭のある広い家。年を取った犬がいる
 - FAMILIES.nishimura.facts 2：部屋が余っている。病院は車で五分
 - FAMILIES.nishimura.idle：家の犬の、いびきの話をした。
+- FAMILIES.yang.name：ヤンさん
+- FAMILIES.yang.looks 1：s-yang
+- FAMILIES.yang.facts 1：大学で、建築を教えている
+- FAMILIES.yang.facts 2：天井の高い部屋に、一人暮らし。週の半分は、家で仕事
+- FAMILIES.yang.idle：猫の塔の、柱の太さを測って帰った。
 - FAMILIES.yamaguchi.name：山口さん
 - FAMILIES.yamaguchi.looks 1：s-yamaguchi
 - FAMILIES.yamaguchi.facts 1：古い平屋に一人。昼は畑に出る
@@ -1487,6 +1492,12 @@
 - HOMES.nishimura.care：+病院は、車で五分です
 - HOMES.nishimura.alone：+犬は寝てばかりで、猫はいません
 - HOMES.nishimura.door：-犬の出入りで、庭の戸を開けるんです
+- HOMES.yang.quiet：+図面を引くので、家は静かです
+- HOMES.yang.company：-授業のある日は、夕方まで留守です
+- HOMES.yang.play：+天井まで、猫の道を作りました
+- HOMES.yang.care：+学校の隣が、動物病院なんです
+- HOMES.yang.alone：+一人と一匹で、ちょうどいい部屋です
+- HOMES.yang.door：+玄関の前に、もう一枚戸を作りました
 - HAVE.alone：うちには、もう{cat}がいるから
 - HAVE.company：昼も、{cat}が一緒にいます
 - TOGETHER：二匹なら、留守の間もさみしくないかな
@@ -1548,6 +1559,34 @@
 - STAFF.miyamoto.hello：「お茶は得意です。猫のことは、教えてください」
 - STAFF.miyamoto.can 1：cafe
 - STAFF.miyamoto.learn 1：care
+- STAFF.kobayashi.name：小林さん
+- STAFF.kobayashi.was：働くのは、はじめて。猫と暮らしている
+- STAFF.kobayashi.hello：「メモを取りながら、覚えます」
+- STAFF.kobayashi.learn 1：care
+- STAFF.kobayashi.learn 2：fetch
+- STAFF.kobayashi.learn 3：vet
+- STAFF.kobayashi.learn 4：cafe
+- STAFF.kobayashi.speaks：英語
+- STAFF.daniel.name：ダニエルさん
+- STAFF.daniel.was：ブラジル出身。この町で育ち、食堂の店長をしていた
+- STAFF.daniel.hello：「仕入れで、毎朝運転していました。店も、車もできます」
+- STAFF.daniel.can 1：cafe
+- STAFF.daniel.can 2：fetch
+- STAFF.daniel.learn 1：care
+- STAFF.daniel.speaks：ポルトガル語
+- STAFF.linh.name：リンさん
+- STAFF.linh.was：ベトナム出身。日本の学校で、動物看護を学んだ
+- STAFF.linh.hello：「検査の手伝いは、実習でたくさんしました」
+- STAFF.linh.can 1：vet
+- STAFF.linh.can 2：cafe
+- STAFF.linh.learn 1：care
+- STAFF.linh.speaks：ベトナム語
+- STAFF.emma.name：エマさん
+- STAFF.emma.was：イギリス出身。庭木の手入れの仕事をしている
+- STAFF.emma.hello：「仕事のない日に、猫のそばで本を読んでもいいですか」
+- STAFF.emma.can 1：care
+- STAFF.emma.learn 1：fetch
+- STAFF.emma.speaks：英語
 - JOB.cafe.name：カフェ
 - JOB.cafe.note：元気な猫と、店を開ける
 - JOB.cafe.alone：{name}は、猫の休みたい時が、分かるようになった。店を、任せられる。
@@ -1582,6 +1621,16 @@
 - SAID.with：{name}と、一緒に{job}をした。
 - SAID.short：{name}には、休んでもらった。施設のお金が、少し足りない。
 - SAID.away：{name}は、明日は用事で来られない。
+- BUILD.cells.name：個室の棟
+- BUILD.cells.note：個室が二つ増え、多くの猫を迎えられる
+- BUILD.cells.done：新しい個室に、朝の光が入っている。
+- BUILD.clinic.name：診察室
+- BUILD.clinic.note：検査が二枚安くなり、一度に三部屋診てもらえる
+- BUILD.clinic.done：往診の先生が、道具を置く棚を決めていった。
+- BUILD.staff.name：スタッフの部屋
+- BUILD.staff.note：雇える従業員が、一人増える
+- BUILD.staff.done：休む場所ができて、みんなの声が明るい。
+- PAPERS：来てもらう時は、働く条件を書いた紙を、一緒に読む。外国籍の人には、在留カードも見せてもらい、ハローワークに届ける。
 
 ## 町の相談と、決まりのメモ
 

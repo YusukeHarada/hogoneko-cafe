@@ -2,7 +2,7 @@
 export type Job = 'cafe' | 'vet' | 'fetch' | 'care'
 /** 一日の終わりに、この順で進める。検査が済むと個室が空き、迎えに行ける */
 export const JOBS: Job[] = ['cafe', 'vet', 'fetch', 'care']
-export type StaffId = 'kinoshita' | 'matsuda' | 'ishii' | 'hara' | 'miyamoto'
+export type StaffId = 'kinoshita' | 'matsuda' | 'ishii' | 'hara' | 'miyamoto' | 'kobayashi' | 'daniel' | 'linh' | 'emma'
 
 export interface Worker {
   name: string
@@ -13,19 +13,25 @@ export interface Worker {
   /** はじめから任せられる仕事と、一緒にするうちに覚えられる仕事 */
   can: Job[]
   learn: Job[]
-  /** 働いた日のお給料。0 はボランティア */
+  /** 働いた日のお給料。0 はボランティア。できる仕事の数だけで決まり、出身や年齢では変わらない */
   wage: number
   /** 会える季節と、その何日目か */
   from: [season: number, day: number]
   /** ボランティアが来る日（七日のうち）。用事で来られない日もある */
   days?: number[]
+  /** ほかの言葉でも、施設の案内を作れる */
+  speaks?: string
 }
 export const STAFF: Record<StaffId, Worker> = {
   kinoshita: { name: '木下さん', was: '猫のお世話は、はじめて', hello: '「掃除でも何でも。猫に、慣れてもらえたら」', can: ['care'], learn: ['fetch'], wage: 0, from: [0, 2], days: [3, 6, 0] },
   matsuda: { name: '松田さん', was: '近所で店をしている。車がある', hello: '「店の手の空く日なら、車を出せるよ」', can: ['fetch'], learn: ['care'], wage: 0, from: [0, 4], days: [1, 3, 5] },
-  ishii: { name: '石井さん', was: '動物病院で働いていた', hello: '「往診の付き添いなら、すぐにできます」', can: ['vet', 'care'], learn: ['fetch'], wage: 3, from: [0, 6] },
-  hara: { name: '原さん', was: '配達の仕事をしていた。車がある', hello: '「道なら、任せてください。猫は、静かに運びます」', can: ['fetch'], learn: ['care', 'cafe'], wage: 2, from: [1, 3] },
-  miyamoto: { name: '宮本さん', was: '喫茶店で働いていた', hello: '「お茶は得意です。猫のことは、教えてください」', can: ['cafe'], learn: ['care'], wage: 3, from: [1, 2] },
+  ishii: { name: '石井さん', was: '動物病院で働いていた', hello: '「往診の付き添いなら、すぐにできます」', can: ['vet', 'care'], learn: ['fetch'], wage: 3, from: [0, 1] },
+  hara: { name: '原さん', was: '配達の仕事をしていた。車がある', hello: '「道なら、任せてください。猫は、静かに運びます」', can: ['fetch'], learn: ['care', 'cafe'], wage: 2, from: [0, 1] },
+  miyamoto: { name: '宮本さん', was: '喫茶店で働いていた', hello: '「お茶は得意です。猫のことは、教えてください」', can: ['cafe'], learn: ['care'], wage: 2, from: [0, 1] },
+  kobayashi: { name: '小林さん', was: '働くのは、はじめて。猫と暮らしている', hello: '「メモを取りながら、覚えます」', can: [], learn: ['care', 'fetch', 'vet', 'cafe'], wage: 1, from: [0, 1], speaks: '英語' },
+  daniel: { name: 'ダニエルさん', was: 'ブラジル出身。この町で育ち、食堂の店長をしていた', hello: '「仕入れで、毎朝運転していました。店も、車もできます」', can: ['cafe', 'fetch'], learn: ['care'], wage: 3, from: [0, 1], speaks: 'ポルトガル語' },
+  linh: { name: 'リンさん', was: 'ベトナム出身。日本の学校で、動物看護を学んだ', hello: '「検査の手伝いは、実習でたくさんしました」', can: ['vet', 'cafe'], learn: ['care'], wage: 3, from: [0, 1], speaks: 'ベトナム語' },
+  emma: { name: 'エマさん', was: 'イギリス出身。庭木の手入れの仕事をしている', hello: '「仕事のない日に、猫のそばで本を読んでもいいですか」', can: ['care'], learn: ['fetch'], wage: 0, from: [1, 2], days: [2, 4, 0], speaks: '英語' },
 }
 export const STAFF_IDS = Object.keys(STAFF) as StaffId[]
 
@@ -35,6 +41,22 @@ export const JOB: Record<Job, { name: string; note: string; alone: string; best:
   fetch: { name: '迎え', note: '相談の猫を、迎えに行く', alone: '{name}は、キャリーに布をかける順番を覚えた。迎えを、任せられる。', best: '{name}の車では、猫が鳴きやむという。迎えは、もう安心。', perk: '車での様子から、猫のことが一つ分かる' },
   care: { name: 'お世話', note: 'まだ慣れない猫の、そばにいる', alone: '{name}は、猫の隣に、静かに座れるようになった。お世話を、任せられる。', best: '{name}の足音に、猫が隠れなくなった。お世話は、もう安心。', perk: '猫が、もう少し早く慣れる' },
 }
+/** はじめに来てもらえる従業員の数。スタッフの部屋を建てると増える。ボランティアは数えない */
+export const SEATS_PAID = 2
+/** 雇う時の手続き。だれを雇う時にも、同じように出す */
+export const PAPERS = '来てもらう時は、働く条件を書いた紙を、一緒に読む。外国籍の人には、在留カードも見せてもらい、ハローワークに届ける。'
+
+/** 敷地に建てる物。一度に一つだけ工事をする */
+export type Build = 'cells' | 'clinic' | 'staff'
+export const BUILD: Record<Build, { name: string; note: string; prices: number[]; done: string }> = {
+  cells: { name: '個室の棟', note: '個室が二つ増え、多くの猫を迎えられる', prices: [52], done: '新しい個室に、朝の光が入っている。' },
+  clinic: { name: '診察室', note: '検査が二枚安くなり、一度に三部屋診てもらえる', prices: [42], done: '往診の先生が、道具を置く棚を決めていった。' },
+  staff: { name: 'スタッフの部屋', note: '雇える従業員が、一人増える', prices: [36, 56], done: '休む場所ができて、みんなの声が明るい。' },
+}
+export const BUILD_IDS = Object.keys(BUILD) as Build[]
+/** 工事にかかる日数 */
+export const BUILD_DAYS = 5
+
 /** 仕事を覚えるまで、一緒にする回数。ボランティアは、少し長くかかる */
 export const LEARN = { paid: 2, free: 3 }
 /** 任せてから、ベテランになるまでの回数 */

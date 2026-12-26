@@ -92,3 +92,10 @@ dialog section { margin: 0 0 1rem; } .tagline { display: flex; justify-content: 
 .team { width: 100%; min-height: 3.25rem; margin: .5rem 0 0; padding: .375rem .625rem; } .card.team { gap: .25rem; } .team strong { margin-right: auto; font-size: .9375rem; } .team .face { width: 1.875rem; height: 1.875rem; } .team small { font-size: .75rem; }
 .mate { display: flex; flex-direction: column; align-items: center; width: 2.875rem; } .skill strong { display: inline-block; min-width: 4em; }
 .up { display: block; } .card .two { margin-top: .5rem; } .card .two button, .loop .card > button { margin: 0; text-align: center; }
+.person { flex: 1; min-width: 0; } .person > small { display: block; } .can { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .25rem; }
+.can small { padding: .0625rem .5rem; border: 1px dashed var(--sub); border-radius: 1rem; font-size: .8125rem; } .can .yes { border: 1px solid var(--main); background: #dcebe3; font-weight: 700; }
+.pick { width: 100%; margin-bottom: .5rem; } .pick.mine, .sort .mine { border: 2px solid var(--main); background: #dcebe3; opacity: 1; } .pick.mine strong::before, .sort .mine::before { content: '✓ '; }
+.sort { margin: 0 0 .625rem; } .sort button { margin: 0; min-height: 2.75rem; padding: .375rem .25rem; font-size: .875rem; }
+.purse { display: grid; grid-template-columns: 1fr auto; gap: .125rem .75rem; margin: 0 0 .625rem; padding: .5rem .875rem; border-radius: 1rem; background: var(--card); font-size: .9375rem; } .purse dt { color: var(--sub); } .purse dd { margin: 0; font-weight: 700; text-align: right; }
+.card.row > .icon { flex: none; width: 1.5rem; height: 1.5rem; color: var(--main); }
+.loop .card > .caption + button.primary { margin-top: .5rem; }

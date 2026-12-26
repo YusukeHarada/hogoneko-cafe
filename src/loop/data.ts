@@ -241,7 +241,7 @@ export const SHOP: Record<Goods, { name: string; note: string; prices: number[];
 }
 export const SHOP_IDS = Object.keys(SHOP) as Goods[]
 
-export const COINS = { start: 16, gift: 2, spring: 3, guest: 4, lively: 3, vet: 8, fair: 4, season: 12, fund: 3 }
+export const COINS = { start: 16, gift: 2, spring: 4, guest: 4, lively: 3, vet: 8, fair: 4, season: 12, fund: 3, clinic: 2, thanks: 3 }
 /** 一日にできること */
 export const SLOTS = 2
 /** 個室・大部屋・預かりさんの、はじめの数 */

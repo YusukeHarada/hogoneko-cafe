@@ -1,7 +1,7 @@
 import { OUT, WAY_IDS } from '../src/loop/data.ts'
-import { cafeCats, canBuy, catsAt, formalOf, introCats, isFair, newFaces, onSale, readyCats, spare, stayCats, vetCats, type Action, type Loop } from '../src/loop/engine.ts'
+import { cafeCats, canBuild, canBuy, catsAt, formalOf, introCats, isFair, crew, newFaces, onSale, openSeats, sites, readyCats, spare, stayCats, vetCats, type Action, type Loop } from '../src/loop/engine.ts'
 
-import { STAFF, STAFF_IDS } from '../src/loop/staff.ts'
+import { STAFF } from '../src/loop/staff.ts'
 
 /** 午前と午後にできること */
 export const slotsOf = (s: Loop): Action[] => [
@@ -25,6 +25,7 @@ export function optionsOf(s: Loop): Action[] {
 }
 /** だれかに頼む操作。どれを選んでも、午前と午後の回数は使わない */
 export const helpOf = (s: Loop): Action[] => s.scene || s.phase === 'end' ? [] : [
-  ...newFaces(s).map((who): Action => ({ type: 'hire', who, yes: true })),
-  ...STAFF_IDS.filter((w) => s.team.staff[w]).flatMap((who) => [...STAFF[who].can, ...STAFF[who].learn, 'off' as const].map((job): Action => ({ type: 'duty', who, job }))),
+  ...newFaces(s).filter((w) => !STAFF[w].wage || openSeats(s) > 0).map((who): Action => ({ type: 'hire', who, yes: true })),
+  ...sites(s).filter((b) => canBuild(s, b)).map((what): Action => ({ type: 'build', what })),
+  ...crew(s).flatMap((who) => [...STAFF[who].can, ...STAFF[who].learn, 'off' as const].filter((j) => j !== 'cafe' || s.season > 0).map((job): Action => ({ type: 'duty', who, job }))),
 ]

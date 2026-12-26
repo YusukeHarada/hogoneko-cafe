@@ -139,7 +139,7 @@ export const NEW_PAIRS: { from: NewCat; to: NewCat; text: string }[] = [
 ]
 
 /** 夏と秋に、新しく出会う人 */
-export type NewFamily = 'aoki' | 'terada' | 'fujii' | 'ono' | 'hori' | 'nishimura'
+export type NewFamily = 'aoki' | 'terada' | 'fujii' | 'ono' | 'hori' | 'nishimura' | 'yang'
 export const NEW_FAMILIES: Record<NewFamily, { name: string; season: 1 | 2; looks: string[]; facts: [string, string]; idle: string }> = {
   aoki: { name: '青木さん', season: 1, looks: ['s-aoki'], facts: ['消防署に勤める。一日おきに、丸一日家にいる', '一人暮らし。体を動かすのが好き'], idle: '猫の高さまで、ずっと伏せていた。' },
   terada: { name: '寺田さん夫婦', season: 1, looks: ['s-terada1', 's-terada2'], facts: ['一階がパン屋。二階で暮らす', '朝が早く、夜も早い。戸の開け閉めが多い'], idle: '猫の形のパンの、相談をした。' },
@@ -147,6 +147,8 @@ export const NEW_FAMILIES: Record<NewFamily, { name: string; season: 1 | 2; look
   ono: { name: '大野さん', season: 2, looks: ['s-ono'], facts: ['先生を辞めて、一日中家にいる', '家じゅうが本。静かな声で話す'], idle: '猫の本を、猫に読んで聞かせた。' },
   hori: { name: '堀さん親子', season: 2, looks: ['s-hori1', 's-hori2'], facts: ['昼は仕事と学校で、夕方まで留守', '帰ると、寝るまで一緒に過ごす'], idle: '息子が、猫の種類を全部言った。' },
   nishimura: { name: '西村さん夫婦', season: 2, looks: ['s-nishimura1', 's-nishimura2'], facts: ['庭のある広い家。年を取った犬がいる', '部屋が余っている。病院は車で五分'], idle: '家の犬の、いびきの話をした。' },
+  // 施設の案内を、ほかの言葉でも出すと、知り合える
+  yang: { name: 'ヤンさん', season: 1, looks: ['s-yang'], facts: ['大学で、建築を教えている', '天井の高い部屋に、一人暮らし。週の半分は、家で仕事'], idle: '猫の塔の、柱の太さを測って帰った。' },
 }
 /** 家の話。＋は支度ができていること、－はこれから支度すること */
 export const HOMES: Record<NewFamily | 'yamaguchi' | 'ogawa' | 'hayashi' | 'sakaki' | 'nakano' | 'miura' | 'saeki' | 'mizuno' | 'noda' | 'kataoka', Record<Need, string>> = {
@@ -166,6 +168,7 @@ export const HOMES: Record<NewFamily | 'yamaguchi' | 'ogawa' | 'hayashi' | 'saka
   ono: { quiet: '+大きな声は、教室に置いてきました', company: '+一日中、本を読んでいます', play: '-本の山が、崩れてしまうかしら', care: '+予定表を書くのは、得意なんです', alone: '+生徒は、一匹だけにします', door: '+戸の前に、本棚を動かしました' },
   hori: { quiet: '+昼は留守なので、とても静かです', company: '-夕方まで、誰もいなくて', play: '+宿題の後は、全部この子の時間です', care: '+朝と夜なら、二人とも家にいます', alone: '+ほかに猫はいません', door: '+出かける前に、二人で鍵を見ます' },
   nishimura: { quiet: '+離れた部屋を、一つ使えます', company: '+犬も、わたしたちも、一日中います', play: '+廊下が長くて、走り放題です', care: '+病院は、車で五分です', alone: '+犬は寝てばかりで、猫はいません', door: '-犬の出入りで、庭の戸を開けるんです' },
+  yang: { quiet: '+図面を引くので、家は静かです', company: '-授業のある日は、夕方まで留守です', play: '+天井まで、猫の道を作りました', care: '+学校の隣が、動物病院なんです', alone: '+一人と一匹で、ちょうどいい部屋です', door: '+玄関の前に、もう一枚戸を作りました' },
 }
 /** 前の季節に迎えた猫が、もう家にいる時 */
 export const HAVE = { alone: 'うちには、もう{cat}がいるから', company: '昼も、{cat}が一緒にいます' }

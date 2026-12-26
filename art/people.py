@@ -40,11 +40,16 @@ P = {
     'miyamoto': dict(hair='bun', color='#7a6a60', top='#fbf6ea', bottom='#4a3f3a', apron='#7a4a36'),
     'kinoshita': dict(hair='short', color='#6b4a34', top='#f0b45a', bottom='#5b7a9a'),
     'matsuda': dict(hair='bob', color='#9a918a', top='#b85c50', bottom='#4c5a4c', apron='#e3d3ad'),
+    'kobayashi': dict(hair='short', color='#241f22', top='#d8735c', bottom='#46505c'),
+    'daniel': dict(hair='short', color='#1f1917', top='#e6c65f', bottom='#3f4a5a', skin='#c48a60'),
+    'linh': dict(hair='bun', color='#1d1a1e', top='#8a9fc6', bottom='#ece7dc'),
+    'emma': dict(hair='bob', color='#a8683a', top='#6f8f5f', bottom='#6b5a4a', skin='#f7d4ba'),
+    'yang': dict(hair='short', color='#232026', top='#3f6f72', bottom='#4f4a48', glasses=1),
     'nakano': dict(hair='bob', color='#6b4630', top='#f1e6cf', bottom='#a5744d'),
 }
 KID = ('miura3', 'ogawa2', 'hori2')
 # 「保護施設の一日」で、床に座る人（絵の名前は s-）
-SIT = ('guest1', 'guest2', 'yamaguchi', 'ogawa1', 'ogawa2', 'hayashi', 'sakaki', 'mori', 'neighbor', 'aoki', 'terada1', 'terada2', 'fujii1', 'fujii2', 'ono', 'hori1', 'hori2', 'nishimura1', 'nishimura2')
+SIT = ('guest1', 'guest2', 'yamaguchi', 'ogawa1', 'ogawa2', 'hayashi', 'sakaki', 'mori', 'neighbor', 'aoki', 'terada1', 'terada2', 'fujii1', 'fujii2', 'ono', 'hori1', 'hori2', 'nishimura1', 'nishimura2', 'yang')
 # 座った絵しか使わない人
 SEATED = SIT[SIT.index('aoki'):]
 
@@ -54,7 +59,7 @@ def shoot(who, out, px=4, samples=40, sit=False):
     kid = who in KID
     reset(samples)
     before = set(bpy.context.scene.collection.objects)
-    skin = mat('#f4cba6', .55, bump=.02, scale=20)
+    skin = mat(c.get('skin', '#f4cba6'), .55, bump=.02, scale=20)
     skin.node_tree.nodes['Principled BSDF'].inputs['Subsurface Weight'].default_value = .12
     skin.node_tree.nodes['Principled BSDF'].inputs['Subsurface Radius'].default_value = (1, .35, .2)
     top, bottom = cloth(c['top'], 60, .5), cloth(c['bottom'], 70, .35)

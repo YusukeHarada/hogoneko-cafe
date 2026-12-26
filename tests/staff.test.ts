@@ -5,7 +5,7 @@ import { newLater } from '../src/game/chapters.ts'
 import { TURNS } from '../src/loop/data.ts'
 import * as E from '../src/loop/engine.ts'
 import { validLoop } from '../src/loop/save.ts'
-import { BEST, JOBS, LEARN, STAFF, STAFF_IDS, type Job, type StaffId } from '../src/loop/staff.ts'
+import { BEST, BUILD, BUILD_DAYS, BUILD_IDS, JOBS, LEARN, SEATS_PAID, STAFF, STAFF_IDS, type Job, type StaffId } from '../src/loop/staff.ts'
 import { optionsOf } from './shelter.ts'
 
 type L = E.Loop
@@ -14,7 +14,7 @@ const base = (team: StaffId[], over: Partial<L> = {}): L => {
   let s = E.newLoop(5, { elders: ['mugi', 'kohaku'], gone: [] })
   s = E.openCafe({ ...s, phase: 'end' }, [])
   s = { ...s, coins: 60, ...over }
-  return { ...s, team: { ...E.noTeam(), staff: Object.fromEntries(team.map((w) => [w, { duty: STAFF[w].can[0], today: null, done: {} }])) } }
+  return { ...s, team: { ...E.noTeam(), picked: true, staff: Object.fromEntries(team.map((w) => [w, { duty: [...STAFF[w].can, ...STAFF[w].learn][0], today: null, done: {} }])) } }
 }
 const duty = (s: L, who: StaffId, job: Job | 'off', once = false) => E.step(s, { type: 'duty', who, job, once })
 const rest = (s: L) => E.step(s, { type: 'rest', all: true })
@@ -24,10 +24,11 @@ const learned = (s: L, who: StaffId, job: Job, n: number): L => ({ ...s, team: {
 describe('手伝ってくれる人', () => {
   it('会える日になると、頼める。断っても、後から頼める', () => {
     let s = E.newLoop(3)
-    expect(E.newFaces(s)).toEqual([])
-    expect(E.step(s, { type: 'hire', who: 'miyamoto', yes: true })).toBe(s)
+    const free = () => E.newFaces(s).filter((w) => !STAFF[w].wage)
+    expect(free()).toEqual([])
+    expect(E.step(s, { type: 'hire', who: 'matsuda', yes: true })).toBe(s)
     s = { ...s, day: 6 }
-    expect(E.newFaces(s)).toEqual(['kinoshita', 'matsuda', 'ishii'])
+    expect(free()).toEqual(['kinoshita', 'matsuda'])
     s = E.step(s, { type: 'hire', who: 'ishii', yes: false })
     expect(s.team.asked).toEqual(['ishii'])
     s = E.step(s, { type: 'hire', who: 'ishii', yes: true })
@@ -140,11 +141,76 @@ describe('手伝ってくれる人', () => {
       }
     }
   })
+  it('はじめに、候補から選ぶ。上限を超えては来てもらえない', () => {
+    const s = E.newLoop(3), paid = STAFF_IDS.filter((w) => STAFF[w].wage)
+    expect(E.newFaces(s)).toEqual(paid)
+    expect(s.team.picked).toBe(false)
+    expect(E.step(s, { type: 'begin', who: paid.slice(0, SEATS_PAID + 1) })).toBe(s)
+    expect(E.step(s, { type: 'begin', who: ['kinoshita'] })).toBe(s)
+    expect(E.step(s, { type: 'begin', who: [] }).team).toMatchObject({ picked: true, staff: {} })
+    const t = E.step(s, { type: 'begin', who: ['kobayashi', 'miyamoto'] })
+    expect(E.crew(t)).toEqual(['miyamoto', 'kobayashi'])
+    expect(E.openSeats(t)).toBe(0)
+    expect(E.step(t, { type: 'begin', who: ['hara'] })).toBe(t)
+    expect(E.step(t, { type: 'hire', who: 'hara', yes: true })).toBe(t)
+    // カフェは夏から。それまでは、ほかの仕事を覚える
+    expect(t.team.staff.miyamoto!.duty).toBe('care')
+    expect(duty(t, 'miyamoto', 'cafe')).toBe(t)
+    expect(E.step({ ...t, phase: 'end' }, { type: 'season' }).team.staff.miyamoto!.duty).toBe('cafe')
+    // ボランティアは、人数に数えない
+    expect(E.crew(E.step({ ...t, day: 3 }, { type: 'hire', who: 'kinoshita', yes: true }))).toHaveLength(3)
+  })
+  it('お給料は、できる仕事の数だけで決まる。案内を作れる人は、出身によらない', () => {
+    for (const w of STAFF_IDS) if (STAFF[w].wage) expect(STAFF[w].wage).toBe(STAFF[w].can.length + 1)
+    const speaks = STAFF_IDS.filter((w) => STAFF[w].speaks)
+    expect(speaks.some((w) => !STAFF[w].was.includes('出身'))).toBe(true)
+    for (const w of speaks) { const s = E.step({ ...base([]), day: 40 }, { type: 'hire', who: w, yes: true }); expect(s.friends.filter((f) => f === 'yang')).toHaveLength(1) }
+  })
+  it('休んで待つ人は、覚えたことを残して、また来られる', () => {
+    let s = learned(base(['ishii', 'hara']), 'ishii', 'care', BEST)
+    s = E.step(s, { type: 'leave', who: 'ishii' })
+    expect([E.crew(s), E.onDuty(s), E.openSeats(s)]).toEqual([['hara'], ['hara'], 1])
+    expect(duty(s, 'ishii', 'care')).toBe(s)
+    s = E.step(E.morning(rest(s), s.day + 1), { type: 'hire', who: 'ishii', yes: true })
+    expect(E.rankOf(s, 'ishii', 'care')).toBe(2)
+  })
+  it('建物は一度に一つ。日数がたつと必ずできて、効き目がある', () => {
+    const at = (s: L, k: number): L => ({ ...s, phase: 'evening', coins: k })
+    expect(E.sites(E.newLoop(1))).toEqual([])
+    let s = at(base([]), 400)
+    const before = { cell: E.roomOf(s).cell, seats: E.seats(s) }
+    expect(E.step({ ...s, coins: BUILD.cells.prices[0] - 1 }, { type: 'build', what: 'cells' }).site.now).toBeNull()
+    for (const what of [...BUILD_IDS, 'staff' as const]) {
+      const t = E.step(s, { type: 'build', what })
+      expect(t.coins).toBeLessThan(s.coins)
+      for (const b of BUILD_IDS) expect(E.step(t, { type: 'build', what: b })).toBe(t)
+      let u = t
+      for (let i = 1; i <= BUILD_DAYS; i++) { u = E.morning(u, u.day + 1); expect(u.site.fresh).toBe(i === BUILD_DAYS ? what : null) }
+      s = at(u, 400)
+    }
+    expect(E.sites(s)).toEqual([])
+    expect([E.roomOf(s).cell - before.cell, E.seats(s) - before.seats]).toEqual([2, 2])
+    // 検査は安くなり、一度に三部屋
+    const cats = E.castOf(s).filter((c) => c !== 'arare' && c !== 'goma').slice(0, 4)
+    s = { ...s, coins: 60, cats: { ...s.cats, ...Object.fromEntries(cats.map((c, i) => [c, { at: 'cell', spot: E.cellSpots(s)[i], since: 1, came: 1, stage: 0, grew: 1, vet: false, tried: [], rest: 1 }])) } }
+    expect(E.vetCats(s)).toHaveLength(3)
+    expect(E.vetCost(s) / 3).toBeLessThan(E.vetCost({ ...s, site: E.noSite() }) / 2)
+  })
+  it('個室の棟の番号は、建物の中の個室が増えても、変わらない', () => {
+    const s = base([]), wing = { ...s, site: { ...s.site, built: { ...s.site.built, cells: 1 } } }
+    expect(E.cellSpots(wing)).toEqual([0, 1, 4, 5])
+    expect(E.cellSpots({ ...wing, goods: { ...s.goods, cell: 2 } })).toEqual([0, 1, 2, 3, 4, 5])
+  })
   it('頼めるようになる前の記録も、途中から続けられる', () => {
-    const g = newGame(), later = newLater(g, []), { team, ...old } = later.shelter
+    const g = newGame(), later = newLater(g, []), { team, site, ...old } = later.shelter
+    expect(site).toEqual(E.noSite())
     expect(team.staff).toEqual({})
     const s = parseSave(JSON.stringify({ ...g, later: { ...later, shelter: old }, scene: { type: 'later', step: 'spring', index: 0 } }))
-    expect(s?.later?.shelter.team).toEqual(E.noTeam())
+    expect(s?.later?.shelter.team).toEqual({ ...E.noTeam(), picked: true })
+    // 三人以上来ている記録は、減らさず、そのまま働く
+    const was = { ...old, team: { ...team, picked: undefined, staff: base(['ishii', 'hara', 'miyamoto']).team.staff } }
+    const kept = parseSave(JSON.stringify({ ...g, later: { ...later, shelter: was }, scene: { type: 'later', step: 'spring', index: 0 } }))!.later!.shelter
+    expect([E.crew(kept).length, kept.team.picked, E.openSeats(kept)]).toEqual([3, true, 0])
     const bad = base(['ishii'])
     expect(validLoop(bad)).toBe(true)
     expect(validLoop({ ...bad, team: { ...bad.team, staff: { ishii: { duty: 'fly' as Job, today: null, done: {} } } } })).toBe(false)
