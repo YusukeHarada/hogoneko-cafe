@@ -24,11 +24,23 @@ P = {
     'ogawa1': dict(hair='bob', color='#3f2f2a', top='#d9a45f', bottom='#4b5a70'),
     'ogawa2': dict(hair='bob', color='#4a352c', top='#c96f6a', bottom='#56606b'),
     'hayashi': dict(hair='short', color='#2c2a30', top='#5f6f96', bottom='#3c414d', glasses=1),
+    'aoki': dict(hair='short', color='#3a2a22', top='#a9503f', bottom='#3f4a5a'),
+    'terada1': dict(hair='short', color='#5b4a40', top='#f3ead8', bottom='#6b5a4a'),
+    'terada2': dict(hair='bun', color='#6a4a38', top='#e2b46a', bottom='#5c5148'),
+    'fujii1': dict(hair='bob', color='#332a2c', top='#7fb0b0', bottom='#4d5468'),
+    'fujii2': dict(hair='short', color='#332a2c', top='#8c7fb0', bottom='#4a4d57'),
+    'ono': dict(hair='bob', color='#b3ada8', top='#5f6f8c', bottom='#4c4a50', glasses=1),
+    'hori1': dict(hair='bun', color='#40302a', top='#8fa36a', bottom='#46505c'),
+    'hori2': dict(hair='short', color='#40302a', top='#d98a5c', bottom='#5a6474'),
+    'nishimura1': dict(hair='short', color='#6d6058', top='#7b9bb5', bottom='#55504a'),
+    'nishimura2': dict(hair='bob', color='#6b4b3a', top='#cf9a8c', bottom='#4f5560'),
     'staff': dict(hair='bun', color='#4b352b', top='#e9dfc9', bottom='#4a5166', apron='#3f7565'),
 }
-KID = ('miura3', 'ogawa2')
+KID = ('miura3', 'ogawa2', 'hori2')
 # 「保護施設の一日」で、床に座る人（絵の名前は s-）
-SIT = ('guest1', 'guest2', 'yamaguchi', 'ogawa1', 'ogawa2', 'hayashi', 'sakaki', 'mori', 'neighbor')
+SIT = ('guest1', 'guest2', 'yamaguchi', 'ogawa1', 'ogawa2', 'hayashi', 'sakaki', 'mori', 'neighbor', 'aoki', 'terada1', 'terada2', 'fujii1', 'fujii2', 'ono', 'hori1', 'hori2', 'nishimura1', 'nishimura2')
+# 座った絵しか使わない人
+SEATED = SIT[SIT.index('aoki'):]
 
 
 def shoot(who, out, px=4, samples=40, sit=False):

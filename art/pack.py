@@ -4,7 +4,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import numpy as np
 from PIL import Image
 from props import JOBS, STYLE
-from people import P, SIT
+from people import P, SEATED, SIT
 from cats import COATS, LOOP, POSES
 
 src = sys.argv[1]
@@ -12,7 +12,7 @@ root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 out = f'{root}/public/art'
 os.makedirs(out, exist_ok=True)
 boxes = {n: (j[0], j[1], j[2], j[3]) for n, j in JOBS.items()}
-boxes |= {f'p-{w}': (20, -36, 104, 98) for w in P} | {f's-{w}': (20, -36, 104, 98) for w in SIT}
+boxes |= {f'p-{w}': (20, -36, 104, 98) for w in P if w not in SEATED} | {f's-{w}': (20, -36, 104, 98) for w in SIT}
 boxes |= {f'{c}-{m}': (0, -45, 260, 210) for c in COATS for m in ('normal', 'blink', 'relaxed', 'wary', 'asleep', 'normaltail', 'relaxedtail')}
 boxes |= {f'{c}-{m}': (0, -65, 260, 250) for c in LOOP for m in POSES}
 table, total = {}, 0

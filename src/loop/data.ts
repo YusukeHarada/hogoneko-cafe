@@ -2,8 +2,12 @@
 import type { FurnitureId } from '../data/furniture.ts'
 import type { Newcomer } from '../data/chapters.ts'
 import type { CatId } from '../data/types.ts'
+import { NEW, NEW_FAMILIES, NEW_IDS, NEW_PAIRS, type NewCat, type NewFamily, type NewLife } from './more.ts'
 
-export type Cat = CatId | 'kiji' | Newcomer
+/** 春の八匹と、夏・秋の十二匹 */
+export type OldCat = CatId | 'kiji' | Newcomer
+export type Cat = OldCat | NewCat
+const fromNew = <T,>(get: (c: NewLife) => T) => Object.fromEntries(NEW_IDS.map((c) => [c, get(NEW[c])])) as Record<NewCat, T>
 /** 猫の今日の様子 */
 export type State = 'play' | 'pet' | 'sleep' | 'calm'
 export const STATE_IDS: State[] = ['play', 'pet', 'sleep', 'calm']
@@ -19,7 +23,7 @@ export interface CatInfo {
   acts: Partial<Record<Place, string>>
   rest: string
 }
-export const CATS: Record<Cat, CatInfo> = {
+const OLD: Record<OldCat, CatInfo> = {
   mugi: { name: 'むぎ', usual: 'pet', note: '人の声が好き',
     acts: { floor: '返事をした。もう一回、返事をした。', box: '箱から顔だけ出して、呼んでいる。', cushion: '座布団を踏んで、のどを鳴らした。', counter: '受付の前で、客を出迎えた。' }, rest: '口を少し開けて寝ている。寝言も言った。' },
   kohaku: { name: 'こはく', usual: 'play', note: '動くものに飛びつく',
@@ -37,23 +41,35 @@ export const CATS: Record<Cat, CatInfo> = {
   maru: { name: 'まる', usual: 'sleep', note: '暖かい所で、よく寝る',
     acts: { floor: '日なたと一緒に、少し動いた。', cushion: '座布団から、はみ出している。', table1: '机の下で、いびきをかいた。', counter: '受付の足元が、ふくらんでいる。' }, rest: '大きなあくびをして、寝た。' },
 }
+export const CATS: Record<Cat, CatInfo> = { ...OLD, ...fromNew(({ name, usual, note, shy, acts, rest }) => ({ name, usual, note, shy, acts, rest })) }
 export const CAT_IDS = Object.keys(CATS) as Cat[]
+export const SEASONS = ['春', '夏', '秋'] as const
+export const seasonOf = (c: Cat): number => (c in NEW ? NEW[c as NewCat].season : 0)
+export const castOf = (season: number): Cat[] => CAT_IDS.filter((c) => seasonOf(c) === season)
 /** 二日続けて休んで、元気いっぱいの日のしぐさ */
-export const FRESH: Record<Cat, string> = {
+export const FRESH: Record<Cat, string> = { ...fromNew((c) => c.fresh),
   mugi: '伸びをしてから、店じゅうの人に声をかけた。', kohaku: '走って、跳んで、また走った。', sumi: '自分から、店の真ん中まで歩いてきた。', kiji: '扉に背を向けて、思いきり伸びをした。',
   azuki: '人の前で、ごろんとおなかを見せた。', shiratama: '日の当たる床で、高く跳んだ。', hachi: '店の端から端まで、二往復した。', maru: '今日は、起きている。みんなが二度見した。',
 }
 /** 慣れた猫のそばに、ゆっくりいた時の様子 */
-export const NIGHT: Record<Cat, string> = {
+export const NIGHT: Record<Cat, string> = { ...fromNew((c) => c.night),
   mugi: '今日あったことを、全部話してくれた。', kohaku: '羽根を三回捕まえて、満足して寝た。', sumi: '黙って座ると、すみも黙って隣に来た。', kiji: '戸締まりを、一緒に見て回った。',
   azuki: '手の上に、そっとあごをのせた。', shiratama: '床を軽くたたくと、しっぽで返事をした。', hachi: 'ブラシを、獲物だと思っている。', maru: 'おなかをとかす間に、いびきが始まった。',
 }
 /** トライアルの途中に届く知らせ */
 export const NEWS = ['まだ棚の奥にいる。ごはんは、夜のうちに空になった。', '夜中に、家じゅうを見て回っていた。', '初めて、同じ部屋で寝た。', '隠れる場所を、二つ決めたようだ。']
+/** トライアルの最後の日。家の人の気持ちと、猫の様子を並べて、施設と家の人で決める。まだ慣れない猫と、慣れた猫 */
+export const LAST_DAY = {
+  shy: { family: '「まだ、遠くから見られています。でも、急がずに待ちたいです」', cat: 'ごはんは食べている。歩き回るのは、家の人が寝てからだという。' },
+  calm: { family: '「{names}と、これからも一緒に暮らしたいです」', cat: 'ごはんを残さず、同じ部屋で寝ている。家の人の足音に、もう驚かない。' },
+}
+/** 続けるうちに、慣れた時。一度、施設に戻る時 */
+export const CLOSER = '家の人のいる部屋で、初めて眠ったという。'
+export const COME_BACK = '一度、施設に帰ってきた。家の人とは、また相談する。'
 /** しぐさに合う姿と動き。書いていないものは poseOf が決める */
 export type Shape = 'normal' | 'relaxed' | 'asleep' | 'wary' | 'stretch' | 'jump' | 'reach' | 'belly' | 'rub'
 export type Move = 'still' | 'hop' | 'spin' | 'roll' | 'bat' | 'nuzzle' | 'call' | 'dash' | 'shake' | 'wiggle'
-const POSES: Record<string, [Shape, Move]> = {
+const POSES: Record<string, [Shape, Move]> = { ...Object.assign({}, ...NEW_IDS.map((c) => NEW[c].poses ?? {})),
   'mugi:floor': ['normal', 'call'], 'mugi:box': ['normal', 'call'], 'mugi:cushion': ['stretch', 'wiggle'], 'mugi:counter': ['rub', 'nuzzle'], 'mugi@play': ['reach', 'bat'], 'mugi@pet': ['reach', 'still'], 'mugi:fresh': ['stretch', 'call'], 'mugi:night': ['normal', 'call'],
   'kohaku:floor': ['jump', 'spin'], 'kohaku:tower': ['jump', 'hop'], 'kohaku:box': ['normal', 'shake'], 'kohaku:table1': ['reach', 'bat'], 'kohaku@play': ['belly', 'roll'], 'kohaku@calm': ['relaxed', 'wiggle'], 'kohaku:fresh': ['jump', 'dash'], 'kohaku:night': ['reach', 'bat'],
   'sumi:floor': ['relaxed', 'still'], 'sumi:box': ['asleep', 'still'], 'sumi:books': ['relaxed', 'still'], 'sumi:table2': ['wary', 'still'], 'sumi@play': ['reach', 'still'], 'sumi:fresh': ['rub', 'still'],
@@ -64,10 +80,10 @@ const POSES: Record<string, [Shape, Move]> = {
   'maru:floor': ['belly', 'roll'], 'maru:cushion': ['asleep', 'still'], 'maru:table1': ['asleep', 'still'], 'maru:counter': ['asleep', 'still'], 'maru@play': ['belly', 'wiggle'], 'maru@pet': ['belly', 'roll'], 'maru:fresh': ['normal', 'still'], 'maru:night': ['belly', 'still'],
   'kohaku>hachi': ['belly', 'roll'], 'mugi>kohaku': ['jump', 'dash'], 'kohaku>mugi': ['normal', 'call'], 'maru>sumi': ['asleep', 'still'], 'sumi>mugi': ['relaxed', 'still'], 'mugi>kiji': ['normal', 'call'], 'shiratama>kiji': ['rub', 'nuzzle'],
 }
-export const poseOf = (id: string): [Shape, Move] => POSES[id] ?? (/@sleep|:rest/.test(id) ? ['asleep', 'still'] : /@pet/.test(id) ? ['rub', 'nuzzle'] : /@calm|:night/.test(id) ? ['relaxed', 'still'] : ['normal', 'still'])
+export const poseOf = (id: string): [Shape, Move] => POSES[id] ?? (/@play/.test(id) ? ['reach', 'bat'] : /:fresh/.test(id) ? ['stretch', 'wiggle'] : /@sleep|:rest/.test(id) ? ['asleep', 'still'] : /@pet/.test(id) ? ['rub', 'nuzzle'] : /@calm|:night/.test(id) ? ['relaxed', 'still'] : ['normal', 'still'])
 
 /** お客さんの相手をした時のしぐさ。その日の様子で変わる */
-export const MEETS: Record<Cat, Record<State, string>> = {
+export const MEETS: Record<Cat, Record<State, string>> = { ...fromNew((c) => c.meets),
   mugi: { play: 'ひもを追いながら、ずっとしゃべっている。', pet: '前足をかけて、返事を待った。', sleep: 'のどの音が、寝息に変わった。', calm: '隣で、外の車にあいさつした。' },
   kohaku: { play: 'ひもを捕まえて、そのまま転がった。', pet: '頭をぶつけて、なでる手をせがんだ。', sleep: '靴にあごをのせて、寝た。', calm: 'しっぽだけ、まだ遊んでいる。' },
   sumi: { play: 'ひもの先を、一度だけ触った。', pet: '手のひらに、そっと額をつけた。', sleep: 'いつの間にか、足元の影で寝ていた。', calm: '少し離れて、同じほうを見ている。' },
@@ -80,6 +96,7 @@ export const MEETS: Record<Cat, Record<State, string>> = {
 
 /** 一緒にカフェに出た日のしぐさ */
 export const PAIRS: { from: Cat; to: Cat; text: string }[] = [
+  ...NEW_PAIRS,
   { from: 'kohaku', to: 'hachi', text: '同じ角で、二匹とも転んだ。' },
   { from: 'mugi', to: 'kohaku', text: '鳴き声に向かって、こはくが走った。' },
   { from: 'kohaku', to: 'mugi', text: '着地の音に、むぎが文句を言った。' },
@@ -90,11 +107,12 @@ export const PAIRS: { from: Cat; to: Cat; text: string }[] = [
   { from: 'shiratama', to: 'kiji', text: '鼻と鼻で、あいさつをした。' },
 ]
 
-export const FUR: Record<Cat, string> = { mugi: '#e0924a', kohaku: '#f3e6d2', sumi: '#4a4650', kiji: '#9b8468', azuki: '#8a4f38', shiratama: '#fbf8f2', hachi: '#6b6770', maru: '#d9c3a0' }
+export const FUR: Record<Cat, string> = { ...fromNew((c) => c.fur), mugi: '#e0924a', kohaku: '#f3e6d2', sumi: '#4a4650', kiji: '#9b8468', azuki: '#8a4f38', shiratama: '#fbf8f2', hachi: '#6b6770', maru: '#d9c3a0' }
 
 /** 家族になるかもしれない人。facts は、応募の時に聞いた暮らし */
-export type FamilyId = 'yamaguchi' | 'ogawa' | 'hayashi' | 'sakaki' | 'miura' | 'saeki' | 'mizuno' | 'noda' | 'kataoka'
-export const FAMILIES: Record<FamilyId, { name: string; looks: string[]; facts: [string, string]; idle: string }> = {
+export type FamilyId = 'yamaguchi' | 'ogawa' | 'hayashi' | 'sakaki' | 'miura' | 'saeki' | 'mizuno' | 'noda' | 'kataoka' | NewFamily
+export const FAMILIES: Record<FamilyId, { name: string; looks: string[]; facts: [string, string]; idle: string; season?: number }> = {
+  ...NEW_FAMILIES,
   yamaguchi: { name: '山口さん', looks: ['s-yamaguchi'], facts: ['古い平屋に一人。昼は畑に出る', 'ほかに猫はいない。縁側がある'], idle: 'お茶を飲んで、畑の話をした。' },
   ogawa: { name: '小川さん親子', looks: ['s-ogawa1', 's-ogawa2'], facts: ['家にいつも誰かがいる', '二歳の猫がいる。子どもはよく遊ぶ'], idle: '猫の絵を、一枚描いた。' },
   hayashi: { name: '林さん', looks: ['s-hayashi'], facts: ['夜は勤め。昼はずっと家にいる', '一人で静か。朝、帰ったら遊べる'], idle: '座ったまま、少し眠った。' },
@@ -108,7 +126,7 @@ export const FAMILIES: Record<FamilyId, { name: string; looks: string[]; facts: 
 export const FAMILY_IDS = Object.keys(FAMILIES) as FamilyId[]
 
 /** 施設に来るまで */
-export const CAME: Record<Cat, { call: string; came: string }> = {
+export const CAME: Record<Cat, { call: string; came: string }> = { ...fromNew(({ call, came }) => ({ call, came })),
   mugi: { call: '', came: '空き家の軒下で、人を呼んでいた。施設の、最初の一匹。' },
   sumi: { call: '', came: '雨の日に、倉庫のすみで見つかった。通院を続けている。' },
   kohaku: { call: '「資材置き場に、三毛猫がいます。ひもにじゃれて、危なくて」', came: '資材置き場で、荷造りのひもと遊んでいた。' },
@@ -128,9 +146,9 @@ export const WAYS: Record<Way, { name: string; no: string }> = {
 export const WAY_IDS = Object.keys(WAYS) as Way[]
 /** 慣れるまでの、四つの姿 */
 export const STAGE_SHORT = ['隠れている', '食べ始めた', '顔を出す', '慣れた'] as const
-type Turn = { clue: string; way: Way; ok: string }
+export type Turn = { clue: string; way: Way; ok: string }
 /** 段階ごとの様子と、合う過ごし方 */
-export const TURNS: Record<Cat, [Turn, Turn, Turn]> = {
+export const TURNS: Record<Cat, [Turn, Turn, Turn]> = { ...fromNew((c) => c.turns),
   mugi: [{ clue: '奥で小さく鳴いている。', way: 'still', ok: '返事の代わりに座っていたら、食べに来た。' }, { clue: '呼ぶと、鳴き返す。', way: 'hand', ok: '指の匂いを嗅いで、顔を出した。' }, { clue: '足元まで来て、見上げる。', way: 'hand', ok: '手に、頬を押しつけた。' }],
   sumi: [{ clue: '足音がするたび、箱の奥へ下がる。', way: 'still', ok: '背を向けて座った。しばらくして、皿の音がした。' }, { clue: '皿は空。目が合うと、また隠れる。物音がない時だけ、耳が立つ。', way: 'still', ok: '背を向けて座っていたら、箱から顔が出た。' }, { clue: '離れた所から、手のほうをじっと見ている。', way: 'hand', ok: '手の甲に、そっと額をつけた。' }],
   kohaku: [{ clue: '箱の中から、揺れる札だけを目で追っている。', way: 'toy', ok: '羽根の先に、前足だけ出した。夜、皿が空になった。' }, { clue: 'ごはんは食べる。動くものより、人が何をしているかが気になるようだ。', way: 'still', ok: '本を読んで待った。箱から顔を出して、のぞき込んだ。' }, { clue: '落ちた紐をくわえて、こちらを見ている。', way: 'toy', ok: '羽根を捕まえて、そのまま膝に転がった。' }],
@@ -143,7 +161,7 @@ export const TURNS: Record<Cat, [Turn, Turn, Turn]> = {
 /** だれもそばにいられなくても、少しずつ慣れる */
 export const ALONE = ['夜のうちに、皿が空になっていた。', '通りかかると、箱から顔を出していた。', '仲間の足に、体をつけてきたという。']
 /** 慣れるうちに分かること。家族を考える手がかりになる */
-export const KNOWN: Record<Cat, [string, string]> = {
+export const KNOWN: Record<Cat, [string, string]> = { ...fromNew((c) => c.known),
   mugi: ['昼、人がいない部屋では鳴いて探す', '抱き上げられるのは苦手'], sumi: ['物音と、にぎやかな所が苦手', '持病があって、通院が続く'],
   kohaku: ['ひもや線を見ると、止まらない', '毎日、たくさん走って遊びたい'], kiji: ['人の見える所が落ち着く', '呼ぶと、前の名前を探す顔をする'],
   azuki: ['ほかの猫がいると食べない', '静かな人が好き'], shiratama: ['耳が聞こえない。戸の開け閉めが危ない', '後ろから触られると驚く'],
@@ -152,7 +170,7 @@ export const KNOWN: Record<Cat, [string, string]> = {
 
 type Talk = { go?: string; after?: string; later?: string }
 /** 本編の五組と、猫の話。山口さんたち四組は、本編の TALKS を使う */
-export const MORE: Record<'miura' | 'saeki' | 'mizuno' | 'noda' | 'kataoka', Record<Exclude<Cat, 'kiji'>, Talk>> = {
+export const MORE: Record<'miura' | 'saeki' | 'mizuno' | 'noda' | 'kataoka', Record<Exclude<OldCat, 'kiji'>, Talk>> = {
   miura: {
     mugi: { go: '「だっこは、むぎが来たい時だけ」息子が、紙に書いて冷蔵庫に貼るという。', after: '三浦さんの家のむぎは、二時になると玄関で鳴く。学校の鐘が聞こえるらしい。' },
     sumi: { later: '友だちの声が響いて、すみは箱の奥へ下がった。静かにできる部屋を、考えてくれるという。' },
@@ -205,23 +223,31 @@ export const AFTER = 'の家で、新しい居場所を見つけた。'
 /** 迷い猫の、元の家が見つかった時 */
 export const RETURN = '窓口から電話が来た。「届けの出ている猫と、似ています」元の家の人が呼ぶと、キジトラは走っていった。'
 
-export type Goods = 'cell' | 'hall' | 'foster' | 'den' | 'tower'
-export const SHOP: Record<Goods, { name: string; note: string; prices: number[] }> = {
+export type Goods = 'cell' | 'hall' | 'foster' | 'den' | 'tower' | 'board' | 'fund'
+/** season は、並び始める季節 */
+export const SHOP: Record<Goods, { name: string; note: string; prices: number[]; season?: number }> = {
   cell: { name: '個室を増やす', note: '受け入れられる猫が、一匹増える', prices: [22, 45] },
   hall: { name: '大部屋を広げる', note: '寝床が二つ増える', prices: [30] },
   foster: { name: '預かりさんの支度', note: '預かってもらえる猫が、一匹増える', prices: [16] },
   den: { name: '隠れ家の寝床', note: '怖がりの猫が、少し早く落ち着く', prices: [14] },
   tower: { name: '猫の塔', note: '大部屋の猫が、一日休めば元気になる', prices: [20] },
+  board: { name: '町の掲示板', note: '会いたいという手紙が、早く届く', prices: [18], season: 1 },
+  fund: { name: '治療の積み立て', note: '検査が、三枚安くなる', prices: [24], season: 1 },
 }
 export const SHOP_IDS = Object.keys(SHOP) as Goods[]
 
-export const COINS = { start: 14, gift: 2, guest: 4, lively: 3, vet: 8, fair: 4 }
+export const COINS = { start: 14, gift: 2, guest: 4, lively: 3, vet: 8, fair: 4, season: 12, fund: 3 }
 /** 一日にできること */
 export const SLOTS = 2
 /** 個室・大部屋・預かりさんの、はじめの数 */
 export const ROOM = { cell: 2, hall: 4, foster: 1 }
 /** 新しい相談が来る日。部屋が空いて待つ猫がいなければ、早く来る */
 export const CALLS = [2, 4, 7, 10, 13, 16]
+/** 夏と秋は、季節の初めの日に二件 */
+export const CALLS_NEXT = [1, 1, 4, 6, 9, 12]
+/** 秋の、しばらく預かる出来事。始まる日と、預かる日数 */
+export const OVER_FROM = 4
+export const OVER_DAYS = 5
 /** だれも行けない時に、預かりさんの知り合いが迎えに行くまでの日数 */
 export const HELP = 4
 /** 検査を頼めない時に、先生が寄ってくれるまで。面会できない時に、仲間が代わりに会うまで */
@@ -245,5 +271,7 @@ export const TEXT = {
   title: '保護施設の一日（試作）',
   first: '施設の朝。仲間が、ごはんと掃除を始めている。\nすみは、まだ人が怖い。そばに行ってみよう。',
   second: '午後も、できることは一つ。',
-  end: '八匹とも、行き先が決まった。',
+  starts: ['', '夏。町の人から、寄付が届いた。', '秋。台風の後で、相談の電話が増えた。'],
+  ends: ['八匹とも、行き先が決まった。', '夏の六匹も、行き先が決まった。', '秋の六匹も、行き先が決まった。'],
+  next: ['空いた個室に、洗った毛布を敷いた。\n電話が鳴る。', '譲渡会の札をしまうと、風が涼しい。\n電話が鳴る。', '壁の写真が、二段になった。\n朝になれば、また電話が鳴る。'],
 }
