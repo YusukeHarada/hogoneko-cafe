@@ -8,7 +8,7 @@ import { IconPath, type IconName } from '../ui/Icon.tsx'
 import { CATS, FAMILIES, poseOf, STAGE_SHORT, type Cat, type FamilyId, type Move, type Shape } from './data.ts'
 import { tuftArt } from './fur.ts'
 import { NEW, NEW_IDS } from './more.ts'
-import { byPhoto, catsAt, COLS, goodAt, hasCafe, inHall as hallCats, introCats, waiting, LAID, lively, mateOf, partner, readyCats, roomOf, SEATS, spots, stateOf, tired, type CafeStep, type Loop } from './engine.ts'
+import { byPhoto, catsAt, COLS, goodAt, hasCafe, inHall as hallCats, introCats, waiting, LAID, lively, mateOf, partner, readyCats, roomOf, SEATS, dutyOf, onDuty, spots, stateOf, tired, type CafeStep, type Loop } from './engine.ts'
 
 // 1m = 20。戸は 2m、人は約 1.55m。人・猫・家具をこの縮尺にそろえる（猫だけは、表情が見えるように少し大きい）
 const PERSON = .36, CAT = .128
@@ -147,6 +147,9 @@ export function LoopWorld({ s, free, ready, focus, onSpot, step, beat, sweeping,
   }
   // 施設の中。個室は奥から順に描く
   const cellCats = catsAt(s, 'cell'), hall = hallCats(s).filter((c) => !(cafe?.cats.includes(c) && !sweeping) && meet?.letter.cat !== c && duo !== c && !(sc?.k === 'vet' && sc.cats.includes(c)))
+  // 手伝う人は、その日の仕事場所に立つ。施設の中は、いちどに一人だけ増やす
+  const team = sc || !s.day || s.phase !== 'day' ? [] : onDuty(s).map((w) => ({ w, job: dutyOf(s, w) }))
+  const at = (job: string) => team.find((x) => x.job === job)?.w, bar = hasCafe(s) ? at('cafe') : undefined, vet = at('vet'), nurse = vet ? undefined : at('care'), driver = at('fetch')
   const helper: [number, number] | null = sc?.k === 'stay' ? (() => { const [x, y] = homeOf(sc.cat); return s.cats[sc.cat]!.at === 'cell' ? [56, y - 6] : [x + 20, y + 4] })() : sc?.k === 'vet' ? [190, 137] : meet ? MEET.staff : cafe || fair ? null : [126, 168]
   const place = (c: Cat): { p: [number, number, number]; look: [Shape, Move]; den: boolean } => {
     const l = s.cats[c]!, bed = BEDS[l.spot] ?? BEDS[0], i = l.spot
@@ -160,6 +163,7 @@ export function LoopWorld({ s, free, ready, focus, onSpot, step, beat, sweeping,
     ...hall.map((c) => { const { p, look, den } = place(c); return { depth: p[0] + p[1], node: den ? <g key={c}><Hidden cat={c} stage={s.cats[c]!.stage} x={p[0]} y={p[1] - 5} act={null} />{onSpot && <Hit label={`${CATS[c].name}。${STAGE_SHORT[s.cats[c]!.stage]}`} selected={focus === c} onSelect={() => onSpot({ k: 'cat', cat: c })}><At x={p[0]} y={p[1]}><rect x="-15" y="-24" width="30" height="32" fill="transparent" /></At></Hit>}</g> : figure(c, p, 'hall', look) } }),
     ...(s.goods.tower ? [{ depth: 170, node: <At key="tower" x={56} y={114}><g transform={`scale(${SIZE.tower})`}><Art name="tower" /></g></At> }] : []),
     ...(helper && helper[0] < 144 ? [{ depth: helper[0] + helper[1], node: <Folk key="staff" look="p-staff" x={helper[0]} y={helper[1]} /> }] : []),
+    ...(nurse ? [{ depth: 258, node: <Folk key={nurse} look={`p-${nurse}`} x={138} y={120} /> }] : []),
     ...(sc || !s.day ? [] : [{ depth: 236, node: <Folk key="friend" look="p-friend" x={52} y={184} /> }]),
   ].sort((a, b) => a.depth - b.depth)
 
@@ -175,6 +179,7 @@ export function LoopWorld({ s, free, ready, focus, onSpot, step, beat, sweeping,
       return { depth: p[0] + p[1] + (p[2] ? 6 : 0), node: figure(c, p, 'cafe', now ? poseOf(step.pose) : stateOf(s, c) === 'sleep' ? ['asleep', 'still'] : stateOf(s, c) === 'calm' ? ['relaxed', 'still'] : ['normal', 'still'], false) }
     }) : []),
     ...(cafe && !sweeping ? s.guests.flatMap((f, i) => { if (step && !arrived.includes(f)) return []; const [x, y] = cellAt(SEATS[i]); return [{ depth: x + y, node: <Group key={f} family={f} x={x} y={y} glad={step?.kind === 'glad' && step.family === f} /> }] }) : []),
+    ...(bar ? [{ depth: 118, node: <Folk key={bar} look={`p-${bar}`} x={175} y={51} /> }] : []),
     { depth: 116, node: <Art key="lobby" name="loop-lobby" /> },
   ].sort((a, b) => a.depth - b.depth)
   const waits = waiting(s).length
@@ -225,6 +230,8 @@ export function LoopWorld({ s, free, ready, focus, onSpot, step, beat, sweeping,
           <g pointerEvents="none">
             <Art name="loop-exam" />
             {sc?.k === 'vet' && <>{sc.cats.map((c, i) => <At key={c} x={EXAM[0] - 5 + i * 13} y={EXAM[1] + 1} z={16.4}><Puss cat={c} shape="wary" size={.9} /></At>)}</>}
+            {vet && <Folk look={`p-${vet}`} x={190} y={137} />}
+            {driver && <Folk look={`p-${driver}`} x={150} y={228} />}
             {helper && helper[0] >= 144 && helper[1] < 144 && <Folk look="p-staff" x={helper[0]} y={helper[1]} />}
             <g opacity={sc?.k === 'vet' ? .25 : 1}><Art name="loop-meet" /></g>
             {meet && <><Folk look="p-staff" x={MEET.staff[0]} y={MEET.staff[1]} /><g className="arrive"><Group family={meet.letter.family} x={MEET.who[0]} y={MEET.who[1]} glad={meet.said === 'go'} /></g><At x={MEET.cat[0]} y={MEET.cat[1]}><Puss cat={meet.letter.cat} shape={meet.said === 'go' ? 'rub' : CATS[meet.letter.cat].shy ? 'wary' : 'normal'} move={meet.said === 'go' ? 'nuzzle' : 'still'} /></At>{duo && <At x={MEET.cat[0] + 13} y={MEET.cat[1] + 5}><Puss cat={duo} shape={meet.said === 'go' ? 'relaxed' : 'normal'} /></At>}</>}

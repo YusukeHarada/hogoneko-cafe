@@ -1,7 +1,7 @@
 import { CASE_IDS } from '../src/data/town.ts'
 import { canMove, kinFor, movesOf } from '../src/game/town.ts'
 import { finaleLines, isDays, ready } from '../src/game/chapters.ts'
-import { optionsOf } from './shelter.ts'
+import { helpOf, optionsOf } from './shelter.ts'
 import { describe, expect, it } from 'vitest'
 import { CAT_IDS } from '../src/data/cats.ts'
 import { GOODS_IDS, SPOT_IDS, type Layout } from '../src/data/rooms.ts'
@@ -61,7 +61,7 @@ function options(s: GameState): Action[] {
     case 'rescue': return rescueChoices(s).map((choice) => ({ type: 'rescue', choice }))
     case 'later': {
       const l = s.later!
-      if (isDays(sc.step)) return ready(l, sc.step) ? next : optionsOf(l.shelter).map((x): Action => ({ type: 'shelter', do: x }))
+      if (isDays(sc.step)) return ready(l, sc.step) ? next : [...optionsOf(l.shelter), ...(l.shelter.day % 3 === 0 ? helpOf(l.shelter).slice(0, 4) : [])].map((x): Action => ({ type: 'shelter', do: x }))
       if (sc.step === 'town') return [...next, ...CASE_IDS.filter((id) => !l.town.cases[id].done && l.town.days > 0).map((id): Action => ({ type: 'openCase', id }))]
       if (sc.step === 'case') return [...next, ...movesOf(l.town, CASE_IDS[sc.index]).filter((m) => canMove(l.town, CASE_IDS[sc.index], m)).map((move): Action => ({ type: 'town', move })), ...kinFor(l.town, CASE_IDS[sc.index]).map(({ who }): Action => ({ type: 'kin', who }))]
       return next

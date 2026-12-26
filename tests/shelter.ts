@@ -1,5 +1,7 @@
 import { OUT, WAY_IDS } from '../src/loop/data.ts'
-import { cafeCats, canBuy, catsAt, formalOf, introCats, isFair, onSale, readyCats, spare, stayCats, vetCats, type Action, type Loop } from '../src/loop/engine.ts'
+import { cafeCats, canBuy, catsAt, formalOf, introCats, isFair, newFaces, onSale, readyCats, spare, stayCats, vetCats, type Action, type Loop } from '../src/loop/engine.ts'
+
+import { STAFF, STAFF_IDS } from '../src/loop/staff.ts'
 
 /** 午前と午後にできること */
 export const slotsOf = (s: Loop): Action[] => [
@@ -21,3 +23,8 @@ export function optionsOf(s: Loop): Action[] {
   const all = slotsOf(s)
   return all.length ? all : [{ type: 'rest', all: true }]
 }
+/** だれかに頼む操作。どれを選んでも、午前と午後の回数は使わない */
+export const helpOf = (s: Loop): Action[] => s.scene || s.phase === 'end' ? [] : [
+  ...newFaces(s).map((who): Action => ({ type: 'hire', who, yes: true })),
+  ...STAFF_IDS.filter((w) => s.team.staff[w]).flatMap((who) => [...STAFF[who].can, ...STAFF[who].learn, 'off' as const].map((job): Action => ({ type: 'duty', who, job }))),
+]
