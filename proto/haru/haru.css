@@ -1,0 +1,42 @@
+body { background: var(--bg); }
+.haru { max-width: 34rem; margin: 0 auto; padding: .75rem .75rem calc(env(safe-area-inset-bottom) + 1.5rem); }
+.haru h2 { font-size: 1.0625rem; margin: 1rem 0 .375rem; }
+.haru p { margin: 0 0 .75rem; line-height: 1.7; }
+.haru small { line-height: 1.45; }
+.title { text-align: center; padding-top: 12vh; } .title h1 { font-size: 1.75rem; } .title button { text-align: center; }
+.title .tagline2 { margin: 1rem 0 0; color: var(--sub); } .title-cats { display: flex; justify-content: center; gap: .375rem; } .title .face { width: 3.5rem; height: 3.5rem; } .title .note { margin-top: 1.25rem; text-align: left; }
+.bar { display: flex; align-items: center; gap: .625rem; margin-bottom: .5rem; font-family: var(--round); } .bar .link { width: auto; margin: 0 0 0 auto; padding: .25rem .5rem; min-height: 2.75rem; font-size: .875rem; }
+.days10 { display: flex; gap: 3px; } .days10 b { width: .5rem; height: .5rem; border-radius: 50%; background: var(--soft); } .days10 .on { background: var(--main); }
+.plan { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.room { position: relative; display: flex; flex-direction: column; border-radius: 1rem; background: #fff; padding: .25rem .375rem .5rem; border: 2px solid transparent; }
+.room.into { border-color: var(--main); background: #eef6f1; }
+.room header { display: flex; flex-wrap: wrap; align-items: center; gap: .125rem .375rem; font-size: .9375rem; line-height: 1.4; }
+.room-art, .house-art { display: block; width: 100%; } .scene > .room-art, .scene > .house-art { max-height: 38vh; background: #dfe8dc; border-radius: 1rem; }
+.chips { display: inline-flex; gap: .1875rem; } .chips i { padding: 0 .4375rem; border-radius: .5rem; font: 700 .8125rem/1.5 var(--round); color: #26332f; }
+.c-people { background: #f6d9a8; } .c-noise { background: #f3c4b3; } .c-cats { background: #c9dcf0; } .c-place { background: #dfd0ea; } .chips .c-none { background: none; padding: 0; color: var(--sub); font-weight: 400; }
+.who { display: flex; flex-direction: column; gap: .25rem; margin-top: .25rem; min-height: 3rem; justify-content: center; }
+.haru .tagcat { display: flex; align-items: center; gap: .375rem; min-height: 2.75rem; margin: 0; padding: .1875rem .375rem; line-height: 1.25; font-weight: 700; } .tagcat small { font-weight: 400; font-size: .8125rem; } .tagcat .face { width: 2.125rem; height: 2.125rem; }
+.haru .tagcat[aria-pressed=true], .pills button[aria-pressed=true] { background: var(--main); border-color: var(--main); color: #fff; } .tagcat[aria-pressed=true] small { color: #fff; } .tagcat:disabled { opacity: 1; }
+.haru .here { margin: 0; min-height: 2.75rem; padding: .25rem; text-align: center; border: 2px dashed var(--main); }
+.side { position: relative; margin-top: .75rem; }
+.side .closer { top: -.25rem; right: 0; font-size: 1.5rem; padding: 0; text-align: center; }
+.pills { display: flex; flex-wrap: wrap; gap: .375rem; margin: 0 0 .625rem; } .pills button { width: auto; min-height: 2.75rem; margin: 0; padding: .25rem .75rem; border-radius: 2rem; font-size: .9375rem; } .pills button[aria-pressed=true]::before { content: '✓ '; }
+.ask { font: 700 .9375rem var(--round); } .haru .ask { margin: 0 0 .25rem; }
+.guess { background: var(--card); border-radius: 1rem; padding: .75rem .875rem .25rem; margin: 0 0 .75rem; }
+.log { list-style: none; padding: 0; margin: 0; } .log li { padding: .5rem 0; border-top: 1px solid var(--soft); line-height: 1.5; font-size: .9375rem; } .log p { margin: .125rem 0 0; } .log b { margin-left: .25rem; }
+.calm { color: #1d5c48; } .shy { color: #8f3b1c; } .log li { color: var(--ink); } .log .calm b { color: #1d5c48; } .log .shy b { color: #8f3b1c; }
+.report { list-style: none; padding: 0; margin: 0; } .report li { display: flex; gap: .625rem; padding: .5rem .75rem; margin: 0 0 .375rem; border-radius: 1rem; background: #fff; } .report p { margin: 0; line-height: 1.5; font-size: .9688rem; } .report small { margin-left: .5rem; font-weight: 700; } .report span { display: block; white-space: pre-line; }
+.report .face { width: 2.25rem; height: 2.25rem; }
+.helper { margin: 0 0 .5rem; padding: .625rem .75rem .125rem; border-radius: 1rem; background: #fff; } .helper p { margin: 0 0 .375rem; line-height: 1.45; } .helper small { display: block; color: var(--sub); }
+.haru .lead { white-space: pre-line; font-size: 1.0625rem; } .heard { color: #1d5c48; } .haru .heard { padding: .5rem .75rem; border-radius: .75rem; background: #dcebe3; } button .heard { margin-top: .25rem; }
+.home { display: flex; gap: .625rem; } .home .face, .letter .face { background: #dfe8dc; } .home strong { display: block; } .home span { flex: 1; }
+.letter { background: #fff; border-radius: 1rem; padding: .75rem .875rem .25rem; margin: 0 0 .625rem; } .letter h2, .fate h2 { display: flex; align-items: center; gap: .5rem; margin: 0 0 .5rem; } .letter h2 small, .fate h2 small { margin-left: auto; font-weight: 400; color: var(--sub); }
+.away { list-style: none; padding: 0; margin: 0 0 .75rem; } .away li { display: flex; align-items: center; gap: .5rem; margin: 0 0 .25rem; font-size: .9375rem; } .away .face { width: 1.875rem; height: 1.875rem; }
+.fate { background: #fff; border-radius: 1.25rem; padding: .875rem; margin: 0 0 .75rem; } .fate .house-art { background: #dfe8dc; border-radius: .75rem; margin-bottom: .625rem; max-height: 12rem; } .fate dl { margin: .5rem 0 0; font-size: .9375rem; } .fate dl div { display: flex; gap: .75rem; } .fate dt { flex: 0 0 3.5rem; color: var(--sub); }
+.end > button { text-align: center; } .end > h1 { margin-top: 1rem; }
+@media (prefers-reduced-motion: no-preference) { .waves path { animation: waves 2.4s infinite; } .waves path:nth-child(2) { animation-delay: .2s; } .waves path:nth-child(3) { animation-delay: .4s; } }
+@keyframes waves { 0%, 60%, 100% { opacity: .15; } 20%, 40% { opacity: 1; } }
+@media (min-width: 900px) {
+  .play { max-width: 74rem; display: grid; grid-template-columns: 1fr 25rem; gap: 0 1.25rem; height: 100dvh; grid-template-rows: auto 1fr; padding-bottom: 1rem; } .bar { grid-column: 1 / -1; }
+  .scene { overflow: auto; } .scene > .room-art, .scene > .house-art { max-height: 100%; } .side { overflow-y: auto; margin: 0; padding: .25rem .25rem 1rem; } .room-art { max-height: 30vh; }
+}

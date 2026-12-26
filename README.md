@@ -24,6 +24,7 @@ npm install
 npm run dev      # 遊ぶ
 npm test         # 規則と通しプレイのテスト
 npm run build    # dist/ に静的サイトを作る
+npm run haru     # 試作「春だけの五匹」を遊ぶ（本編には入っていない）
 npm run drafts   # 下書きの一覧 docs/DRAFTS.md を作り直す
 ```
 
@@ -36,6 +37,7 @@ npm run drafts   # 下書きの一覧 docs/DRAFTS.md を作り直す
 - `src/game`：画面から切り離した規則と進行
 - `src/loop`：第2章と第3章「施設の一日」。`engine.ts` が決まり、`data.ts` と `more.ts` が猫と家と言葉、`staff.ts` が手伝う人と任せられる仕事、増やせる建物、`civic.ts` が町への活動と駅前の部屋の言葉、`visit.ts` がトライアル先を訪ねる時の言葉、`parts.ts` と `pool.ts` が秋の後に来る猫と人の部品と組み立て、`LoopApp.tsx` と `LoopWorld.tsx` が画面
 - `src/ui`：画面。`view.ts` が「どの場面で、どこに誰がいるか」を決め、`World.tsx` が箱庭を描く。猫は `CatArt.tsx`、人は `Person.tsx`
+- `proto/haru`：選ぶ手応えを確かめる試作。GAME_DESIGN.md の29章
 - `art`：猫、人、家具、家、町の絵を作るプログラム。できた絵は `public/art`。描き直し方は GAME_DESIGN.md の「絵」
 - `docs/DRAFTS.md`：仕様書になく、書き足した言葉の一覧
 - `docs/REVIEW.md`：試遊で聞くことと、公開前に確認してもらうこと
