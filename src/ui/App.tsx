@@ -5,6 +5,9 @@ import type { CatId } from '../data/types.ts'
 import { newGame, step } from '../game/engine.ts'
 import { clearGame, loadGame, saveGame } from '../game/save.ts'
 import type { Action, GameState } from '../game/state.ts'
+import { isDays, type LaterStep } from '../game/chapters.ts'
+import { LoopApp, preloadShelter } from '../loop/LoopApp.tsx'
+import { LoopWorld } from '../loop/LoopWorld.tsx'
 import { ClueBook } from './ClueBook.tsx'
 import { Home } from './Home.tsx'
 import { Hud } from './Hud.tsx'
@@ -15,6 +18,10 @@ import { viewOf, type Spot } from './view.ts'
 import { World, type Free } from './World.tsx'
 
 const SIDE = 900
+/** 施設の中を見せる、語りの場面 */
+const INSIDE: LaterStep[] = ['spring', 'bridge', 'autumn', 'finale']
+
+const NONE: ReadonlySet<number> = new Set()
 
 export function App() {
   const [saved, setSaved] = useState<GameState | null>(loadGame)
@@ -34,7 +41,8 @@ export function App() {
 
   // 世界が見える範囲。文章の面に隠れない所へ、カメラを寄せる
   useLayoutEffect(() => {
-    const panel = main.current!
+    const panel = main.current
+    if (!panel) return
     const measure = () => {
       const r = panel.getBoundingClientRect()
       const side = innerWidth >= SIDE
@@ -45,7 +53,9 @@ export function App() {
     watch.observe(panel)
     addEventListener('resize', measure)
     return () => { watch.disconnect(); removeEventListener('resize', measure) }
-  }, [game === null])
+  }, [game === null, game?.scene?.type === 'later' && isDays(game.scene.step)])
+  // 施設の一日の間は、面を LoopApp が出す
+  const days = game?.scene?.type === 'later' && isDays(game.scene.step)
   // 最初の1回は、カメラを動かさずに置く
   useEffect(() => { const t = setTimeout(() => setReady(true), 80); return () => clearTimeout(t) }, [])
 
@@ -64,11 +74,21 @@ export function App() {
   const blank = useMemo(newGame, [])
   const shown = game ?? saved ?? blank
   const atHome = game !== null && !game.scene
+  const inside = game?.later && sc?.type === 'later' && INSIDE.includes(sc.step) ? game.later.shelter : null
+  // 施設の絵は、第2章に入る前に読んでおく
+  useEffect(() => { if (inside) preloadShelter(inside) }, [inside])
   const view = viewOf(shown, { title: !game, spot, imagined })
+
+  const books = <>
+    {game && dialog === 'book' && <ClueBook s={game} close={() => setDialog(null)} />}
+    {game && dialog === 'plans' && <Plans s={game} close={() => setDialog(null)} />}
+  </>
+  if (days) return <><LoopApp s={game.later!.shelter} act={(a) => act({ type: 'shelter', do: a })} leave={() => act({ type: 'next' })} openBook={() => setDialog('book')} toTitle={toTitle} failed={saveFailed} />{books}</>
 
   return (
     <div className="game">
-      {free && <World held={held} onPut={(goods, at) => { act({ type: 'put', goods, spot: at }); setHeld(null) }} s={shown} view={view} free={free} ready={ready} selected={atHome ? spot : null} onSelect={atHome ? setSpot : undefined}
+      {free && inside && <LoopWorld s={inside} free={free} ready={ready} focus={null} onSpot={null} step={null} beat={0} sweeping={false} swept={NONE} setSwept={() => {}} />}
+      {free && !inside && <World held={held} onPut={(goods, at) => { act({ type: 'put', goods, spot: at }); setHeld(null) }} s={shown} view={view} free={free} ready={ready} selected={atHome ? spot : null} onSelect={atHome ? setSpot : undefined}
         onPlace={(item, cell) => { act({ type: 'decorate', item, cell }); setSpot({ kind: 'decor', held: null, last: item }) }} />}
       {game && <Hud s={game} />}
       {game && !game.epilogue && <div key={game.day} className="dayturn" aria-hidden="true"><span>{game.day}日目</span></div>}
@@ -99,8 +119,7 @@ export function App() {
           </>
         )}
       </main>
-      {game && dialog === 'book' && <ClueBook s={game} close={() => setDialog(null)} />}
-      {game && dialog === 'plans' && <Plans s={game} close={() => setDialog(null)} />}
+      {books}
     </div>
   )
 }

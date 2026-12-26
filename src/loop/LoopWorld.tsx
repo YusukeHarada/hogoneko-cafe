@@ -8,7 +8,7 @@ import { IconPath, type IconName } from '../ui/Icon.tsx'
 import { CATS, FAMILIES, poseOf, STAGE_SHORT, type Cat, type FamilyId, type Move, type Shape } from './data.ts'
 import { tuftArt } from './fur.ts'
 import { NEW, NEW_IDS } from './more.ts'
-import { byPhoto, catsAt, COLS, goodAt, inHall as hallCats, introCats, waiting, LAID, lively, mateOf, partner, readyCats, roomOf, SEATS, spots, stateOf, tired, type CafeStep, type Loop } from './engine.ts'
+import { byPhoto, catsAt, COLS, goodAt, hasCafe, inHall as hallCats, introCats, waiting, LAID, lively, mateOf, partner, readyCats, roomOf, SEATS, spots, stateOf, tired, type CafeStep, type Loop } from './engine.ts'
 
 // 1m = 20。戸は 2m、人は約 1.55m。人・猫・家具をこの縮尺にそろえる（猫だけは、表情が見えるように少し大きい）
 const PERSON = .36, CAT = .128
@@ -166,7 +166,7 @@ export function LoopWorld({ s, free, ready, focus, onSpot, step, beat, sweeping,
   // カフェの中
   const past = cafe && step ? cafe.steps.slice(0, beat + 1) : []
   const inCafe: { depth: number; node: ReactNode }[] = [
-    ...(Object.keys(LAID) as FurnitureId[]).map((f) => { const [x, y] = cellAt(LAID[f]!), [a, b] = iso(x, y); return { depth: x + y, node: <g key={f} transform={`translate(${a} ${b}) scale(${SIZE[f]}) translate(${-a} ${-b})`}><Furniture id={f} x={x} y={y} opened />{f === 'box' && <At x={x} y={y}><Art name="boxfront" /></At>}</g> } }),
+    ...(!hasCafe(s) ? [] : Object.keys(LAID) as FurnitureId[]).map((f) => { const [x, y] = cellAt(LAID[f]!), [a, b] = iso(x, y); return { depth: x + y, node: <g key={f} transform={`translate(${a} ${b}) scale(${SIZE[f]}) translate(${-a} ${-b})`}><Furniture id={f} x={x} y={y} opened />{f === 'box' && <At x={x} y={y}><Art name="boxfront" /></At>}</g> } }),
     ...(cafe && !sweeping ? cafe.cats.map((c) => {
       const at = spots(s, cafe.cats)[c]!, g = goodAt(at), o = g ? ON[g]! : [0, 2, 0], [x, y] = cellAt(at)
       const now = step && 'cat' in step && step.cat === c, by = past.findLast((q) => q.kind === 'come' && q.cat === c)
@@ -184,7 +184,7 @@ export function LoopWorld({ s, free, ready, focus, onSpot, step, beat, sweeping,
   const turnNow = fair ? fair.families[Math.min(fair.said.length, fair.families.length - 1)] : null
 
   return (
-    <svg ref={svg} className={`world day${ready ? ' ready' : ''}`} role="group" aria-label={fair ? '町の集会所。譲渡会' : '保護施設と、奥に猫カフェ'} onPointerDown={(e) => { if (sweeping) { last.current = null; rub(e) } }} onPointerMove={(e) => { if (sweeping && (e.buttons || e.pointerType === 'touch')) rub(e) }} onPointerUp={stop} onPointerCancel={stop}>
+    <svg ref={svg} className={`world day${ready ? ' ready' : ''}`} role="group" aria-label={fair ? '町の集会所。譲渡会' : hasCafe(s) ? '保護施設と、奥に猫カフェ' : '保護施設。奥の部屋は、準備中'} onPointerDown={(e) => { if (sweeping) { last.current = null; rub(e) } }} onPointerMove={(e) => { if (sweeping && (e.buttons || e.pointerType === 'touch')) rub(e) }} onPointerUp={stop} onPointerCancel={stop}>
       <g ref={camera} className={fair ? '' : 'camera'} style={{ transform: `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${zoom.toFixed(3)})` }}>
         {fair ? <g transform={`translate(${FAIR_AT.join(' ')})`}>
           <rect x="-3000" y="-3000" width="6000" height="6000" fill="#c9d8bd" />
@@ -207,6 +207,7 @@ export function LoopWorld({ s, free, ready, focus, onSpot, step, beat, sweeping,
             {sweeping && <g className="dust">{dust.map((f, i) => <g key={i} className={swept.has(i) ? 'gone' : ''} style={{ transform: swept.has(i) ? `translate(${BIN[0]}px, ${BIN[1] - 11}px) scale(.3)` : `translate(${f.x.toFixed(1)}px, ${f.y.toFixed(1)}px)` }}><image href={tuftArt(f.cat, i % 4)} x="-12" y="-12" width="24" height="24" transform={`rotate(${f.turn.toFixed(0)}) scale(${(f.r / 5).toFixed(2)})`} /></g>)}</g>}
             {inCafe.map((x) => x.node)}
             <Art name="loop-wall" /><g ref={door}><Art name="loop-door" /></g>
+            {!hasCafe(s) && !sc && !focus && <At x={62} y={46}><rect x="-34" y="-11" width="68" height="19" rx="4" fill="#245447" /><text className="word" y="1.500" style={{ fill: '#fff' }}>カフェ準備中</text></At>}
           </g>
           {CELL_Y.map((y, k) => {
             const room = cellCats.filter((x) => s.cats[x]!.spot === k), c = (near && room.includes(near) ? near : room[0]) as Cat | undefined, away = c && sc?.k === 'vet' && sc.cats.includes(c)

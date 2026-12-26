@@ -1,25 +1,32 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { preloadArt } from '../ui/Art.tsx'
-import { CatFigure } from '../ui/CatArt.tsx'
 import { Icon, type IconName } from '../ui/Icon.tsx'
 import type { Free } from '../ui/World.tsx'
-import { CAME, CAT_IDS, CATS, FAMILIES, LAST_DAY, OUT, castOf, SEASONS, SHOP, STAGE_SHORT, TEXT, TURNS, WAY_IDS, WAYS, type Cat, type FamilyId } from './data.ts'
-import { ahead, byPhoto, cafeCats, canBuy, catsAt, dayOf, finished, formalOf, goes, headline, introCats, isFair, known, lively, mateOf, namesOf, newLoop, partner, onSale, priceOf, readyCats, replyOf, spare, stayCats, step as advance, tired, toFair, vetCats, vetCost, waiting, type Action, type Loop } from './engine.ts'
-import { loadLoop, saveLoop } from './save.ts'
+import { CAME, CATS, FAMILIES, LAST_DAY, OUT, SEASONS, SHOP, STAGE_SHORT, TEXT, TURNS, WAY_IDS, WAYS, type Cat, type FamilyId } from './data.ts'
+import { ahead, byPhoto, cafeCats, canBuy, castOf, catsAt, finished, fromBefore, formalOf, goes, hasCafe, headline, introCats, isFair, known, lively, mateOf, namesOf, partner, onSale, priceOf, readyCats, replyOf, spare, stayCats, tired, toFair, vetCats, vetCost, waiting, type Action, type Loop } from './engine.ts'
+import { dated, Face, nameOf, Records } from './Records.tsx'
 import { fluffs, LoopWorld, type Spot } from './LoopWorld.tsx'
 
-const Face = ({ cat }: { cat: Cat }) => <svg className="face" viewBox={cat === 'kohaku' || cat === 'hachi' || cat === 'yuzu' ? '86 56 82 82' : '80 36 98 98'} aria-hidden="true"><CatFigure cat={cat} mood="normal" /></svg>
-const fresh = () => newLoop((Date.now() % 1000000007) | 0)
 const SPEED = { open: 1000, cat: 1600, come: 1600, glad: 1300, idle: 1200 }
 type Menu = 'stay' | 'letters' | 'calls' | 'cafe' | null
-/** 「夏3日目」 */
-const dated = (s: Loop, day = s.day) => { const { season, n } = dayOf(s, day); return `${season}${n}日目` }
 /** 同じ家へ行く、きょうだい */
 const pairOf = (s: Loop, c: Cat): Cat[] => { const m = mateOf(s, c); return m && s.cats[m]!.family === s.cats[c]!.family ? [c, m] : [c] }
-const nameOf = (f: FamilyId) => FAMILIES[f].name
 
-export function LoopApp() {
-  const [s, setS] = useState<Loop>(() => loadLoop() ?? fresh())
+/** 施設の絵を、先に読んでおく */
+export const preloadShelter = (s: Loop) => preloadArt(new RegExp(`^(loop-|p-(staff|friend)$|(${castOf(s).join('|')})-|(${Object.values(FAMILIES).filter((f) => (f.season ?? 0) <= s.season).flatMap((f) => f.looks).join('|')})$)`))
+
+interface Props {
+  /** 施設の様子。本編の記録の一部 */
+  s: Loop
+  act: (a: Action) => void
+  /** 季節が終わって、本編の続きへ */
+  leave: () => void
+  openBook: () => void
+  toTitle: () => void
+  failed: boolean
+}
+/** 第2章と第3章の、施設の一日。様子は本編が持ち、ここは見せ方だけを受け持つ */
+export function LoopApp({ s, act: send, leave, openBook, toTitle, failed }: Props) {
   const [menu, setMenu] = useState<Menu>(null)
   /** 様子を見ている猫 */
   const [cat, setCat] = useState<Cat | null>(null)
@@ -28,12 +35,10 @@ export function LoopApp() {
   const [fast, setFast] = useState(false)
   const [swept, setSwept] = useState<ReadonlySet<number>>(new Set())
   const [dialog, setDialog] = useState<'book' | 'help' | null>(null)
-  const [failed, setFailed] = useState(false)
   const [free, setFree] = useState<Free | null>(null)
   const [ready, setReady] = useState(false)
   const panel = useRef<HTMLElement>(null)
 
-  useEffect(() => setFailed(!saveLoop(s)), [s])
   useLayoutEffect(() => {
     const el = panel.current!
     const measure = () => { const r = el.getBoundingClientRect(), side = innerWidth >= 900; setFree({ left: 0, top: 58, right: side ? r.left : innerWidth, bottom: side ? innerHeight - 12 : Math.max(r.top, 230) }) }
@@ -42,9 +47,9 @@ export function LoopApp() {
     o.observe(el); addEventListener('resize', measure)
     return () => { o.disconnect(); removeEventListener('resize', measure) }
   }, [])
-  useEffect(() => { const t = setTimeout(() => setReady(true), 80); const u = setTimeout(() => { preloadArt(new RegExp(`^(loop-|p-(staff|friend)|(${castOf(s.season).join('|')})-|(${Object.values(FAMILIES).filter((f) => (f.season ?? 0) <= s.season).flatMap((f) => f.looks).join('|')})$)`)) }, 900); return () => { clearTimeout(t); clearTimeout(u) } }, [s.season])
+  useEffect(() => { const t = setTimeout(() => setReady(true), 80); const u = setTimeout(() => preloadShelter(s), 900); return () => { clearTimeout(t); clearTimeout(u) } }, [s.season])
 
-  const act = (a: Action) => { setS((x) => advance(x, a)); setMenu(null); setCat(null) }
+  const act = (a: Action) => { send(a); setMenu(null); setCat(null) }
   const cafe = s.scene?.k === 'cafe' ? s.scene : null
   const playing = !!cafe && index < cafe.steps.length, sweeping = !!cafe && !playing
   const total = useMemo(() => (sweeping ? fluffs(s).length : 0), [sweeping, s])
@@ -75,13 +80,13 @@ export function LoopApp() {
           {cafe ? (playing ? <Playing step={cafe.steps[index]} fast={fast} setFast={setFast} /> : <Sweep s={s} done={swept.size >= total} all={() => setSwept(new Set(Array.from({ length: total }, (_, i) => i)))} close={close} />)
             : s.scene ? <SceneView key={page} s={s} act={act} close={close} />
               : s.phase === 'evening' ? <Evening s={s} act={act} />
-                : s.phase === 'end' ? <Ending s={s} next={() => act({ type: 'season' })} restart={() => setS(fresh())} book={() => setDialog('book')} />
+                : s.phase === 'end' ? <Ending s={s} next={s.season === 1 ? () => act({ type: 'season' }) : leave} book={() => setDialog('book')} />
                   : cat && s.cats[cat] ? <About s={s} cat={cat} act={act} back={() => setCat(null)} />
                     : menu ? <Pick s={s} menu={menu} act={act} back={() => setMenu(null)} look={setCat} />
                       : <Morning s={s} act={act} setMenu={setMenu} />}
         </div></div>
       </main>
-      {dialog && <Pop close={() => setDialog(null)}>{dialog === 'book' ? <Book s={s} /> : <Help restart={() => { setS(fresh()); setIndex(0); setMenu(null); setCat(null); setDialog(null) }} />}</Pop>}
+      {dialog && <Pop close={() => setDialog(null)}>{dialog === 'book' ? <><h2 tabIndex={-1}>猫の記録</h2><Records s={s} /><button onClick={() => { setDialog(null); openBook() }}>手がかり帳を読む<small>第1章のことと、決まりのメモ</small></button></> : <Help cafe={hasCafe(s)} toTitle={toTitle} />}</Pop>}
     </div>
   )
 }
@@ -93,7 +98,7 @@ function Morning({ s, act, setMenu }: { s: Loop; act: (a: Action) => void; setMe
   const nothing = !waits.length && !vets.length && !stays.length && !s.letters.length && (s.opened || !cafes.length)
   return (
     <>
-      {s.day === s.starts[s.season] && s.used === 0 && <p className="lead">{s.season ? TEXT.starts[s.season] : TEXT.first}</p>}
+      {s.day === s.starts[s.season] && s.used === 0 && <p className="lead">{s.season ? TEXT.starts[s.season] : TEXT.first[s.cats.sumi && s.cats.sumi.stage < 3 && !fromBefore(s, 'sumi') ? 'sumi' : catsAt(s, 'hall').length ? 'elder' : 'none']}</p>}
       {s.used === 0 && s.mail.length > 0 && <ul className="mail" aria-label="朝の知らせ">{s.mail.map((m, i) => <li key={i}><Face cat={m.cat} /><p><strong>{m.text.startsWith('相談') ? '' : `${CATS[m.cat].name}　`}</strong>{m.text}</p></li>)}</ul>}
       <h1 className="when">{s.used === 0 ? '午前、何をする？' : '午後、何をする？'}</h1>
       <div className="tiles">
@@ -154,7 +159,7 @@ function About({ s, cat, act, back }: { s: Loop; cat: Cat; act: (a: Action) => v
       <div className="cathead"><Face cat={cat} /><div><h1>{CATS[cat].name}</h1><small>{s.over?.cat === cat ? 'しばらく預かっている' : l.at === 'cell' ? '個室' : '大部屋'}。{stageNote(s, cat)}{!l.vet && '。検査は、これから'}</small></div></div>
       <p className="lead">{l.stage < 3 ? TURNS[cat][l.stage].clue : tired(s, cat) ? CATS[cat].rest : `${CATS[cat].note}。`}</p>
       {seen.length > 0 && <ul className="knows">{seen.map((k) => <li key={k}>{k}</li>)}</ul>}
-      {can && <button className="primary" onClick={() => act({ type: 'stay', cat })}>そばにいる{l.stage === 3 && <small>{s.over?.cat === cat ? '写真を、家の人に送る' : cat === 'kiji' ? '元の家を探している間も、一緒に過ごす' : '紹介の写真も撮る'}</small>}</button>}
+      {can && <button className="primary" onClick={() => act({ type: 'stay', cat })}>そばにいる{l.stage === 3 && <small>{s.over?.cat === cat ? '写真を、家の人に送る' : '紹介の写真も撮る'}</small>}</button>}
       <button className="link" onClick={back}>戻る</button>
     </>
   )
@@ -276,15 +281,14 @@ function Evening({ s, act }: { s: Loop; act: (a: Action) => void }) {
   )
 }
 
-function Ending({ s, next, restart, book }: { s: Loop; next: () => void; restart: () => void; book: () => void }) {
-  const last = s.season >= SEASONS.length - 1
+function Ending({ s, next, book }: { s: Loop; next: () => void; book: () => void }) {
   return (
     <>
       <h1>{TEXT.ends[s.season]}</h1>
-      <ul className="mail">{castOf(s.season).map((c) => <li key={c}><Face cat={c} /><p>{s.cats[c]!.at === 'back' ? `${CATS[c].name}は、元の家に帰った。` : `${CATS[c].name}は、${nameOf(s.cats[c]!.family!)}と暮らしている。`}</p></li>)}</ul>
+      <ul className="mail">{castOf(s).filter((c) => !fromBefore(s, c)).map((c) => <li key={c}><Face cat={c} /><p>{CATS[c].name}は、{nameOf(s.cats[c]!.family!)}と暮らしている。</p></li>)}</ul>
       <p className="lead">{TEXT.next[s.season]}</p>
       <button onClick={book}>猫の記録を読む</button>
-      {last ? <button className="primary" onClick={restart}>新しい施設で、春から始める</button> : <button className="primary" onClick={next}>{SEASONS[s.season + 1]}へ<small>施設も、写真も、記録も続く</small></button>}
+      <button className="primary" onClick={next}>{s.season === 0 ? '町の相談へ' : s.season === 1 ? `${SEASONS[2]}へ` : '続ける'}{s.season === 1 && <small>施設も、写真も、記録も続く</small>}</button>
     </>
   )
 }
@@ -294,21 +298,7 @@ function Pop({ close, children }: { close: () => void; children: ReactNode }) {
   useEffect(() => { ref.current?.showModal() }, [])
   return <dialog ref={ref} onClose={close}>{children}<button className="primary" onClick={() => ref.current?.close()}>閉じる</button></dialog>
 }
-const whereOf = (s: Loop, c: Cat): string => { const l = s.cats[c]!; return l.at === 'wait' ? '迎えを待っている' : l.at === 'foster' ? '預かりさんの家' : l.at === 'cell' ? '個室' : l.at === 'hall' ? '大部屋' : l.at === 'trial' ? `${nameOf(l.family!)}の家で、トライアル中` : l.at === 'home' ? `${nameOf(l.family!)}の家族${s.over?.cat === c ? '。しばらく、施設で預かっている' : ''}` : '元の家に帰った' }
-function Book({ s }: { s: Loop }) {
-  return (
-    <>
-      <h2 tabIndex={-1}>猫の記録</h2>
-      {[...CAT_IDS].filter((c) => s.cats[c]).sort((a, b) => Number(['home', 'back'].includes(s.cats[a]!.at)) - Number(['home', 'back'].includes(s.cats[b]!.at))).map((c) => <section key={c}>
-        <div className="cathead"><Face cat={c} /><div><h3>{CATS[c].name}</h3><small>{whereOf(s, c)}</small></div></div>
-        {known(s, c).length > 0 && <ul className="knows">{known(s, c).map((k) => <li key={k}>{k}</li>)}</ul>}
-        <ol className="diary">{s.notes.filter((n) => n.cat === c).map((n) => <li key={n.day + n.text} className={n.rank >= 5 ? 'big' : ''}><small>{dated(s, n.day)}</small>{n.text}</li>)}</ol>
-      </section>)}
-    </>
-  )
-}
-function Help({ restart }: { restart: () => void }) {
-  const [sure, setSure] = useState(false)
+function Help({ cafe, toTitle }: { cafe: boolean; toTitle: () => void }) {
   return (
     <>
       <h2 tabIndex={-1}>遊び方</h2>
@@ -319,14 +309,14 @@ function Help({ restart }: { restart: () => void }) {
         <li>検査が済むと、大部屋へ移り、個室が空く。</li>
         <li>慣れると、その猫のことが分かる。家族になりたい人の暮らしと、見比べる。</li>
         <li>トライアルの最後に、家の人の気持ちと、猫の様子を見て、一緒に決める。続けても、一度戻ってもいい。</li>
-        <li>カフェを開けると、家族になる人と出会える。出た猫は、次の日は休む。</li>
-        <li>大勢が苦手な猫は、カフェに出ない。写真で紹介して、静かに会ってもらう。</li>
+        <li>慣れた猫のそばにいると、紹介の写真が撮れる。写真を見た人から、手紙が届く。</li>
+        {cafe && <><li>カフェを開けると、家族になる人と出会える。出た猫は、次の日は休む。</li><li>大勢が苦手な猫は、カフェに出ない。写真で紹介して、静かに会ってもらう。</li></>}
         <li>七日ごとに、町で譲渡会がある。一度に、何組もの人に会える。</li>
         <li>みんなの行き先が決まると、次の季節になる。施設も、写真も、記録も続く。</li>
         <li>行けない所は、仲間と町の人が助けてくれる。急がなくていい。</li>
       </ul>
       <p className="note">日数や手続きは、遊びのために短くしています。</p>
-      {sure ? <button onClick={restart}>記録を消して、春から始める</button> : <button className="link" onClick={() => setSure(true)}>最初からやり直す</button>}
+      <button onClick={toTitle}>タイトルへ戻る<small>記録は残る</small></button>
     </>
   )
 }

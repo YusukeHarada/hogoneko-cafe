@@ -149,11 +149,12 @@ export const NEW_FAMILIES: Record<NewFamily, { name: string; season: 1 | 2; look
   nishimura: { name: '西村さん夫婦', season: 2, looks: ['s-nishimura1', 's-nishimura2'], facts: ['庭のある広い家。年を取った犬がいる', '部屋が余っている。病院は車で五分'], idle: '家の犬の、いびきの話をした。' },
 }
 /** 家の話。＋は支度ができていること、－はこれから支度すること */
-export const HOMES: Record<NewFamily | 'yamaguchi' | 'ogawa' | 'hayashi' | 'sakaki' | 'miura' | 'saeki' | 'mizuno' | 'noda' | 'kataoka', Record<Need, string>> = {
+export const HOMES: Record<NewFamily | 'yamaguchi' | 'ogawa' | 'hayashi' | 'sakaki' | 'nakano' | 'miura' | 'saeki' | 'mizuno' | 'noda' | 'kataoka', Record<Need, string>> = {
   yamaguchi: { quiet: '+鳥の声くらいしか、しない家だよ', company: '-昼は畑で、ずっとは居てやれないな', play: '-走り回る相手は、この年だと難しいな', care: '+薬の時間なら、畑仕事より正確だよ', alone: '+猫は、この子だけにするよ', door: '-縁側を、開けたままにする癖があってね' },
   ogawa: { quiet: '-子どもの声が、朝から響くんです', company: '+家には、いつも誰かがいます', play: '+遊ぶ係は、もう決まっています', care: '+薬の表を作って、冷蔵庫に貼ります', alone: '-うちには、二歳の猫がいて', door: '+玄関の内側に、柵を付けてあります' },
   hayashi: { quiet: '+昼は、家じゅう寝静まっています', company: '-夜の間、ひとりにしてしまいます', play: '+帰った朝に、一時間遊べます', care: '-夜勤の日の薬を、どうしようか', alone: '+自分と猫、ひとりずつがいいです', door: '+窓には、全部鍵を足しました' },
   sakaki: { quiet: '+音の出る物は、時計くらいです', company: '+昼も夜も、だいたい家におります', play: '-ひざが悪くて、追いかけられません', care: '+薬は、わたしも毎日飲んでいます', alone: '+猫を迎えるのは、初めての一匹です', door: '-庭の戸が、古くて閉まりにくい' },
+  nakano: { quiet: '+午後は、静かに寝ているだけです', company: '-朝は暗いうちに、出てしまうので', play: '+午後いっぱい、付き合えます', care: '-朝の薬の時間に、もう家にいなくて', alone: '+ほかに猫はいません', door: '-戸を開けると、すぐ階段なんです' },
   miura: { quiet: '-友だちが来ると、とてもにぎやかで', company: '+昼から、子どもが帰ってきます', play: '+遊ぶ時間なら、いくらでもあります', care: '-朝は戦争で、薬を忘れそうです', alone: '+ほかに猫はいません', door: '-玄関を、よく開けっぱなしにします' },
   saeki: { quiet: '+静かなのだけが、取り柄の部屋です', company: '-昼は、誰もいない部屋になります', play: '-帰りが遅い日は、遊べないかも', care: '+土曜に、必ず病院へ行けます', alone: '+一人と一匹が、ちょうどいいです', door: '+玄関は、二重になっています' },
   mizuno: { quiet: '+電話も、鳴らないようにしてあります', company: '+一日中、同じ部屋にいます', play: '+一時間ごとの休憩を、遊ぶ時間にします', care: '+薬は、仕事の締め切りより守ります', alone: '+この部屋に、猫は一匹で十分です', door: '-風を通すのに、窓を開けるんです' },

@@ -1,8 +1,7 @@
 import { CELLS, defaultDecor, FURNITURE_IDS } from '../data/furniture.ts'
 import { kinOf } from './engine.ts'
-import { eldersOf, LATER_STEPS, validLater, validScene, type Later } from './chapters.ts'
+import { newLater, validLater, validScene, type Later } from './chapters.ts'
 import { validLayout } from './arrange.ts'
-import { newTown } from './town.ts'
 import type { GameState, Scene } from './state.ts'
 
 const KEY = 'hogineko-cafe:v3'
@@ -26,13 +25,10 @@ function decorOf(s: GameState): GameState['decor'] {
 export function parseSave(raw: string | null): GameState | null {
   if (!raw) return null
   try {
-    const s = JSON.parse(raw) as GameState
-    // 先に来た猫の一覧がない前の記録には、家にいる猫から作って足す
-    if (s?.later && !s.later.elders) s.later.elders = eldersOf(s.places, s.rescue)
-    // 町の相談を過ぎた前の記録では、相談はなかったことにする
-    if (s?.later && s.later.town === undefined) s.later.town = s.scene?.type === 'later' && LATER_STEPS.indexOf(s.scene.step) < LATER_STEPS.indexOf('town') ? newTown(kinOf(s)) : null
-    // 家族の手伝いがなかった頃の記録にも、頼める家族を足す
-    if (s?.later?.town && !s.later.town.kin) s.later.town = { ...s.later.town, kin: kinOf(s), asked: {} }
+    const was = JSON.parse(raw) as GameState
+    // 施設の一日ができる前の第2章・第3章の記録は、第1章の結果を残して、第2章の初めから
+    const old = !!was?.later && !was.later.shelter
+    const s: GameState = !old ? was : was.scene?.type === 'later' ? { ...was, later: newLater(was, kinOf(was)), scene: { type: 'later', step: 'spring', index: 0 } } : { ...was, later: null }
     const ok = s && s.version === 3 && Number.isInteger(s.day)
       && (s.later == null || validLater(s.later))
       && (s.scene === null || isScene(s.scene, s.later))

@@ -1,6 +1,6 @@
+import { CATS } from '../data/cats.ts'
 import { useId } from 'react'
-import type { Newcomer, Resident } from '../data/chapters.ts'
-import { infoOf } from '../game/chapters.ts'
+import type { Newcomer } from '../data/chapters.ts'
 import { MOOD_LABELS, type Gesture, type Mood } from '../data/reactions.ts'
 import type { CatId } from '../data/types.ts'
 import type { NewCat } from '../loop/more.ts'
@@ -43,6 +43,6 @@ export function CatFigure({ cat, mood, gesture = 'still' }: { cat: Look; mood: M
   )
 }
 
-export function CatPortrait({ cat, mood }: { cat: Resident; mood: Mood }) {
-  return <svg className="portrait" viewBox={mood === 'normal' ? (cat === 'kohaku' ? '72 66 112 96' : '58 30 138 118') : '44 62 154 132'} role="img" aria-label={`${infoOf(cat).name}。${MOOD_LABELS[mood]}`}><CatFigure cat={cat} mood={mood} /></svg>
+export function CatPortrait({ cat, mood }: { cat: CatId; mood: Mood }) {
+  return <svg className="portrait" viewBox={mood === 'normal' ? (cat === 'kohaku' ? '72 66 112 96' : '58 30 138 118') : '44 62 154 132'} role="img" aria-label={`${CATS[cat].name}。${MOOD_LABELS[mood]}`}><CatFigure cat={cat} mood={mood} /></svg>
 }

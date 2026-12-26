@@ -6,7 +6,6 @@ import { LIMITS } from '../data/schedule.ts'
 import {
   FORMAL_NOTE, INTRO, ITEM_IDS, ITEMS, NEIGHBOR, REPORT, RESCUE, RETEST, SELF_QUESTIONS, SELF_START, SURGERY, TABBY, PREVIEW,
 } from '../data/texts.ts'
-import { GUESTS } from '../data/chapters.ts'
 import { REAL } from '../data/town.ts'
 import { MOMENTS } from '../data/moments.ts'
 import type { GoodsId } from '../data/rooms.ts'
@@ -15,7 +14,7 @@ import {
   cardText, clueText, conditionName, currentMoment, foundConcerns, money, reportView, rescueChoices, trialById, trialRemaining, type CatScene, type ReportScene,
 } from '../game/engine.ts'
 import { fixOf } from '../game/arrange.ts'
-import { homes, infoOf, namesOf, staying } from '../game/chapters.ts'
+import { Families } from '../loop/Records.tsx'
 import { endingLines, letterFor, letterTargets, placedTrial } from '../game/letters.ts'
 import { canOpen, hasRoom, keepCost } from '../game/rules.ts'
 import type { Action, GameState } from '../game/state.ts'
@@ -266,7 +265,7 @@ function Album({ s, act, restart }: { s: GameState; act: (a: Action) => void; re
   return (
     <>
       <h1>送り出した記録</h1>
-      {cats.length === 0 && <p>今回は、三匹とも手元で過ごした。合う家を、まだ探している。</p>}
+      {cats.length === 0 && <p>{s.later ? '第1章では、三匹とも手元で過ごした。' : '今回は、三匹とも手元で過ごした。合う家を、まだ探している。'}</p>}
       {cats.map((c) => {
         const t = placedTrial(s, c)!
         return (
@@ -286,14 +285,7 @@ function Album({ s, act, restart }: { s: GameState; act: (a: Action) => void; re
           <ul>{s.clues.filter((c) => c.kind === 'home').map((c) => c.kind === 'home' && <li key={c.applicant + c.cat + c.topic}>{clueText(c.applicant, c.cat, c.topic)}</li>)}</ul>
         </section>
       )}
-      {s.later && homes(s.later).map((h) => (
-        <section key={h.cat} className="box">
-          <div className="cathead"><CatPortrait cat={h.cat} mood="relaxed" /><h2>{infoOf(h.cat).name}</h2></div>
-          <p>保護猫カフェで出会い、{GUESTS[h.guest].name}の家へ</p>
-          <p>{h.after}</p>
-        </section>
-      ))}
-      {s.later && staying(s.later).length > 0 && <p>店で待っている猫：{namesOf(staying(s.later))}</p>}
+      {s.later && <><h2>保護施設で出会った家族</h2><Families s={s.later.shelter} /></>}
       {s.later && <section className="box"><h2>{REAL.title}</h2>{REAL.lines.map((t) => <p key={t}>{t}</p>)}</section>}
       {!s.later && <button className="primary" onClick={() => act({ type: 'next' })}>第2章へ</button>}
       <button className={s.later ? 'primary' : ''} onClick={restart}>もう一度遊ぶ</button>
