@@ -1646,6 +1646,12 @@
 - STAFF.emma.can 1：care
 - STAFF.emma.learn 1：fetch
 - STAFF.emma.speaks：英語
+- STAFF.sano.name：佐野さん
+- STAFF.sano.was：小学校の先生をしている
+- STAFF.sano.hello：「休みの日なら、手が空いています。待つのは、得意です」
+- STAFF.sano.can 1：care
+- STAFF.sano.learn 1：fetch
+- STAFF.sano.met：school
 - JOB.cafe.name：カフェ
 - JOB.cafe.note：元気な猫と、店を開ける
 - JOB.cafe.alone：{name}は、猫の休みたい時が、分かるようになった。店を、任せられる。
@@ -1666,6 +1672,11 @@
 - JOB.care.alone：{name}は、猫の隣に、静かに座れるようになった。お世話を、任せられる。
 - JOB.care.best：{name}の足音に、猫が隠れなくなった。お世話は、もう安心。
 - JOB.care.perk：猫が、もう少し早く慣れる
+- JOB.branch.name：駅前
+- JOB.branch.note：予約の人と、猫を会わせる
+- JOB.branch.alone：{name}は、駅前の部屋も、任せられる。
+- JOB.branch.best：{name}に会いに来る人も増えた。店は、もう安心。
+- JOB.branch.perk：一日に、二組会える
 - RANKS 1：見習い
 - RANKS 2：ひとりでできる
 - RANKS 3：ベテラン
@@ -1689,6 +1700,9 @@
 - BUILD.staff.name：スタッフの部屋
 - BUILD.staff.note：雇える従業員が、一人増える
 - BUILD.staff.done：休む場所ができて、みんなの声が明るい。
+- BUILD.branch.name：駅前の部屋
+- BUILD.branch.note：大勢が苦手な猫も、一組ずつ人に会える
+- BUILD.branch.done：窓から、電車が見える。猫が二匹、泊まれる。
 - PAPERS：来てもらう時は、働く条件を書いた紙を、一緒に読む。外国籍の人には、在留カードも見せてもらい、ハローワークに届ける。
 
 ## 秋の後に来る猫と、越してくる人の部品
@@ -2314,6 +2328,138 @@
 - TWINS 4.call：「園芸店の土の袋の上で、子猫が二匹寝ています」
 - TWINS 4.came：暖かい土の袋の上で寝ていた。店の人が、囲いを作って待っていてくれた。
 - TWINS 4.mate：{mate}のしっぽを、枕にしていた。
+
+## 町への活動と、駅前の部屋
+
+- CIVIC.foster.name：預かりさんの輪
+- CIVIC.foster.note：猫を預かってくれる人と、集まる
+- CIVIC.foster.rounds 1.title：はじめての集まり
+- CIVIC.foster.rounds 1.text：集会所に、六人が来た。みんな、猫を預かってみたいという。
+「でも、何から始めればいいですか」
+- CIVIC.foster.rounds 1.picks 1.label：猫のいる家から、頼む
+- CIVIC.foster.rounds 1.picks 1.text：「ごはんの時間なら、もう体が覚えてます」部屋を分けられる家が、見つかった。
+- CIVIC.foster.rounds 1.picks 1.echo：預かりさんの家から。先にいた猫が、ふすまの前に座って、新しい猫を待っているという。
+- CIVIC.foster.rounds 1.picks 2.label：はじめての家から、頼む
+- CIVIC.foster.rounds 1.picks 2.text：「静かな空き部屋が、一つあるだけですけど」それが、いちばんありがたい。
+- CIVIC.foster.rounds 1.picks 2.echo：はじめて預かる家から、電話が来た。「押し入れの前に、座っています。それだけで、いいんですよね」
+- CIVIC.foster.rounds 1.gain：預かってもらえる猫が、一匹増える。
+- CIVIC.foster.rounds 2.title：困った時のこと
+- CIVIC.foster.rounds 2.text：「夜に吐いたら、だれに聞けばいい？」
+一人が言うと、みんながうなずいた。
+- CIVIC.foster.rounds 2.picks 1.label：当番の電話を、一つ決める
+- CIVIC.foster.rounds 2.picks 1.text：番号を書いた紙を、みんなが冷蔵庫に貼った。最初の当番は、友人が引き受けた。
+- CIVIC.foster.rounds 2.picks 1.echo：当番の電話が、夜に一度鳴った。「毛玉でした。声を聞いて、落ち着きました」
+- CIVIC.foster.rounds 2.picks 2.label：月に一度、集まって話す
+- CIVIC.foster.rounds 2.picks 2.text：次の日取りを決めた。お茶菓子の係だけは、すぐに決まった。
+- CIVIC.foster.rounds 2.picks 2.echo：預かりさんの集まりで、同じ爪とぎの跡を見せ合ったという。話は、二時間続いた。
+- CIVIC.foster.rounds 2.gain：預かりさんの家でも、猫が早く慣れる。
+- CIVIC.foster.rounds 3.title：椅子が、足りない
+- CIVIC.foster.rounds 3.text：預かりさんが、新しい人を連れてきた。
+集会所の椅子が、足りない。
+- CIVIC.foster.rounds 3.picks 1.label：先に始めた人に、教えてもらう
+- CIVIC.foster.rounds 3.picks 1.text：「私も、三日は顔を見せてもらえなかった」それを聞いて、新しい人の肩が下がった。
+- CIVIC.foster.rounds 3.picks 1.echo：預かりさん同士で、キャリーを貸し合っている。だれのものか、もう分からない。
+- CIVIC.foster.rounds 3.picks 2.label：はじめの日は、仲間が一緒に行く
+- CIVIC.foster.rounds 3.picks 2.text：猫を運ぶ日は、二人で行くことにした。寝床の場所を、一緒に決める。
+- CIVIC.foster.rounds 3.picks 2.echo：仲間が、新しい預かりさんの家を訪ねた。猫は隠れたまま。人のほうは、もう笑っていた。
+- CIVIC.foster.rounds 3.gain：預かってもらえる猫が、もう一匹増える。これからは、預かりさんたちが集まりを続ける。
+- CIVIC.foster.news 1：預かりさんの集まりで、使わない毛布が二十枚集まった。
+- CIVIC.foster.news 2：預かりさんの一人が、引っ越した先の町でも、輪を作り始めた。
+- CIVIC.foster.news 3：預かりさんの集まりに、はじめに来た六人が、全員そろった。
+- CIVIC.foster.news 4：預かりさんの家で育った猫の写真が、一冊になった。
+- CIVIC.spay.name：手術の日
+- CIVIC.spay.note：外で暮らす猫の手術を、町の人と進める
+- CIVIC.spay.rounds 1.title：運べるのは、四匹
+- CIVIC.spay.rounds 1.text：町の獣医さんが、休みの日に手術室を開けてくれる。
+一日に運べるのは、四匹まで。
+- CIVIC.spay.rounds 1.picks 1.label：駅の裏の猫から
+- CIVIC.spay.rounds 1.picks 1.text：餌をやる人と、前の晩から支度をした。四匹とも手術を済ませ、体が戻ってから、駅の裏へ帰った。
+- CIVIC.spay.rounds 1.picks 1.echo：駅の裏の四匹は、いつもの箱の上にいる。耳の先の、桜の形が、手術を済ませた印。
+- CIVIC.spay.rounds 1.picks 2.label：川沿いの猫から
+- CIVIC.spay.rounds 1.picks 2.text：土手を散歩する人が、猫の来る時間を教えてくれた。四匹とも手術を済ませ、体が戻ってから、川沿いへ帰った。
+- CIVIC.spay.rounds 1.picks 2.echo：川沿いの四匹は、橋の下で日に当たっている。耳の先の、桜の形が、手術を済ませた印。
+- CIVIC.spay.rounds 1.gain：耳の先が桜の形の猫が、町で暮らしている。
+- CIVIC.spay.rounds 2.title：桜の形の耳
+- CIVIC.spay.rounds 2.text：「あの猫、耳が欠けてる。けがじゃないの」
+町の人に、聞かれるようになった。
+- CIVIC.spay.rounds 2.picks 1.label：札を作って、掲示板に貼る
+- CIVIC.spay.rounds 2.picks 1.text：「手術を済ませた猫です」札の猫の絵は、餌をやる人が描いた。
+- CIVIC.spay.rounds 2.picks 1.echo：掲示板の前で、子どもが親に説明していた。「この耳はね、桜なの」
+- CIVIC.spay.rounds 2.picks 2.label：近くの家を、一軒ずつ回る
+- CIVIC.spay.rounds 2.picks 2.text：十二軒を回った。猫の苦手な人の話も、最後まで聞いた。
+- CIVIC.spay.rounds 2.picks 2.echo：猫が苦手だという家から、電話が来た。「いつもの一匹が、今日は来ていない」と。
+- CIVIC.spay.rounds 2.gain：手術のことを、町の人が知っている。
+- CIVIC.spay.rounds 3.title：当番表
+- CIVIC.spay.rounds 3.text：餌をやる人が、十人になった。
+手術の日を、これからも続けたいという。
+- CIVIC.spay.rounds 3.picks 1.label：餌の時間と、片付けを決める
+- CIVIC.spay.rounds 3.picks 1.text：決まった時間に置いて、食べ終わったら下げる。当番表の裏に、大きく書いた。
+- CIVIC.spay.rounds 3.picks 1.echo：朝の公園に、皿は一つも残っていない。当番の人が、最後に落ち葉も掃いていった。
+- CIVIC.spay.rounds 3.picks 2.label：猫のトイレの場所を、相談する
+- CIVIC.spay.rounds 3.picks 2.text：庭に困っていた人が、使っていない花壇を貸してくれた。掃除も、当番に入れた。
+- CIVIC.spay.rounds 3.picks 2.echo：花壇のトイレを、猫が使い始めた。庭のことで鳴る電話が、一つ減った。
+- CIVIC.spay.rounds 3.gain：これからは、町の人が手術の日を続ける。
+- CIVIC.spay.news 1：町の手術の日に、三匹が来た。車は、町内会が出してくれた。
+- CIVIC.spay.news 2：獣医さんから。今年は、外で生まれた子猫を、まだ見ていないという。
+- CIVIC.spay.news 3：町の手術の日。運ぶ猫が見つからず、みんなでお茶を飲んで帰った。
+- CIVIC.spay.news 4：耳が桜の形の一匹が、郵便受けの上で寝ているという。配る人が、手で受け取ってもらっている。
+- CIVIC.school.name：学校での話
+- CIVIC.school.note：子どもたちに、猫のことを話しに行く
+- CIVIC.school.rounds 1.title：図書室で
+- CIVIC.school.rounds 1.text：佐野先生に呼ばれて、学校へ行った。
+「猫は、何を考えてるの？」前の列の子が聞いた。
+- CIVIC.school.rounds 1.picks 1.label：猫の気持ちを話す
+- CIVIC.school.rounds 1.picks 1.text：耳が横を向いたら、少し待つ。そう話すと、みんなが自分の耳を、手で横に倒した。
+- CIVIC.school.rounds 1.picks 1.echo：佐野先生から。校庭に来た猫の前で、子どもたちが、黙ってしゃがんで待っていたという。
+- CIVIC.school.rounds 1.picks 2.label：飼う前に、考えることを話す
+- CIVIC.school.rounds 1.picks 2.text：「二十年、一緒にいるんだって」指を折って数えた子が、三十歳のところで目を丸くした。
+- CIVIC.school.rounds 1.picks 2.echo：佐野先生から。「猫と暮らしたら」の作文に、旅行のこと、病院のことが書いてあったという。
+- CIVIC.school.rounds 1.gain：佐野先生が、休みの日に手伝いに来てくれるという。
+- CIVIC.school.rounds 2.title：絵を描く日
+- CIVIC.school.rounds 2.text：猫の写真を持っていくと、絵に描いてくれるという。
+画用紙が、三十枚配られた。
+- CIVIC.school.rounds 2.picks 1.label：隠れている猫を、描いてもらう
+- CIVIC.school.rounds 2.picks 1.text：箱の中の、二つの目。どの絵も、目だけは大きく描いてあった。
+- CIVIC.school.rounds 2.picks 1.echo：子どもの絵が、商店街に並んだ。「この箱の子は、もう出てきた？」と、聞かれるようになった。
+- CIVIC.school.rounds 2.picks 2.label：一日のお世話を、描いてもらう
+- CIVIC.school.rounds 2.picks 2.text：ごはん、水、トイレの掃除。最後の一枚は、何もしないで隣にいる絵だった。
+- CIVIC.school.rounds 2.picks 2.echo：子どもの絵が、郵便局に並んだ。隣に、だれかが施設の電話番号を書いた紙を貼っていった。
+- CIVIC.school.rounds 2.gain：施設を知る人が増えて、会いたいという手紙が、早く届く。
+- CIVIC.school.rounds 3.title：家の人も、来る日
+- CIVIC.school.rounds 3.text：家の人の来る授業で、もう一度話すことになった。
+教室の後ろまで、人が並んでいる。
+- CIVIC.school.rounds 3.picks 1.label：子どもたちに、話してもらう
+- CIVIC.school.rounds 3.picks 1.text：「猫が来たら、はじめは見ないであげるんだよ」後ろの大人が、うなずいて書きとめた。
+- CIVIC.school.rounds 3.picks 1.echo：学校から、束になった手紙が届いた。「うちの暮らしに、合う猫がいますか」という一通があった。
+- CIVIC.school.rounds 3.picks 2.label：家の人の質問に、答える
+- CIVIC.school.rounds 3.picks 2.text：「仕事で遅くなる家は、だめですか」暮らしに合う猫もいます、と答えた。
+- CIVIC.school.rounds 3.picks 2.echo：学校で話した人が、町の人にも話してくれた。暮らしのことを、先に書いた手紙が増えた。
+- CIVIC.school.rounds 3.gain：暮らしの合う人から、手紙が届きやすくなる。これからは、佐野先生が授業を続ける。
+- CIVIC.school.news 1：佐野先生の教室に、新しい学年の絵が並んだ。箱の中の、二つの目。
+- CIVIC.school.news 2：前に話を聞いた子が、中学生になった。通学路の猫の、手術の札を直してくれた。
+- CIVIC.school.news 3：学校の図書室に、猫の棚ができた。いちばん借りられているのは、お世話の本だという。
+- CIVIC.school.news 4：佐野先生から。「猫の話を聞いた」という子が、教える側になったという。
+- QUIET.play 1：{cat}は、窓の下で、ひもの先を待っていた。
+- QUIET.play 2：{cat}が、おもちゃを一つ、客の前に置いた。
+- QUIET.play 3：{cat}は、客の靴下の先を、そっと押さえた。
+- QUIET.pet 1：{cat}は、客の袖の匂いを、長く嗅いでいた。
+- QUIET.pet 2：{cat}が、客の手の甲に、額をつけた。
+- QUIET.pet 3：{cat}は、客の横に来て、体を半分あずけた。
+- QUIET.sleep 1：{cat}は、客が帰るまで、同じ形で寝ていた。
+- QUIET.sleep 2：{cat}は、電車の音がしても起きなかった。
+- QUIET.sleep 3：{cat}が寝返りを打つと、客が息を止めた。
+- QUIET.calm 1：{cat}は、少し離れて座り、客の声を聞いていた。
+- QUIET.calm 2：{cat}は、窓の電車と、客の顔を、順番に見ていた。
+- QUIET.calm 3：{cat}は、棚の上から下りて、客の近くに座り直した。
+- BRANCH.name：駅前の部屋
+- BRANCH.came：{family}が、予約の時間に来た。
+- BRANCH.ask：{cat}に、また会いたいという。
+- BRANCH.look：写真を一枚撮って、帰った。
+- BRANCH.record：駅前の部屋で、{family}と過ごした。
+- BRANCH.go：駅前の部屋へ、移った。
+- BRANCH.back：駅前の部屋から、施設へ戻った。
+- BRANCH.law：猫を見てもらう場所は、一か所ごとに登録と、責任を持つ人が要る。
+- BRANCH.about：予約の人が、一組ずつ来る。大勢が苦手な猫も、ここなら人に会える。
 
 ## 町の相談と、決まりのメモ
 
