@@ -40,7 +40,8 @@ describe('お金と、施設と、腕前', () => {
     for (const g of SHOP_IDS) while (g !== 'town' && E.canBuy(s, g)) { const lv = E.siteLevel(s); s = E.step(s, { type: 'buy', what: g }); expect(E.siteLevel(s)).toBe(lv + 1) }
     expect(E.foodOf(s)).toBeLessThan(was.food)
     expect(E.fee(s)).toBeLessThan(was.fee)
-    expect(E.giftOf(s)).toBeGreaterThan(was.gift)
+    // 寄付は、設備ではなく、支え手の人数で増える
+    expect(E.giftOf(s)).toBe(was.gift)
     expect(E.teaOf(s, 100, true)).toBeGreaterThan(was.tea)
     // 帳面と、財布が合う
     expect(Object.values(s.today).reduce((a, b) => a + b, 0)).toBe(s.coins - 9999 + (Object.values(summer(500).today).reduce((a, b) => a + b, 0)))

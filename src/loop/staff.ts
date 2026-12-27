@@ -56,7 +56,7 @@ export const PAPERS = '来てもらう時は、働く条件を書いた紙を、
 export type Build = 'cells' | 'clinic' | 'staff' | 'branch'
 export const BUILD: Record<Build, { name: string; note: string; prices: number[]; done: string; /** 工事か、支度にかかる日数 */ days: number; season: number }> = {
   cells: { name: '個室の棟', note: '個室が二つ増え、多くの猫を迎えられる', prices: [90], done: '新しい個室に、朝の光が入っている。', days: 5, season: 1 },
-  clinic: { name: '診察室', note: '検査が二枚安くなり、一度に診てもらえる部屋が、一つ増える', prices: [70], done: '往診の先生が、道具を置く棚を決めていった。', days: 5, season: 1 },
+  clinic: { name: '診察室', note: '医療費が軽くなり、一度に診てもらえる部屋が、一つ増える', prices: [70], done: '往診の先生が、道具を置く棚を決めていった。', days: 5, season: 1 },
   staff: { name: 'スタッフの部屋', note: '雇える従業員が、一人増える', prices: [50, 90], done: '休む場所ができて、みんなの声が明るい。', days: 5, season: 1 },
   branch: { name: '駅前の部屋', note: '大勢が苦手な猫も、一組ずつ人に会える', prices: [80], done: '窓から、電車が見える。猫が二匹、泊まれる。', days: 7, season: 3 },
 }

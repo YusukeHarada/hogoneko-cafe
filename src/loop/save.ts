@@ -1,8 +1,9 @@
 import { ASKS } from './visit.ts'
 import { CAT_IDS, FAMILIES, LAST, SHOP, SHOP_IDS } from './data.ts'
-import { lentPay, nextPrep, noBooks, noCivic, noSite, noTeam, type Letter, type Life, type Loop } from './engine.ts'
+import { lentPay, nextPrep, noBooks, noCivic, noFunds, noSite, noTeam, type Letter, type Life, type Loop } from './engine.ts'
 import { TOPICS } from './more.ts'
 import { ACT_IDS, ROUNDS } from './civic.ts'
+import { WARE } from './funds.ts'
 import { PLAN_COST, PLAN_IDS } from './plans.ts'
 import { BUILD, BUILD_IDS, JOBS, MINE, STAFF, STAFF_IDS, type Job } from './staff.ts'
 
@@ -15,7 +16,7 @@ function welcome(s: Loop): Loop {
   const staff = Object.fromEntries(Object.entries(s.team.staff).map(([w, h]) => [w, { ...h, done: Object.fromEntries((Object.entries(h.done) as [Job, number][]).map(([j, n]) => { const { can, learn, wage } = STAFF[w as keyof typeof STAFF], alone = wage ? 2 : 3; return [j, can.includes(j) || !learn.includes(j) ? n : n >= alone + 6 ? Math.max(n, 11) : n >= alone ? Math.max(n, 5) : n] })) }]))
   return { ...s, coins: s.coins + lent + gift, book: { ...(lent ? { lent } : {}), ...(gift ? { gift } : {}) }, team: { ...s.team, staff } }
 }
-const filled = (s: Loop): Loop => (s && typeof s === 'object' ? { ...s, me: { ...noBooks().me, ...s.me }, debt: s.debt ?? 0, today: s.today ?? {}, book: s.book ?? {}, team: { ...noTeam(), ...s.team, picked: s.team?.picked ?? true }, site: { ...noSite(), ...s.site, built: { ...noSite().built, ...s.site?.built } }, civic: s.civic ?? noCivic(), did: { ...s.did, civic: s.did?.civic ?? 0, visit: s.did?.visit ?? 0 }, chill: s.chill ?? -1, goods: { ...s.goods, town: s.goods?.town ?? 0, stock: s.goods?.stock ?? 0, seat: s.goods?.seat ?? 0 } } : s)
+const filled = (s: Loop): Loop => (s && typeof s === 'object' ? { ...s, me: { ...noBooks().me, ...s.me }, debt: s.debt ?? 0, today: s.today ?? {}, book: s.book ?? {}, team: { ...noTeam(), ...s.team, picked: s.team?.picked ?? true }, site: { ...noSite(), ...s.site, built: { ...noSite().built, ...s.site?.built } }, civic: s.civic ?? noCivic(), did: { ...s.did, civic: s.did?.civic ?? 0, visit: s.did?.visit ?? 0 }, chill: s.chill ?? -1, goods: { ...s.goods, town: s.goods?.town ?? 0, stock: s.goods?.stock ?? 0, seat: s.goods?.seat ?? 0 }, ware: s.ware ?? null, grant: s.grant ?? null, aid: s.aid ?? [], folk: s.folk ?? noFunds().folk } : s)
 const validSite = (x: Loop['site']) => !!x && BUILD_IDS.every((b) => Number.isInteger(x.built?.[b]) && x.built[b] >= 0 && x.built[b] <= BUILD[b].prices.length) && PLAN_IDS.every((p) => { const q = x.plan?.[p]; return !!q && Number.isInteger(q.n) && q.n >= 0 && q.n <= PLAN_COST.length && (q.way === null ? q.n < 2 : q.way === 0 || q.way === 1) }) && (x.now === null || (([...BUILD_IDS, ...PLAN_IDS] as string[]).includes(x.now.what) && Number.isInteger(x.now.until)))
 const validCivic = (x: Loop['civic']) => !!x && ACT_IDS.every((a) => Array.isArray(x.chose?.[a]) && x.chose[a].length <= ROUNDS && x.chose[a].every((p) => p === 0 || p === 1) && Number.isInteger(x.last?.[a])) && (x.echo === null || (ACT_IDS.includes(x.echo.act) && x.echo.round < x.chose[x.echo.act].length && Number.isInteger(x.echo.day))) && (x.news === null || typeof x.news === 'string')
 const validTeam = (t: Loop['team']) => !!t && Number.isInteger(t.paid) && Array.isArray(t.report) && Array.isArray(t.mine) && Array.isArray(t.asked)
@@ -24,7 +25,7 @@ const validTeam = (t: Loop['team']) => !!t && Number.isInteger(t.paid) && Array.
 export function validLoop(s: Loop | null | undefined): boolean {
   const int = (...x: unknown[]) => x.every(Number.isInteger)
   const letter = (l: Letter) => l.family in FAMILIES && CAT_IDS.includes(l.cat) && int(l.day)
-  return !!s && s.v === 2 && int(s.seed, s.day, s.coins, s.used, s.calls, s.called, s.fairs, s.season, s.overs, s.chill, s.debt) && s.debt >= 0 && !!s.me && MINE.every((m) => int(s.me[m]) && s.me[m] >= 0) && !!s.today && !!s.book && s.season >= 0 && s.season <= LAST && s.starts.length === s.season + 1 && int(...s.starts)
+  return !!s && s.v === 2 && int(s.seed, s.day, s.coins, s.used, s.calls, s.called, s.fairs, s.season, s.overs, s.chill, s.debt) && s.debt >= 0 && !!s.me && MINE.every((m) => int(s.me[m]) && s.me[m] >= 0) && !!s.today && !!s.book && (s.ware === null || (s.ware.k in WARE && int(s.ware.left))) && (s.grant === null || int(s.grant.season, s.grant.day, s.grant.coins)) && Array.isArray(s.aid) && int(...s.aid) && !!s.folk && int(s.folk.all, s.folk.suit) && (s.folk.was === null || (Array.isArray(s.folk.was) && int(...s.folk.was))) && s.season >= 0 && s.season <= LAST && s.starts.length === s.season + 1 && int(...s.starts)
     && (s.over === null || (CAT_IDS.includes(s.over.cat) && !!s.cats[s.over.cat]?.family && int(s.over.until))) && PHASES.includes(s.phase) && (s.scene === null || KINDS.includes(s.scene.k))
     && (Object.entries(s.cats) as [string, Life][]).every(([c, l]) => (CAT_IDS as string[]).includes(c) && PLACES.includes(l.at) && int(l.since, l.came, l.stage, l.grew, l.rest, l.spot) && l.stage >= 0 && l.stage <= 3 && Array.isArray(l.tried) && (l.gap === undefined || l.gap in TOPICS) && (!l.told || (!!ASKS[l.told.ask] && [0, 1].includes(l.told.pick))) && (!['trial', 'home'].includes(l.at) || l.family! in FAMILIES))
     && [s.letters, s.later].every((x) => x.every(letter)) && [s.guests, s.friends].every((x) => x.every((f) => f in FAMILIES))

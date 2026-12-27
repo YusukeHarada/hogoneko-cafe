@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react'
 import { Icon } from '../ui/Icon.tsx'
 import { BRANCH } from './civic.ts'
-import { COINS, FAME, LOAN, PREP, SEASONS, SHOP, TEXT, type Goods } from './data.ts'
+import { AID, BACKERS, SHARES, WARE, WARE_IDS } from './funds.ts'
+import { COINS, LOAN, PREP, SEASONS, SHOP, TEXT, type Goods } from './data.ts'
 import { MINE_NOTE } from './staff.ts'
-import { mySkill, backNow, buildPrice, canBuild, canBuy, effectOf, foodOf, giftOf, kindOf, nextPrep, onSale, priceOf, rentOf, shortOf, siteLevel, sites, thanksOf, topOf, canPlan, madeOf, planPrice, type Action, type Book, type Flow, type Loop, type Skill } from './engine.ts'
+import { aidCost, backers, canAid, canMake, fee, hasCafe, madeNow, treatOf, mySkill, backNow, buildPrice, canBuild, canBuy, effectOf, foodOf, giftOf, kindOf, nextPrep, onSale, priceOf, rentOf, shortOf, siteLevel, sites, thanksOf, topOf, canPlan, madeOf, planPrice, type Action, type Book, type Flow, type Loop, type Skill } from './engine.ts'
 import { BUILD, BUILD_IDS } from './staff.ts'
 import { PLAN, PLAN_COST, PLAN_DAYS, PLAN_FROM, PLAN_IDS, PLAN_SEEN, type Plan } from './plans.ts'
 
@@ -17,7 +18,7 @@ export const SkillBar = ({ k }: { k: Skill }) => <span className="skillbar"><b>L
 /** 場面の終わりに、自分が覚えたこと */
 export const Gain = ({ s }: { s: Loop }) => s.gain ? <div className="card gain"><small>{MINE_NOTE[s.gain.m][0]}の経験　＋{s.gain.n}{s.gain.up && <strong>　Lv{mySkill(s, s.gain.m).lv}になった</strong>}</small><SkillBar k={mySkill(s, s.gain.m)} /></div> : null
 
-const FLOW: Record<Flow, string> = { gift: '寄付', cafe: 'カフェと駅前', thanks: '家族になった家からの寄付', help: '町の人の、持ち寄り', loan: '町の人から借りた', lent: '隣の町の猫を預かったお礼', food: 'ごはんと砂', rent: '家賃と光熱', vet: '検査', wage: 'お給料', made: '設備と建物', prep: '季節の支度', back: '返したお金', other: '町のことや、毛布' }
+const FLOW: Record<Flow, string> = { gift: '寄付', cafe: 'カフェと駅前', thanks: '家族になった家からの寄付', adopt: '譲渡費用', ware: 'グッズの売り上げ', make: 'グッズを作るお金', grant: '助成金', aid: '隣の町の治療', help: '町の人の、持ち寄り', loan: '町の人と、病院から借りた', lent: '隣の町の猫を預かったお礼', food: 'ごはんと砂', rent: '家賃と光熱', vet: '医療費', wage: 'お給料', made: '設備と建物', prep: '季節の支度', back: '返したお金', other: '町のことや、毛布' }
 const signed = (n: number) => (n > 0 ? `＋${n}枚` : `−${-n}枚`)
 /** お金の出入り。入った分を先に出す */
 export function Ledger({ book }: { book: Book }) {
@@ -32,6 +33,25 @@ export function Prep({ s }: { s: Loop }) {
 const Row = ({ name, n, of, price, short, text, can, busy, onClick }: { /** 工事中 */ busy?: boolean; name: string; n: number; of: number; price: number | null; /** 足りないお金 */ short: number; text: string; can: boolean; onClick: () => void }) => (
   <button className={`card row up-row${price === null ? ' full' : ''}`} disabled={!can} onClick={onClick}><span className="person"><span className="tagline"><strong>{name}<Steps n={n} of={of} /></strong><small>{busy ? '工事中' : price === null ? '済み' : `${price}枚${short > 0 ? `　あと${short}枚` : ''}`}</small></span><small>{text}</small></span></button>
 )
+/** お金の集め方と、隣の町の手伝い */
+function Funds({ s, lack, act }: { s: Loop; lack: (price: number | null) => number; act: (a: Action, text: string) => void }) {
+  if (!hasCafe(s)) return null
+  const { was, all, suit } = s.folk
+  return (
+    <>
+      <h2 className="ask">カフェのグッズ</h2>
+      {s.ware ? <div className="card"><span className="tagline"><strong>{WARE[s.ware.k].name}</strong><small>残り{s.ware.left}</small></span><Gauge now={s.ware.left} of={WARE[s.ware.k].stock} /><small className="aside">一つ{WARE[s.ware.k].price}枚。{WARE[s.ware.k].note}。売り切れると、次を作れる</small></div>
+        : <><p className="note">作れるのは、一種類ずつ。{was ? `前の季節に来たのは、${was[0]}組。そのうち、暮らしの合う猫に会えたのは、${was[1]}組。` : `この季節に来たのは、${all}組。そのうち、暮らしの合う猫に会えたのは、${suit}組。`}</p>
+          {WARE_IDS.filter((w) => madeNow(s, w)).map((w) => { const { name, note, cost, stock, price } = WARE[w]; return <Row key={w} name={name} n={0} of={0} price={cost} short={lack(cost)} can={canMake(s, w)} text={`${note}。${stock}個できて、一つ${price}枚。売り切れると、${stock * price}枚になる`} onClick={() => act({ type: 'ware', what: w }, `${name}を、${stock}個作った。`)} /> })}</>}
+      {s.season >= AID.from && <><h2 className="ask">ほかの団体と</h2><Row name={AID.name} n={0} of={0} price={aidCost(s)} short={s.aid.includes(s.season) ? 0 : lack(aidCost(s))} can={canAid(s)} text={s.aid.includes(s.season) ? `この季節は、もう送った。${AID.done[(s.aid.length - 1) % AID.done.length]}` : `${AID.note}。一つの季節に一度。支え手が、一年のあいだ、${BACKERS.aid}人増える`} onClick={() => act({ type: 'aid' }, AID.done[s.aid.length % AID.done.length])} /></>}
+    </>
+  )
+}
+/** 内訳の帯。多い物から */
+function Share({ title, book, of }: { title: string; book: Book; of: (typeof SHARES)['in'] }) {
+  const rows = of.map(({ name, of: keys }) => ({ name, n: Math.abs(keys.reduce((a, k) => a + (book[k] ?? 0), 0)) })).filter((x) => x.n).sort((a, b) => b.n - a.n), sum = rows.reduce((a, x) => a + x.n, 0)
+  return sum ? <div className="card share"><strong>{title}</strong><ul>{rows.map((x) => <li key={x.name}><span>{x.name}</span><Gauge now={x.n} of={sum} /><small>{Math.round((x.n / sum) * 100)}%</small></li>)}</ul></div> : null
+}
 /** 大きな計画の一つ。二つ目の段階では、二つの形を並べて、一つを選ぶ */
 function Scheme({ s, p, lack, act }: { s: Loop; p: Plan; lack: (price: number | null) => number; act: (a: Action, text: string) => void }) {
   const [pick, setPick] = useState<0 | 1 | null>(null)
@@ -64,11 +84,13 @@ export function Facility({ s, act: send, back }: { s: Loop; act: (a: Action) => 
     <>
       <h1>施設　Lv{lv}<small className="count">いちばん上は、Lv{topOf(s)}</small></h1>
       <p className="sum"><Icon name="coin" />今あるお金<strong>{s.coins}枚</strong></p>
-      {s.debt > 0 && <div className="card"><p className="tight">町の人から、<strong>{s.debt}枚</strong>借りている。毎朝{LOAN.back}枚ずつ返す。返し終わるまで、設備と建物は増やせない。</p><button className="primary" disabled={!backNow(s)} onClick={() => act({ type: 'repay' }, `${backNow(s)}枚、返した。`)}>{backNow(s) ? `${backNow(s)}枚、今返す` : '今は、返せるお金がない'}{backNow(s) < s.debt && <small>手元に{LOAN.keep}枚は残す</small>}</button></div>}
+      {s.debt > 0 && <div className="card"><p className="tight">町の人から借りた分と、病院が待ってくれている分が、合わせて<strong>{s.debt}枚</strong>。毎朝{LOAN.back}枚ずつ返す。返し終わるまで、設備と建物は増やせない。</p><button className="primary" disabled={!backNow(s)} onClick={() => act({ type: 'repay' }, `${backNow(s)}枚、返した。`)}>{backNow(s) ? `${backNow(s)}枚、今返す` : '今は、返せるお金がない'}{backNow(s) < s.debt && <small>手元に{LOAN.keep}枚は残す</small>}</button></div>}
       <p className={said ? 'learn told' : 'hide'} role="status" tabIndex={-1} ref={told}>{said}</p>
       <Prep s={s} />
-      <dl className="purse"><dt>毎朝の寄付<small>施設のLvが{FAME}上がるごとに、一枚増える</small></dt><dd className="plus">＋{gift}枚</dd><dt>ごはんと砂<small>施設にいる猫の数で決まる</small></dt><dd>−{food}枚</dd><dt>家賃と光熱{rentOf(s) === 0 && <small>{COINS.wait}日目まで、大家さんが待ってくれる。その後は、毎朝{COINS.rent}枚</small>}</dt><dd>{rentOf(s) ? `−${rentOf(s)}枚` : '0枚'}</dd><dt>猫が家族になった家からの寄付<small>三日後に届く。暮らしがよく合うと、多い</small></dt><dd className="plus">＋{thanksOf(s, false)}〜{thanksOf(s, true)}枚</dd></dl>
-      <p className="note">ほかに、働いた日のお給料と、検査の代金がかかる。</p>
+      <dl className="purse"><dt>毎朝の寄付<small>支え手が、{backers(s)}人。{BACKERS.per}人ごとに、一枚増える</small></dt><dd className="plus">＋{gift}枚</dd><dt>ごはんと砂<small>施設にいる猫の数で決まる</small></dt><dd>−{food}枚</dd><dt>家賃と光熱{rentOf(s) === 0 && <small>{COINS.wait}日目まで、大家さんが待ってくれる。その後は、毎朝{COINS.rent}枚</small>}</dt><dd>{rentOf(s) ? `−${rentOf(s)}枚` : '0枚'}</dd><dt>譲渡費用<small>猫が家族になる時に、一匹分。医療費の一部にあてる</small></dt><dd className="plus">＋{COINS.adopt}枚</dd><dt>家族になった家からの寄付<small>三日後に届く。暮らしがよく合うと、多い</small></dt><dd className="plus">＋{thanksOf(s, false)}〜{thanksOf(s, true)}枚</dd><dt>一匹の医療費<small>検査とワクチンと手術。持病のある猫は、治療が＋{treatOf(s)}枚</small></dt><dd>−{fee(s)}枚</dd></dl>
+      <p className="note">支え手は、寄付を続けてくれる人。暮らしの合う家へ送り出した時と、町へ出た時に増える。{s.season > 0 && '猫の家族は、一年のあいだ支えてくれる。'}</p>
+      <p className="note">ほかに、働いた日のお給料がかかる。</p>
+      <Funds s={s} lack={lack} act={act} />
       {/* 三年目からは、新しく始められる計画を先に出す */}
       {s.season >= PLAN_FROM && plans}
       <h2 className="ask">設備</h2>
@@ -91,7 +113,9 @@ export function Season({ s, days, pay }: { s: Loop; days: number; pay: number })
     <>
       {pay > 0 && <p className="learn"><small>早く、部屋が空いた</small>次の季節までの{days}日、隣の町の猫を短く預かった。お礼に、{pay}枚。</p>}
       <h2 className="ask">この季節のお金</h2>
-      <Ledger book={s.book} />
+      <Share title="入ったお金の、内訳" book={s.book} of={SHARES.in} />
+      <Share title="施設を続けるのに、かかったお金" book={s.book} of={SHARES.out} />
+      <details className="card"><summary>すべての出入りを見る</summary><Ledger book={s.book} /></details>
       {cost > 0 && <p className="note">{PREP.name[kindOf(s.season + 1)]}に、{cost}枚を使う。{short ? `足りない${cost - s.coins}枚と、手元に残す${LOAN.keep}枚を、町の人から借りる。返し終わるまで、設備と建物は増やせない。` : `${s.coins - cost}枚を、次の季節へ持っていける。`}</p>}
     </>
   )
