@@ -1,6 +1,7 @@
 // 本編の第2章から先を、遊び方を変えて自動で遊ばせ、お金と日数と施設の育ち方を測る。node tests/econ.play.ts [人数] [季節の数]
 import { OUT, TURNS, WAY_IDS } from '../src/loop/data.ts'
 import * as E from '../src/loop/engine.ts'
+import { farHomes } from '../src/loop/near.ts'
 import { PLAN_IDS } from '../src/loop/plans.ts'
 import { BUILD_IDS, STAFF, type StaffId } from '../src/loop/staff.ts'
 
@@ -23,6 +24,7 @@ function choose(s: L, b: Bot, r: (n: number) => number): E.Action {
     ...(E.vetCats(s).length ? [{ type: 'vet' } as E.Action] : []),
     ...s.letters.map((_, index): E.Action => ({ type: 'meet', index })),
     ...(!s.opened && E.cafeCats(s).length ? [{ type: 'cafe', cats: E.cafeCats(s).slice(0, OUT) } as E.Action] : []),
+    ...(E.nearNext(s) ? [{ type: 'take' } as E.Action] : []), ...E.farReady(s).map((cat): E.Action => ({ type: 'send', cat, pick: b.think && farHomes(cat)[1].ok ? 1 : 0 })),
     ...(E.grantOf(s) ? [{ type: 'grant' } as E.Action] : []),
     ...(E.isFair(s) && s.fairs < s.day / 7 && E.readyCats(s).length ? [{ type: 'fair' } as E.Action] : []),
   ]
@@ -36,7 +38,7 @@ function choose(s: L, b: Bot, r: (n: number) => number): E.Action {
   const has = (w: 'vet' | 'fetch' | 'cafe') => !!E.handed(s, w)
   const find = (f: (a: E.Action) => boolean) => all.find(f)
   const shy = E.stayCats(s).filter((c) => s.cats[c] && s.cats[c]!.stage < 3).sort((x, y) => s.cats[y]!.stage - s.cats[x]!.stage)
-  return find((a) => a.type === 'fair') ?? (good >= 0 ? { type: 'meet', index: good } : undefined) ?? (has('fetch') ? undefined : find((a) => a.type === 'fetch')) ?? (has('vet') ? undefined : find((a) => a.type === 'vet'))
+  return find((a) => a.type === 'fair') ?? find((a) => a.type === 'send') ?? (s.coins > 40 ? find((a) => a.type === 'take') : undefined) ?? (good >= 0 ? { type: 'meet', index: good } : undefined) ?? (has('fetch') ? undefined : find((a) => a.type === 'fetch')) ?? (has('vet') ? undefined : find((a) => a.type === 'vet'))
     ?? (E.grantOf(s) >= 30 && E.castOf(s).every((c) => s.cats[c]?.vet) ? { type: 'grant' } as E.Action : undefined) ?? (s.used === 1 ? cafe : undefined) ?? (shy.length ? { type: 'stay', cat: shy[0] } : undefined) ?? cafe ?? find((a) => a.type === 'meet') ?? find((a) => a.type === 'stay') ?? all[0]
 }
 function scene(s: L, b: Bot, r: (n: number) => number): L {
@@ -50,14 +52,14 @@ function scene(s: L, b: Bot, r: (n: number) => number): L {
   if ((sc?.k === 'civic' || sc?.k === 'visit') && sc.pick === null) return E.step(s, { type: 'say', pick: 0 })
   return E.step(s, { type: 'close' })
 }
-export interface Row { days: number; coins: number; site: number; debt: number; care: number; staff: number; cafe: number; gift: number; thanks: number; lent: number; adopt: number; ware: number; make: number; grant: number; aid: number; folk: number; suits: number; backers: number; food: number; rent: number; wage: number; vet: number; made: number }
+export interface Row { days: number; coins: number; site: number; debt: number; care: number; staff: number; cafe: number; near: number; gift: number; thanks: number; lent: number; adopt: number; ware: number; make: number; grant: number; aid: number; folk: number; suits: number; backers: number; food: number; rent: number; wage: number; vet: number; made: number }
 export function play(seed: number, b: Bot, seasons: number, watch?: (s: L) => void): { s: L; rows: Row[] } {
   const r = E.dice(seed, 7, 77), rows: Row[] = []
   let s = E.step(E.newLoop(seed), { type: 'begin', who: b.hire })
   for (let i = 0; i < 40000; i++) {
     if (s.phase === 'end') {
       watch?.(s)
-      rows.push({ days: s.day - s.starts[s.season] + 1, coins: s.coins, site: E.siteLevel(s), debt: s.debt, care: E.mySkill(s, 'care').lv, staff: Math.max(0, ...b.hire.map((w) => E.skillOf(s, w, 'fetch').lv)), folk: s.folk.all, suits: s.folk.suit, backers: E.backers(s), ...Object.fromEntries((['cafe', 'gift', 'thanks', 'lent', 'adopt', 'ware', 'make', 'grant', 'aid', 'food', 'rent', 'wage', 'vet', 'made'] as const).map((k) => [k, s.book[k] ?? 0])) } as Row )
+      rows.push({ days: s.day - s.starts[s.season] + 1, coins: s.coins, site: E.siteLevel(s), debt: s.debt, care: E.mySkill(s, 'care').lv, staff: Math.max(0, ...b.hire.map((w) => E.skillOf(s, w, 'fetch').lv)), folk: s.folk.all, suits: s.folk.suit, backers: E.backers(s), near: E.nearDone(s), ...Object.fromEntries((['cafe', 'gift', 'thanks', 'lent', 'adopt', 'ware', 'make', 'grant', 'aid', 'food', 'rent', 'wage', 'vet', 'made'] as const).map((k) => [k, s.book[k] ?? 0])) } as Row )
       if (rows.length === seasons) break
       s = s.season === 0 ? E.openCafe(s, []) : E.step(s, { type: 'season' })
     } else if (s.scene) s = scene(s, b, r)
@@ -83,5 +85,5 @@ export function play(seed: number, b: Bot, seasons: number, watch?: (s: L) => vo
 const [n = 60, seasons = 5] = process.argv.slice(2).map(Number)
 if (process.argv[1]?.endsWith('econ.play.ts')) for (const [name, b] of Object.entries(BOTS)) {
   const all = Array.from({ length: n }, (_, i) => play(i + 1, b, seasons)), mean = (k: keyof Row, j: number) => (all.reduce((a, x) => a + (x.rows[j]?.[k] ?? NaN), 0) / n).toFixed(1)
-  console.log(name, Array.from({ length: seasons }, (_, j) => `\n   ${j}: ${mean('days', j)}日 残り${mean('coins', j)}枚 借り${mean('debt', j)} 施設Lv${mean('site', j)} 支え手${mean('backers', j)} 来店${mean('folk', j)}/${mean('suits', j)} | ${(['cafe', 'gift', 'thanks', 'lent', 'adopt', 'ware', 'make', 'grant', 'aid', 'food', 'rent', 'wage', 'vet', 'made'] as const).map((k) => `${k} ${mean(k, j)}`).join(' ')}`).join(''))
+  console.log(name, Array.from({ length: seasons }, (_, j) => `\n   ${j}: ${mean('days', j)}日 残り${mean('coins', j)}枚 借り${mean('debt', j)} 施設Lv${mean('site', j)} 支え手${mean('backers', j)} 隣の町${mean('near', j)} 来店${mean('folk', j)}/${mean('suits', j)} | ${(['cafe', 'gift', 'thanks', 'lent', 'adopt', 'ware', 'make', 'grant', 'aid', 'food', 'rent', 'wage', 'vet', 'made'] as const).map((k) => `${k} ${mean(k, j)}`).join(' ')}`).join(''))
 }

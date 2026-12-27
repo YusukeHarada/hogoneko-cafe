@@ -8,7 +8,8 @@ import { ACT_IDS, BRANCH, CIVIC, CIVIC_FROM, ECHO, NEWSDAY, QUIET, ROUNDS, STAYS
 import { PLAN, PLAN_COST, PLAN_DAYS, PLAN_FROM, PLAN_IDS, PLAN_NEWSDAY, type Plan, type Planned } from './plans.ts'
 import { AID, BACKERS, GRANT, KEEP, LEND, WARE, type Ware, LATE } from './funds.ts'
 import { ACTS, FLOOR, LIVELY, MEET, MIX, REGULAR } from './parts.ts'
-import { PER, POOL, POOL_IDS, setOf, TWIN, YEARS, type PoolCat } from './pool.ts'
+import { farHomes, isExtra, NEAR, NEAR_TEXT, type ExtraCat, type Far } from './near.ts'
+import { EXTRA_IDS, EXTRA_PER, PER, POOL, POOL_IDS, setOf, TWIN, YEARS, type PoolCat } from './pool.ts'
 import { AFTER, AGAIN, ALONE, BACK, BOOTHS, CALLS, CALLS_EMPTY, CALLS_NEXT, CAME, CAT_IDS, CATS, CLOSER, COINS, COLD, COME_BACK, COVER, FAIR, FAMILIES, FAMILY_IDS, FRESH, FINALE, FRIENDS, GUESTS, HELP, HOME, KNOWN, LAST, LETTER, LOAN, MEETS, MORE, NEWS, NIGHT, OUT, OVER_DAYS, OVER_FROM, PAIRS, prepCost, ROOM, seasonOf, SEASONS, SETTLE, SHOP, SHOP_IDS, SLOTS, SPARE, STATE_IDS, TEXT, TRIAL, TURNS, VISIT, WAYS, yen, type Cat, type FamilyId, type Goods, type OldCat, type Place, type State, type Way } from './data.ts'
 
 /** wait 迎えを待っている / foster 預かりさんの家 / cell 個室 / hall 大部屋 / branch 駅前の部屋 / trial トライアル / home 家族 */
@@ -62,6 +63,8 @@ export type Scene =
   | { k: 'stay'; cat: Cat; way: Way | null; ok: boolean; text: string; /** 一歩近づいた */ near?: boolean }
   | { k: 'fetch'; cat: Cat; to: 'cell' | 'foster' }
   | { k: 'vet'; cats: Cat[] }
+  /** 隣の町の家族へ、送り出した */
+  | { k: 'send'; cat: ExtraCat; pick: 0 | 1 }
   | { k: 'meet'; letter: Letter; said: 'go' | 'wait' | null; both?: boolean; /** 聞いたこと */ asked?: Need[] }
   | { k: 'cafe'; cats: Cat[]; steps: CafeStep[]; letters: Letter[]; earned: number; /** 暮らしの合う猫に会えた組 */ suits?: number }
   | { k: 'fair'; families: FamilyId[]; said: { family: FamilyId; cat: Cat | null; go: boolean; text: string }[] }
@@ -126,7 +129,7 @@ export interface Loop {
   /** 町の相談で知り合い、猫を迎えたいと言ってくれた人 */
   friends: FamilyId[]
   /** した事の数。施設とカフェの割合を見る */
-  did: Record<Scene['k'], number>
+  did: Record<Exclude<Scene['k'], 'send'>, number>
   team: Team
   site: Site
   civic: Civic
@@ -153,9 +156,13 @@ export interface Loop {
   folk: { all: number; suit: number; was: [number, number] | null }
   /** 相談室ができてから、いちばん新しく面会をした日 */
   met?: number
+  /** 隣の町の家族へ、送り出した猫 */
+  far: Far[]
 }
 export type Action =
   | { type: 'stay'; cat: Cat } | { type: 'way'; way: Way } | { type: 'fetch'; cat: Cat } | { type: 'vet' }
+  /** 隣の町の猫を迎える。二通の手紙から、家族を決める */
+  | { type: 'take' } | { type: 'send'; cat: Cat; pick: 0 | 1 }
   | { type: 'meet'; index: number } | { type: 'ask'; need: Need } | { type: 'reply'; yes: boolean; both?: boolean }
   | { type: 'cafe'; cats: Cat[] } | { type: 'fair' } | { type: 'intro'; cat: Cat | null }
   | { type: 'close' } | { type: 'formal'; yes: boolean; back?: boolean } | { type: 'buy'; what: Goods } | { type: 'rest'; all?: boolean } | { type: 'next' } | { type: 'season' }
@@ -196,9 +203,24 @@ export const kindOf = (season: number): number => season % 4
 /** 結びの後の猫は、遊ぶ人ごとに、来る年が変わる。その並び */
 const yearsOf = (seed: number, kind: number): number[] => shuffle(Array.from({ length: YEARS }, (_, i) => i), dice(seed, kind, 98))
 /** その猫が来る季節の番号。冬は結びのすぐ後、春から秋は二年目から */
-export const seasonIn = (s: Loop, c: Cat): number => { if (!(c in POOL)) return seasonOf(c); const { kind, set } = setOf(c as PoolCat); return kind + yearsOf(s.seed, kind).indexOf(set) * 4 + (kind === 3 ? 0 : 4) }
+export const seasonIn = (s: Loop, c: Cat): number => { if (!(c in POOL)) return seasonOf(c); const block = isExtra(c) ? Math.floor(Number(c.slice(1)) / EXTRA_PER) - 2 : 0; if (block < 0) return block + 3; const { kind, set } = isExtra(c) ? { kind: Math.floor(block / YEARS), set: block % YEARS } : setOf(c as PoolCat); return kind + yearsOf(s.seed, kind).indexOf(set) * 4 + (kind === 3 ? 0 : 4) }
 /** その季節に、行き先を探す猫 */
 export const castOf = (s: Loop, season = s.season): Cat[] => season > FINALE ? (() => { const kind = kindOf(season), set = yearsOf(s.seed, kind)[Math.floor((season - FINALE - 1) / 4)], from = (kind * YEARS + set) * PER; return POOL_IDS.slice(from, from + PER) })() : CAT_IDS.filter((c) => !(c in POOL) && seasonOf(c) === season && (season > 0 || !!s.cats[c] || (NEWCOMER_IDS as Cat[]).includes(c)))
+/** 隣の町の猫を、この季節に何匹まで迎えられるか。個室と大部屋を増やすほど、多くなる */
+export const nearMax = (s: Loop): number => (s.season < NEAR.from ? 0 : Math.min(NEAR.max, s.goods.cell + s.goods.hall + s.site.built.cells * 2))
+/** 今、施設にいる、隣の町の猫 */
+export const guestsOf = (s: Loop): ExtraCat[] => (Object.keys(s.cats) as Cat[]).filter(isExtra)
+/** この季節に迎えた、隣の町の猫の数 */
+export const nearDone = (s: Loop): number => guestsOf(s).length + s.far.filter((x) => x.season === s.season).length
+/** 次に迎えられる、隣の町の猫。相談の猫が待っている間と、個室の空きがない間は、いない */
+export const nearNext = (s: Loop): ExtraCat | null => {
+  const n = nearDone(s)
+  if (n >= nearMax(s) || spare(s).cell < 1 || waiting(s).length) return null
+  const block = s.season > FINALE ? 2 + kindOf(s.season) * YEARS + yearsOf(s.seed, kindOf(s.season))[Math.floor((s.season - FINALE - 1) / 4)] : s.season - 1
+  return EXTRA_IDS[block * EXTRA_PER + n] as ExtraCat
+}
+/** 慣れて、検査も済んだ、隣の町の猫。家族を決められる */
+export const farReady = (s: Loop): ExtraCat[] => guestsOf(s).filter((c) => s.cats[c]!.vet && s.cats[c]!.stage === 3)
 /** 猫カフェは、夏から */
 export const hasCafe = (s: Loop): boolean => s.season > 0
 /** 空いている数。トライアル中の猫の寝床は、戻れるように空けておく。きょうだいは、一つの個室で過ごす */
@@ -212,15 +234,15 @@ export const lively = (s: Loop, c: Cat): boolean => s.cats[c]!.rest >= 2
 /** 今日の様子 */
 export const stateOf = (s: Loop, c: Cat): State => { if (tired(s, c)) return 'sleep'; const r = dice(s.seed, s.day, 40 + CAT_IDS.indexOf(c)); return r(10) < 6 ? CATS[c].usual : STATE_IDS[r(4)] }
 /** カフェに出られる猫 */
-export const cafeCats = (s: Loop): Cat[] => !hasCafe(s) ? [] : catsAt(s, 'hall').filter((c) => s.cats[c]!.vet && s.cats[c]!.stage === 3 && !CATS[c].shy && !tired(s, c))
+export const cafeCats = (s: Loop): Cat[] => !hasCafe(s) ? [] : catsAt(s, 'hall').filter((c) => !isExtra(c) && s.cats[c]!.vet && s.cats[c]!.stage === 3 && !CATS[c].shy && !tired(s, c))
 /** 駅前の部屋へ移れる猫。きょうだいは一緒に。大勢が苦手な猫も行ける */
 /** 訪ねられる、トライアル中の猫。始まった次の日から、一度だけ */
 export const onTrial = (s: Loop): Cat[] => catsAt(s, 'trial').filter((c, i, all) => all.indexOf(pairOf(s, c)[1] ?? c) >= i && !s.cats[c]!.told && s.day > s.cats[c]!.since)
 /** 同じ家へ行った、きょうだい。別々の家なら、その猫だけ */
 export const pairOf = (s: Loop, c: Cat): Cat[] => { const m = mateOf(s, c); return m && s.cats[m]!.family === s.cats[c]!.family ? [c, m] : [c] }
-export const postCats = (s: Loop): Cat[] => leads(s, catsAt(s, 'hall')).filter((c) => withMate(s, c).every((x) => s.cats[x]!.vet && s.cats[x]!.stage === 3) && spare(s).branch >= withMate(s, c).length)
+export const postCats = (s: Loop): Cat[] => leads(s, catsAt(s, 'hall')).filter((c) => !isExtra(c) && withMate(s, c).every((x) => s.cats[x]!.vet && s.cats[x]!.stage === 3) && spare(s).branch >= withMate(s, c).length)
 /** 家族になる人を探せる猫。検査が済んで、大部屋か、駅前の部屋に移っている */
-export const readyCats = (s: Loop): Cat[] => catsAt(s, 'hall', 'branch').filter((c) => s.cats[c]!.vet && s.cats[c]!.stage >= 2)
+export const readyCats = (s: Loop): Cat[] => catsAt(s, 'hall', 'branch').filter((c) => !isExtra(c) && s.cats[c]!.vet && s.cats[c]!.stage >= 2)
 /** 譲渡会で、会場へ行ける猫と、写真で紹介する猫 */
 export const byPhoto = (s: Loop, c: Cat): boolean => !!CATS[c].shy || s.cats[c]!.stage < 3 || s.cats[c]!.at === 'branch'
 /** はじめの医療の、一匹分 */
@@ -238,9 +260,11 @@ const pay = (s: Loop, k: Flow, n: number, keep = 0): Loop => {
   const lack = n - Math.min(n, Math.max(0, s.coins - keep))
   // 夏からは、医療費の足りない分を、病院が決まった額まで待ってくれる。その先は、町の人が持ち寄る。猫の治療は、待たせない
   const late = k === 'vet' && s.season >= LATE.from ? Math.min(lack, Math.max(0, LATE.max - s.debt)) : 0
+  // 家賃と維持の足りない分も、夏からは待ってもらい、後で返す。使い切った朝が、得にならないように。支度を済ませたばかりの、季節の初めの朝は、町の人が出す
+  const owed = (k === 'rent' || k === 'keep') && s.season >= LATE.from && dayOf(s).n > 1 ? Math.min(lack, Math.max(0, LOAN.max - s.debt)) : late
   // 町の人が出してくれた医療費は、助成金の元に数えない
   const given = k === 'vet' && lack > late ? { given: (s.given ?? 0) + lack - late } : {}
-  return coin(coin(coin({ ...s, ...given, debt: s.debt + late }, 'loan', late), 'help', lack - late), k, -n)
+  return coin(coin(coin({ ...s, ...given, debt: s.debt + owed }, 'loan', owed), 'help', lack - owed), k, -n)
 }
 /** 家賃と光熱。はじめの春は、しばらく大家さんが待ってくれる */
 export const rentOf = (s: Loop): number => (s.season === 0 && dayOf(s).n <= COINS.wait ? 0 : COINS.rent)
@@ -259,7 +283,7 @@ export function effectOf(was: Loop, g: Goods, n: number): string {
   return g === 'cell' ? `${roomOf(s).cell}部屋` : g === 'hall' ? `寝床${roomOf(s).hall}` : g === 'foster' ? `${roomOf(s).foster}匹まで` : g === 'fund' ? `一匹${yen(fee(s))}、治療は${yen(treatOf(s))}` : g === 'seat' ? `合う組から${yen(teaOf(s, mySkill(s, 'cafe').pace, true))}` : SHOP[g].effect[n]
 }
 /** 寄付を続けてくれる人の数。この一年に暮らしの合う家へ送り出した猫と、町への活動と、隣の町の手伝いで増える */
-export const backers = (s: Loop): number => { const from = s.starts[Math.max(0, s.season - BACKERS.seasons + 1)]; return catsAt(s, 'home').filter((c) => s.cats[c]!.fit !== false && s.cats[c]!.since >= from).length + ACT_IDS.reduce((n, a) => n + rounds(s, a), 0) + s.aid.filter((x) => x > s.season - BACKERS.seasons).length * BACKERS.aid }
+export const backers = (s: Loop): number => { const from = s.starts[Math.max(0, s.season - BACKERS.seasons + 1)]; return catsAt(s, 'home').filter((c) => s.cats[c]!.fit !== false && s.cats[c]!.since >= from).length + ACT_IDS.reduce((n, a) => n + rounds(s, a), 0) + s.aid.filter((x) => x > s.season - BACKERS.seasons).length * BACKERS.aid + s.far.filter((x) => x.day >= from && farHomes(x.cat)[x.pick].ok).length }
 /** 毎朝の寄付 */
 export const giftOf = (s: Loop): number => (hasCafe(s) ? COINS.gift : COINS.spring) + Math.floor(backers(s) / BACKERS.per)
 /** グッズを作れるか。前に作った分が、売り切れてから */
@@ -298,7 +322,9 @@ export const canLend = (s: Loop, size: number): boolean => lendOpen(s) && s.phas
 /** 今、次の季節へ進むと、借りることになるお金。支度と返済に足りない時だけ、手元に残す分も一緒に借りる */
 export const shortOf = (s: Loop): number => { const has = readyCoins(s), need = needNext(s); return has >= need ? 0 : need + LOAN.keep - has }
 /** そのうち、借りる分。借りているお金が決まった額になったら、その先は、町の人が持ち寄る */
-export const lentNow = (s: Loop): number => Math.min(shortOf(s), Math.max(0, LOAN.max - s.debt))
+export const lentNow = (s: Loop): number => Math.min(shortOf(s), Math.max(0, Math.floor((LOAN.max - s.debt) / (1 + LOAN.gift))))
+/** 町の人から借りた時に、お礼として足して返す分 */
+export const giftFor = (lend: number): number => Math.ceil(lend * LOAN.gift)
 /** 次の季節へ進む時に、手元にあるお金。届く前の融資も入れる */
 export const readyCoins = (s: Loop): number => s.coins + (s.bank?.coins ?? 0)
 /** まだ検査の済んでいない、これから医療費のかかる猫 */
@@ -308,7 +334,7 @@ export const backNow = (s: Loop): number => Math.min(s.debt, Math.max(0, s.coins
 /** 検査は、個室ごとに頼む。きょうだいは、一緒に診てもらう。お金が足りなくても、止まらない */
 export const vetCats = (s: Loop, rooms = 2 + s.site.built.clinic + Number(mySkill(s, 'vet').lv >= PERK)): Cat[] => leads(s, catsAt(s, 'cell').filter((c) => !s.cats[c]!.vet)).slice(0, rooms).flatMap((c) => withMate(s, c))
 export const vetCost = (s: Loop, cats = vetCats(s)): number => cats.reduce((n, c) => n + billOf(s, c), 0)
-export const stayCats = (s: Loop): Cat[] => [...catsAt(s, 'cell', 'hall'), ...(s.over ? [s.over.cat] : [])].filter((c) => c === s.over?.cat ? !lively(s, c) : s.cats[c]!.stage < 3 || (!lively(s, c) || (s.cats[c]!.vet && !s.cats[c]!.photo && !s.letters.some((l) => l.cat === c))))
+export const stayCats = (s: Loop): Cat[] => [...catsAt(s, 'cell', 'hall'), ...(s.over ? [s.over.cat] : [])].filter((c) => c === s.over?.cat ? !lively(s, c) : s.cats[c]!.stage < 3 || (!lively(s, c) || (!isExtra(c) && s.cats[c]!.vet && !s.cats[c]!.photo && !s.letters.some((l) => l.cat === c))))
 export const isFair = (s: Loop): boolean => s.day % FAIR === 0
 export const toFair = (s: Loop): number => (FAIR - (s.day % FAIR)) % FAIR
 type Talk = { go?: string; after?: string; later?: string }
@@ -373,6 +399,7 @@ export function morning(was: Loop, day: number): Loop {
   // 前からの約束
   for (const c of leads(s, catsAt(s, 'trial'))) if (day - s.cats[c]!.since === 1) s = mail(s, c, `${FAMILIES[s.cats[c]!.family!].name}から。${NEWS[dice(s.seed, day, 8)(NEWS.length)]}`, 3)
   for (const c of catsAt(s, 'home')) if (day - s.cats[c]!.since === 3) { s = mail(s, c, afterOf(s, s.cats[c]!.family!, c), 5); if (!fromBefore(s, c)) s = coin(s, 'thanks', thanksOf(s, !!s.cats[c]!.fit)) }
+  for (const x of s.far) if (day - x.day === NEAR.news) { s = mail(s, x.cat, `隣の町から、便り。${NEW[x.cat].after}`, 5); s = coin(s, 'thanks', thanksOf(s, farHomes(x.cat)[x.pick].ok)) }
   // 譲渡した後も、縁は続く
   if (s.over && day >= s.over.until) { const { cat } = s.over; s = mail({ ...s, over: null }, cat, OVER.leave.replace('{family}', FAMILIES[s.cats[cat]!.family!].name).replace('{cat}', CATS[cat].name), 7) }
   if (kindOf(s.season) === 2 && !s.overs && day - s.starts[s.season] >= OVER_FROM && spare(s).hall > 0) {
@@ -386,6 +413,7 @@ export function morning(was: Loop, day: number): Loop {
     s = goes(s, l, both) ? mail(launch(s, l.family, l.cat, both, false), l.cat, `仲間が代わりに、${FAMILIES[l.family].name}と会った。トライアルが始まった。`, 7, false) : mail(putOff(s, l), l.cat, `仲間が代わりに、${FAMILIES[l.family].name}と会った。支度をして、また来るという。`, 2, false)
   }
   for (const c of catsAt(s, 'cell', 'foster')) if (!s.cats[c]!.vet && day - s.cats[c]!.came >= VISIT) s = mail(pay(change(s, c, { vet: true }), 'vet', billOf(s, c)), c, '往診の先生が、寄ってくれた。検査が済んだ。', 3)
+  for (const c of farReady(s)) if (day - s.cats[c]!.grew >= NEAR.wait) { const pick = farHomes(c)[0].ok ? 0 : 1; s = mail(send(s, c, pick, true), c, NEAR_TEXT.by.replace('{cat}', CATS[c].name).replace('{family}', farHomes(c)[pick].name), 6) }
   // 部屋の移動
   for (const c of leads(s, catsAt(s, 'cell'))) if (s.cats[c]!.vet && spare(s).hall >= withMate(s, c).length) s = mail(move(s, c, 'hall'), c, '個室から、大部屋へ移った。', 3)
   for (const c of leads(s, catsAt(s, 'foster')).sort((a, b) => s.cats[a]!.since - s.cats[b]!.since)) {
@@ -467,7 +495,7 @@ export interface Origin { coins?: number; elders: Elder[]; gone: { cat: Elder; f
 /** 第1章の猫が来た時の様子。すみは、場所が変わって、また少し隠れている */
 const ARRIVE: Record<Elder, number> = { mugi: 3, sumi: 1, kohaku: 3, kiji: 2 }
 /** 腕前と帳面の、はじめ */
-export const noFunds = (): Pick<Loop, 'ware' | 'grant' | 'aid' | 'bank' | 'folk'> => ({ ware: null, grant: null, aid: [], bank: null, folk: { all: 0, suit: 0, was: null } })
+export const noFunds = (): Pick<Loop, 'ware' | 'grant' | 'aid' | 'bank' | 'folk' | 'far'> => ({ ware: null, grant: null, aid: [], bank: null, folk: { all: 0, suit: 0, was: null }, far: [] })
 export const noBooks = (): Pick<Loop, 'me' | 'debt' | 'today' | 'book'> => ({ me: Object.fromEntries(MINE.map((m) => [m, 0])) as Loop['me'], debt: 0, today: {}, book: {} })
 export const noTeam = (): Team => ({ staff: {}, asked: [], report: [], paid: 0, mine: [], picked: false })
 export const noSite = (): Site => ({ built: { cells: 0, clinic: 0, staff: 0, branch: 0 }, plan: { garden: { n: 0, way: null }, annex: { n: 0, way: null }, desk: { n: 0, way: null } }, now: null, fresh: null })
@@ -561,7 +589,7 @@ export function ahead(s: Loop): { cat?: Cat; text: string }[] {
 }
 /** 「また来ます」の人が戻る日。最後の一匹だけが待っている時は、急いで支度をしてくれる */
 const backOn = (s: Loop, l: Letter): number => l.day - Math.max([0, 2, 3][planOf(s, 'desk', 1)], castOf(s).filter((c) => s.cats[c]?.at !== 'home').length === 1 ? BACK - 2 : 0)
-export const finished = (s: Loop): boolean => !s.over && castOf(s).every((c) => s.cats[c]?.at === 'home')
+export const finished = (s: Loop): boolean => !s.over && !guestsOf(s).length && castOf(s).every((c) => s.cats[c]?.at === 'home')
 /** 慣れるうちに分かったこと */
 export const known = (s: Loop, c: Cat): string[] => KNOWN[c].slice(0, Math.max(0, (s.cats[c]?.stage ?? 0) - 1))
 
@@ -581,7 +609,7 @@ const unsure = (s: Loop): Cat[] => catsAt(s, 'cell', 'hall').filter((c) => s.cat
 const prepared = (s: Loop): Pick<Loop, 'coins' | 'debt' | 'book' | 'today' | 'bank' | 'given'> => {
   // 融資が届く前に季節が変わる時は、その日に届いたことにする
   const prep = nextPrep(s), dues = duesOf(s), short = shortOf(s), lend = lentNow(s), help = short - lend, got = s.bank?.coins ?? 0
-  return { given: 0, coins: s.coins + got + short - prep - dues, debt: s.debt + lend, bank: s.bank && s.bank.left > 1 ? { ...s.bank, coins: 0, left: s.bank.left - 1 } : null,
+  return { given: 0, coins: s.coins + got + short - prep - dues, debt: s.debt + lend + giftFor(lend), bank: s.bank && s.bank.left > 1 ? { ...s.bank, coins: 0, left: s.bank.left - 1 } : null,
     book: { prep: -prep, ...(dues ? { dues: -dues } : {}), ...(got ? { bank: got } : {}), ...(lend ? { loan: lend } : {}), ...(help ? { help } : {}) }, today: {} }
 }
 /** 冬に一度の、寒い夜。何もしなくても、悪いことは起きない */
@@ -699,6 +727,11 @@ function bring(s: Loop, cat: Cat, to: 'cell' | 'foster', pace: number, best: boo
   const calm = pace + (s.site.plan.annex.n ? 50 : 0)
   return all.reduce((x, c) => note(soothe(best ? change(x, c, { hint: (['toy', 'hand', 'still'] as Way[]).find((y) => y !== TURNS[c][0].way) }) : x, c, calm), c, CAME[c].came, c === cat ? 6 : 5), t)
 }
+/** 隣の町の家族へ、送り出す。部屋が、一つ空く */
+function send(s: Loop, c: ExtraCat, pick: 0 | 1, by = false): Loop {
+  const { [c]: _, ...cats } = s.cats
+  return coin({ ...s, cats, far: [...s.far, { cat: c, pick, day: s.day, season: s.season, ...(by ? { by } : {}) }] }, 'adopt', COINS.adopt)
+}
 /** 検査。済むと、大部屋へ移る */
 function examine(s: Loop, cats: Cat[], pace: number, keep = 0): Loop {
   let t: Loop = pay(s, 'vet', vetCost(s, cats), keep)
@@ -724,7 +757,7 @@ export const introCats = (s: Loop): Cat[] => (s.scene?.k === 'fair' ? readyCats(
 
 export function step(s: Loop, a: Action): Loop {
   const idle = s.phase === 'day' && s.scene === null && s.used < SLOTS
-  const go = (scene: Scene, t: Loop = s): Loop => { const job = scene.k === 'stay' ? 'care' : scene.k; return { ...t, scene, did: { ...t.did, [scene.k]: t.did[scene.k] + 1 }, team: job === 'meet' || job === 'fair' || job === 'civic' || job === 'visit' ? t.team : { ...t.team, mine: [...t.team.mine, job] } } }
+  const go = (scene: Exclude<Scene, { k: 'send' }>, t: Loop = s): Loop => { const job = scene.k === 'stay' ? 'care' : scene.k; return { ...t, scene, did: { ...t.did, [scene.k]: t.did[scene.k] + 1 }, team: job === 'meet' || job === 'fair' || job === 'civic' || job === 'visit' ? t.team : { ...t.team, mine: [...t.team.mine, job] } } }
   const sc = s.scene
   switch (a.type) {
     case 'stay': {
@@ -748,6 +781,18 @@ export function step(s: Loop, a: Action): Loop {
     case 'fetch': {
       const room = spare(s), to = room.cell > 0 ? 'cell' : room.foster > 0 ? 'foster' : null
       return idle && to && s.cats[a.cat]?.at === 'wait' ? go({ k: 'fetch', cat: a.cat, to }, learnt(bring(s, a.cat, to, mySkill(s, 'fetch').pace, mySkill(s, 'fetch').lv >= PERK), 'fetch', 2)) : s
+    }
+    case 'take': {
+      const c = nearNext(s)
+      if (!idle || !c) return s
+      const t: Loop = { ...s, cats: { ...s.cats, [c]: { at: 'wait', spot: 0, since: s.day, came: s.day, stage: 0, grew: s.day, vet: false, tried: [], rest: 1 } } }
+      return go({ k: 'fetch', cat: c, to: 'cell' }, learnt(bring(t, c, 'cell', mySkill(s, 'fetch').pace, mySkill(s, 'fetch').lv >= PERK), 'fetch', 2))
+    }
+    case 'send': {
+      const c = a.cat
+      if (!idle || !isExtra(c) || !farReady(s).includes(c)) return s
+      const home = farHomes(c)[a.pick]
+      return { ...learnt(note(send(s, c, a.pick), c, NEAR_TEXT.went.replace('{cat}', CATS[c].name).replace('{family}', home.name), 6), 'meet', home.ok ? 3 : 1), scene: { k: 'send', cat: c, pick: a.pick } }
     }
     case 'vet': { const cats = vetCats(s); return idle && cats.length ? go({ k: 'vet', cats }, learnt(examine(s, cats, mySkill(s, 'vet').pace), 'vet', 1 + cats.length)) : s }
     case 'meet': { const letter = s.letters[a.index]; return idle && letter ? go({ k: 'meet', letter, said: null }) : s }

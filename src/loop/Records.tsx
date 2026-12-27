@@ -1,5 +1,6 @@
 import { CatFigure, sizeOf } from '../ui/CatArt.tsx'
 import { CAT_IDS, CATS, FAMILIES, FINALE, SEASONS, type Cat, type FamilyId } from './data.ts'
+import { farHomes } from './near.ts'
 import { afterOf, catsAt, dayOf, fromBefore, known, seasonIn, type Loop } from './engine.ts'
 import type { StaffId } from './staff.ts'
 import { Art } from '../ui/Art.tsx'
@@ -27,9 +28,14 @@ const bySeason = (s: Loop, cats: Cat[]): [number, Cat[]][] => Array.from({ lengt
 export const Records = ({ s }: { s: Loop }) => <>{bySeason(s, CAT_IDS.filter((c) => s.cats[c])).map(([n, cats]) => {
   const list = cats.sort((a, b) => Number(s.cats[a]!.at === 'home') - Number(s.cats[b]!.at === 'home')).map((c) => <Book key={c} s={s} c={c} />)
   return n === s.season ? <div key={n}>{list}</div> : <details key={n}><summary>{seasonName(n)}の猫<small>{cats.length}匹</small></summary>{list}</details>
-})}</>
+})}<FarList s={s} /></>
+/** 隣の町の家族へ、送り出した猫 */
+export const FarList = ({ s }: { s: Loop }) => s.far.length ? <details><summary>隣の町へ行った猫<small>{s.far.length}匹</small></summary>{s.far.map(({ cat, pick, season }) => <section key={cat}>
+  <div className="cathead"><Face cat={cat} /><div><h3>{CATS[cat].name}</h3><small>{seasonName(season)}。{farHomes(cat)[pick].name}の家族</small></div></div>
+  <ol className="diary">{s.notes.filter((n) => n.cat === cat).map((n) => <li key={n.day + n.text} className={n.rank >= 5 ? 'big' : ''}><small>{dated(s, n.day)}</small>{n.text}</li>)}</ol>
+</section>)}</details> : null
 /** 施設で家族ができた猫と、その後 */
 export const Families = ({ s }: { s: Loop }) => <>{bySeason(s, catsAt(s, 'home').filter((c) => !fromBefore(s, c))).map(([n, cats], i) => {
   const list = <ul className="mail">{cats.map((c) => <li key={c}><Face cat={c} /><p>{afterOf(s, s.cats[c]!.family!, c)}</p></li>)}</ul>
   return s.season <= FINALE ? <div key={n}>{list}</div> : <details key={n} open={i === 0}><summary>{seasonName(n)}<small>{cats.length}匹</small></summary>{list}</details>
-})}</>
+})}<FarList s={s} /></>

@@ -4,7 +4,7 @@ import { BRANCH } from './civic.ts'
 import { AID, BACKERS, KEEP, LATE, LEND, SHARES, WARE, WARE_IDS } from './funds.ts'
 import { COINS, LOAN, PREP, SEASONS, SHOP, TEXT, yen, type Goods } from './data.ts'
 import { MINE_NOTE } from './staff.ts'
-import { canLend, duesOf, lentNow, readyCoins, unvetted, keepOf, lendOpen, needNext, aidCost, backers, canAid, canMake, fee, hasCafe, madeNow, treatOf, mySkill, backNow, buildPrice, canBuild, canBuy, effectOf, foodOf, giftOf, kindOf, nextPrep, onSale, priceOf, rentOf, shortOf, siteLevel, sites, thanksOf, topOf, canPlan, madeOf, planPrice, type Action, type Book, type Flow, type Loop, type Skill } from './engine.ts'
+import { canLend, duesOf, giftFor, nearMax, lentNow, readyCoins, unvetted, keepOf, lendOpen, needNext, aidCost, backers, canAid, canMake, fee, hasCafe, madeNow, treatOf, mySkill, backNow, buildPrice, canBuild, canBuy, effectOf, foodOf, giftOf, kindOf, nextPrep, onSale, priceOf, rentOf, shortOf, siteLevel, sites, thanksOf, topOf, canPlan, madeOf, planPrice, type Action, type Book, type Flow, type Loop, type Skill } from './engine.ts'
 import { BUILD, BUILD_IDS, type Build } from './staff.ts'
 import { PLAN, PLAN_COST, PLAN_DAYS, PLAN_FROM, PLAN_IDS, PLAN_SEEN, type Plan } from './plans.ts'
 
@@ -18,7 +18,7 @@ export const SkillBar = ({ k }: { k: Skill }) => <span className="skillbar"><b>L
 /** 場面の終わりに、自分が覚えたこと */
 export const Gain = ({ s }: { s: Loop }) => s.gain ? <div className="card gain"><small>{MINE_NOTE[s.gain.m][0]}の経験　＋{s.gain.n}{s.gain.up && <strong>　Lv{mySkill(s, s.gain.m).lv}になった</strong>}</small><SkillBar k={mySkill(s, s.gain.m)} /></div> : null
 
-const FLOW: Record<Flow, string> = { gift: '寄付', cafe: 'カフェと駅前', thanks: '家族になった家からの寄付', adopt: '譲渡費用', ware: 'グッズの売り上げ', make: 'グッズを作るお金', grant: '助成金', aid: '隣の町の治療', help: '町の人の、持ち寄り', loan: '町の人と、病院から借りた', lent: '隣の町の猫を預かったお礼', food: 'ごはんと砂', rent: '家賃と光熱', keep: '建物の維持', bank: '信用金庫の融資', dues: '融資の返済', vet: '医療費', wage: 'お給料', made: '設備と建物', prep: '季節の支度', back: '返したお金', other: '町のことや、毛布' }
+const FLOW: Record<Flow, string> = { gift: '寄付', cafe: 'カフェと駅前', thanks: '家族になった家からの寄付', adopt: '譲渡費用', ware: 'グッズの売り上げ', make: 'グッズを作るお金', grant: '助成金', aid: '隣の町の治療', help: '町の人の、持ち寄り', loan: '借りた分と、待ってもらった分', lent: '隣の町の猫を預かったお礼', food: 'ごはんと砂', rent: '家賃と光熱', keep: '建物の維持', bank: '信用金庫の融資', dues: '融資の返済', vet: '医療費', wage: 'お給料', made: '設備と建物', prep: '季節の支度', back: '返したお金', other: '町のことや、毛布' }
 const signed = (n: number) => (n > 0 ? `＋${yen(n)}` : `−${yen(-n)}`)
 /** お金の出入り。入った分を先に出す */
 export function Ledger({ book }: { book: Book }) {
@@ -50,7 +50,7 @@ function Funds({ s, lack, why, act }: { s: Loop; why?: string; lack: (price: num
 /** 融資。大きくするために、自分から頼むお金 */
 function Lend({ s, act }: { s: Loop; act: (a: Action, text: string) => void }) {
   if (s.season < LEND.from || (!s.bank && !lendOpen(s))) return null
-  const kinds = <ul className="kinds"><li><strong>信用金庫の融資</strong>自分から頼む。大きくするために使う。返している間も、設備と建物を増やせる。</li><li><strong>町の人から借りる</strong>季節の支度と返済が、足りない時だけ。返し終わるまで、設備と建物は増やせない。</li><li><strong>病院の支払い待ち</strong>医療費が足りない時だけ、{yen(LATE.max)}まで。返し終わるまで、設備と建物は増やせない。</li></ul>
+  const kinds = <ul className="kinds"><li><strong>信用金庫の融資</strong>自分から頼む。大きくするために使う。返している間も、設備と建物を増やせる。</li><li><strong>町の人から借りる</strong>季節の支度と返済が、足りない時だけ。お礼に、一割を足して返す。返し終わるまで、設備と建物は増やせない。</li><li><strong>支払いを待ってもらう</strong>医療費（{yen(LATE.max)}まで）と、家賃や建物の維持が、足りない時だけ。返し終わるまで、設備と建物は増やせない。</li></ul>
   if (s.bank) return <div className="card"><span className="tagline"><strong>融資は、{s.bank.coins ? `あと${s.bank.day - s.day}日で、${yen(s.bank.coins)}が届く` : `あと${s.bank.left}回で、返し終わる`}</strong><Steps n={LEND.times - s.bank.left} of={LEND.times} /></span><small className="aside">季節が変わるたびに、{yen(s.bank.per)}を返す。返している間も、設備と建物を増やせる</small><details><summary>三つの借り方の、違い</summary>{kinds}</details></div>
   return (
     <details className="card lend"><summary>信用金庫に、融資を頼む</summary>
@@ -114,7 +114,8 @@ export function Facility({ s, act: send, back }: { s: Loop; act: (a: Action) => 
       <div className="toast" role="status">{said && <p className="learn told" key={turn}>{said}</p>}</div>
       <h1 tabIndex={-1} ref={head}>施設　Lv{lv}<small className="count">いちばん上は、Lv{topOf(s)}</small></h1>
       <p className="sum"><Icon name="coin" />今あるお金<strong>{yen(s.coins)}</strong></p>
-      {s.debt > 0 && <div className="card"><p className="tight">町の人から借りた分と、病院が待ってくれている分が、合わせて<strong>{yen(s.debt)}</strong>。毎朝{yen(LOAN.back)}ずつ返す。返し終わるまで、設備と建物は増やせない。</p><button className="primary" disabled={!backNow(s)} onClick={() => act({ type: 'repay' }, `${yen(backNow(s))}、返した。`)}>{backNow(s) ? `${yen(backNow(s))}、今返す` : '今は、返せるお金がない'}{backNow(s) < s.debt && <small>手元に{yen(LOAN.keep)}は残す</small>}</button></div>}
+      {s.debt > 0 && <div className="card"><p className="tight">町の人から借りた分と、支払いを待ってもらっている分が、合わせて<strong>{yen(s.debt)}</strong>。毎朝{yen(LOAN.back)}ずつ返す。返し終わるまで、設備と建物は増やせない。</p><button className="primary" disabled={!backNow(s)} onClick={() => act({ type: 'repay' }, `${yen(backNow(s))}、返した。`)}>{backNow(s) ? `${yen(backNow(s))}、今返す` : '今は、返せるお金がない'}{backNow(s) < s.debt && <small>手元に{yen(LOAN.keep)}は残す</small>}</button></div>}
+      {nearMax(s) > 0 && <p className="note">この広さなら、季節の猫のほかに、隣の町の猫を{nearMax(s)}匹まで迎えられる。</p>}
       <Prep s={s} />
       <Lend s={s} act={act} />
       <details className="card"><summary>毎朝の、お金の出入り<small>{day > 0 ? '＋' : day < 0 ? '−' : ''}{yen(Math.abs(day))}</small></summary>
@@ -150,7 +151,7 @@ export function Season({ s, days, pay }: { s: Loop; days: number; pay: number })
       <Share title="かかったお金の、内訳" book={s.book} of={SHARES.out} />
       <p className="sum">この季節の、差し引き<strong>{sum ? signed(sum) : yen(0)}</strong></p>
       <details className="card"><summary>すべての出入りを見る</summary><Ledger book={s.book} /></details>
-      {cost > 0 && <p className="note">{PREP.name[kindOf(s.season + 1)]}{duesOf(s) > 0 && 'と、融資の返済'}に、{yen(cost)}を使う。{short ? `足りない${yen(cost - has)}と、手元に残す${yen(LOAN.keep)}${lent === short ? 'を、町の人から借りる' : lent ? `のうち、${yen(lent)}を町の人から借り、残りは持ち寄ってもらう` : 'は、町の人が持ち寄ってくれる'}。${s.debt + lent ? '返し終わるまで、設備と建物は増やせない。' : ''}` : `${yen(has - cost)}を、次の季節へ持っていける。`}</p>}
+      {cost > 0 && <p className="note">{PREP.name[kindOf(s.season + 1)]}{duesOf(s) > 0 && 'と、融資の返済'}に、{yen(cost)}を使う。{short ? `足りない${yen(cost - has)}と、手元に残す${yen(LOAN.keep)}${lent === short ? 'を、町の人から借りる' : lent ? `のうち、${yen(lent)}を町の人から借り、残りは持ち寄ってもらう` : 'は、町の人が持ち寄ってくれる'}。${s.debt + lent ? '返し終わるまで、設備と建物は増やせない。' : ''}${lent ? `お礼を足して、返すのは${yen(lent + giftFor(lent))}。` : ''}` : `${yen(has - cost)}を、次の季節へ持っていける。`}</p>}
     </>
   )
 }

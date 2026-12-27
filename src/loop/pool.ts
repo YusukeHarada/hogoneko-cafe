@@ -2,9 +2,10 @@
 // 部品の数や順番を変えると、組み合わせが変わり、続きから遊ぶ人の猫も変わる。言葉の直しだけなら、変わらない
 import type { Move, Place, Shape, State } from './data.ts'
 import type { Need, NewLife } from './more.ts'
-import { ACTS, DAYS_OF, EVENING, FLOOR, FROM, HOUSES, KNOW, LIVELY, LIVES, MEET, NAMES, NOD, NOTE, PASS, REST, SURNAMES, TURN, TWINS, type Age } from './parts.ts'
+import { ACTS, DAYS_OF, EVENING, EXTRA_NAMES, FLOOR, FROM, HOUSES, KNOW, LIVELY, LIVES, MEET, NAMES, NOD, NOTE, PASS, REST, SURNAMES, TURN, TWINS, type Age } from './parts.ts'
 
-export type PoolCat = `k${number}`
+/** k は季節の六匹、x は隣の町の猫 */
+export type PoolCat = `k${number}` | `x${number}`
 export type PoolFamily = `f${number}`
 /** 新しく描いた八つの毛色。fur は抜け毛、eye は暗がりの目の色 */
 export const COATS = {
@@ -38,6 +39,8 @@ const second = (age: Age, one: Need, not: Need[] = []): Need => {
   pairs.set(key(n), few + 1)
   return n
 }
+/** 組ごとの、もう使った部品 */
+const takens: Set<unknown>[] = []
 const names = [...NAMES], coats = Object.keys(COATS) as Coat[]
 export const POOL = {} as Record<PoolCat, NewLife>
 export const POOL_IDS: PoolCat[] = []
@@ -47,7 +50,9 @@ export const TWIN = {} as Record<string, string>
 export const setOf = (c: PoolCat): { kind: number; set: number } => { const n = Number(c.slice(1)); return { kind: Math.floor(n / (PER * YEARS)), set: Math.floor(n / PER) % YEARS } }
 
 for (let kind = 0; kind < 4; kind++) for (let set = 0; set < YEARS; set++) {
-  const taken = new Set<unknown>(), ids = Array.from({ length: PER }, (_, i): PoolCat => `k${(kind * YEARS + set) * PER + i}`)
+  const taken = new Set<unknown>()
+  takens.push(taken)
+  const ids = Array.from({ length: PER }, (_, i): PoolCat => `k${(kind * YEARS + set) * PER + i}`)
   let shy = false
   ids.forEach((id, i) => {
     const twin = kind === 0 && i < 2 ? TWINS[set] : null, [name] = names.splice(roll(names.length), 1)
@@ -81,6 +86,33 @@ for (let kind = 0; kind < 4; kind++) for (let set = 0; set < YEARS; set++) {
     POOL_IDS.push(id)
   })
   if (kind === 0) { TWIN[ids[0]] = ids[1]; TWIN[ids[1]] = ids[0] }
+}
+
+/** 隣の町の猫。一つの季節に四匹。はじめの二組は、結びの前の夏と秋。その先は、季節の六匹の組と同じ順。上の九十六匹が変わらないように、後から、別の数の並びで組み立てる */
+export const EXTRA_PER = 4
+export const EXTRA_IDS: PoolCat[] = []
+/** 上の八色の残りと、前からいる四匹に似た毛色 */
+const LIKE: Record<string, { fur: string; eye: string }> = { goma: { fur: '#8a9099', eye: '#d9b84e' }, kinako: { fur: '#ecd0a2', eye: '#8fae66' }, monaka: { fur: '#b98a5e', eye: '#d6b04c' }, kurumi: { fur: '#8a7d7c', eye: '#c9b75a' } }
+const more = seq(20261227), extraNames = [...EXTRA_NAMES]
+/** まだ使っていない部品から。残っていなければ、使った物からも */
+const choose = <T,>(list: readonly T[], taken: Set<unknown>, ok: (x: T) => boolean = () => true): T => { const fit = list.filter(ok), left = fit.filter((x) => !taken.has(x)), all = left.length ? left : fit, x = all[more(all.length)]; taken.add(x); return x }
+for (let block = 0; block < 2 + 4 * YEARS; block++) {
+  const kind = block < 2 ? block + 1 : Math.floor((block - 2) / YEARS), taken = block < 2 ? new Set<unknown>() : takens[block - 2]
+  for (let i = 0; i < EXTRA_PER; i++) {
+    const id: PoolCat = `x${block * EXTRA_PER + i}`, name = extraNames[block * EXTRA_PER + i], from = choose(FROM, taken, (f) => f.kind === undefined || f.kind === kind), { age } = from
+    const one: Need = from.need ?? FIT[age][more(FIT[age].length)], rest = FIT[age].filter((n) => n !== one && !AWAY.some(([a, b]) => (a === one && b === n) || (a === n && b === one))), needs: [Need, Need] = [one, rest[more(rest.length)]]
+    const usual: State = needs.includes('play') || age === 'k' ? 'play' : needs.includes('company') ? 'pet' : age === 's' ? 'sleep' : needs.includes('quiet') ? 'calm' : (['pet', 'calm', 'sleep'] as const)[more(3)]
+    const own = coats.filter((c) => !taken.has(c)), look = own.length ? choose(own, taken) : choose(Object.keys(LIKE), taken), lively = usual === 'play'
+    POOL[id] = {
+      name, season: kind, usual, note: choose(NOTE[usual], taken), age, look, acts: { floor: choose(FLOOR[usual], taken) },
+      rest: choose(REST, taken), fresh: choose(lively ? LIVELY.a : LIVELY.q, taken), night: choose(EVENING, taken), meets: Object.fromEntries((Object.keys(MEET) as State[]).map((k) => [k, choose(MEET[k], taken)])) as Record<State, string>,
+      call: from.call, came: from.came, turns: [choose(TURN[0], taken), choose(TURN[1], taken), choose(TURN[2], taken)],
+      known: needs.map((n) => n === 'care' && from.care ? from.care : choose(KNOW[n], taken, ([fit]) => fit.includes(age))[1]) as [string, string], needs,
+      nod: `${name}は、${choose(NOD, taken)}`, after: choose(LIVES[needs[0]], taken), ...(COATS[look as Coat] ?? LIKE[look]),
+      poses: usual === 'play' ? { [`${id}:floor`]: ['jump', 'dash'] } : usual === 'pet' ? { [`${id}:floor`]: ['rub', 'nuzzle'] } : usual === 'sleep' ? { [`${id}:floor`]: ['asleep', 'still'] } : {},
+    }
+    EXTRA_IDS.push(id)
+  }
 }
 
 export interface PoolHome { name: string; season: number; looks: string[]; facts: [string, string]; idle: string }
