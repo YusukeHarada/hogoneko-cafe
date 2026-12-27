@@ -9,7 +9,7 @@ import { PLAN, PLAN_COST, PLAN_DAYS, PLAN_FROM, PLAN_IDS, PLAN_NEWSDAY, type Pla
 import { AID, BACKERS, GRANT, KEEP, LEND, WARE, type Ware, LATE } from './funds.ts'
 import { ACTS, FLOOR, LIVELY, MEET, MIX, REGULAR } from './parts.ts'
 import { PER, POOL, POOL_IDS, setOf, TWIN, YEARS, type PoolCat } from './pool.ts'
-import { AFTER, AGAIN, ALONE, BACK, BOOTHS, CALLS, CALLS_EMPTY, CALLS_NEXT, CAME, CAT_IDS, CATS, CLOSER, COINS, COLD, COME_BACK, COVER, FAIR, FAMILIES, FAMILY_IDS, FRESH, FINALE, FRIENDS, GUESTS, HELP, HOME, KNOWN, LAST, LETTER, LOAN, MEETS, MORE, NEWS, NIGHT, OUT, OVER_DAYS, OVER_FROM, PAIRS, prepCost, ROOM, seasonOf, SEASONS, SETTLE, SHOP, SHOP_IDS, SLOTS, SPARE, STATE_IDS, TEXT, TRIAL, TURNS, VISIT, WAYS, type Cat, type FamilyId, type Goods, type OldCat, type Place, type State, type Way } from './data.ts'
+import { AFTER, AGAIN, ALONE, BACK, BOOTHS, CALLS, CALLS_EMPTY, CALLS_NEXT, CAME, CAT_IDS, CATS, CLOSER, COINS, COLD, COME_BACK, COVER, FAIR, FAMILIES, FAMILY_IDS, FRESH, FINALE, FRIENDS, GUESTS, HELP, HOME, KNOWN, LAST, LETTER, LOAN, MEETS, MORE, NEWS, NIGHT, OUT, OVER_DAYS, OVER_FROM, PAIRS, prepCost, ROOM, seasonOf, SEASONS, SETTLE, SHOP, SHOP_IDS, SLOTS, SPARE, STATE_IDS, TEXT, TRIAL, TURNS, VISIT, WAYS, yen, type Cat, type FamilyId, type Goods, type OldCat, type Place, type State, type Way } from './data.ts'
 
 /** wait 迎えを待っている / foster 預かりさんの家 / cell 個室 / hall 大部屋 / branch 駅前の部屋 / trial トライアル / home 家族 */
 export type Where = 'wait' | 'foster' | 'cell' | 'hall' | 'branch' | 'trial' | 'home'
@@ -139,7 +139,7 @@ export interface Loop {
   book: Book
   /** 今カフェに置いているグッズと、残りの数 */
   ware: { k: Ware; left: number } | null
-  /** 助成金。申し込んだ季節と、届く日と、枚数。届いた後は 0 枚 */
+  /** 助成金。申し込んだ季節と、届く日と、額。届いた後は 0 */
   grant: { season: number; day: number; coins: number } | null
   /** 隣の町の治療を手伝った季節 */
   aid: number[]
@@ -248,7 +248,7 @@ export const planOf = (s: Loop, p: Plan, way: 0 | 1): number => { const x = s.si
 /** その設備が n 段階の時の効き目。画面にそのまま出す */
 export function effectOf(was: Loop, g: Goods, n: number): string {
   const s: Loop = { ...was, goods: { ...was.goods, [g]: n } }
-  return g === 'cell' ? `${roomOf(s).cell}部屋` : g === 'hall' ? `寝床${roomOf(s).hall}` : g === 'foster' ? `${roomOf(s).foster}匹まで` : g === 'fund' ? `一匹${fee(s)}枚、治療は${treatOf(s)}枚` : g === 'seat' ? `合う組から${teaOf(s, mySkill(s, 'cafe').pace, true)}枚` : SHOP[g].effect[n]
+  return g === 'cell' ? `${roomOf(s).cell}部屋` : g === 'hall' ? `寝床${roomOf(s).hall}` : g === 'foster' ? `${roomOf(s).foster}匹まで` : g === 'fund' ? `一匹${yen(fee(s))}、治療は${yen(treatOf(s))}` : g === 'seat' ? `合う組から${yen(teaOf(s, mySkill(s, 'cafe').pace, true))}` : SHOP[g].effect[n]
 }
 /** 寄付を続けてくれる人の数。この一年に暮らしの合う家へ送り出した猫と、町への活動と、隣の町の手伝いで増える */
 export const backers = (s: Loop): number => { const from = s.starts[Math.max(0, s.season - BACKERS.seasons + 1)]; return catsAt(s, 'home').filter((c) => s.cats[c]!.fit !== false && s.cats[c]!.since >= from).length + ACT_IDS.reduce((n, a) => n + rounds(s, a), 0) + s.aid.filter((x) => x > s.season - BACKERS.seasons).length * BACKERS.aid }
@@ -446,7 +446,8 @@ function tidings(s: Loop): Pick<Civic, 'echo' | 'news'> {
   return { echo, news: act ? CIVIC[act].news[(s.season + ACT_IDS.indexOf(act)) % CIVIC[act].news.length] : plan ? PLAN[plan].news[s.season % PLAN[plan].news.length] : null }
 }
 /** 第1章の結果。elders は家に残った猫、gone は送り出した猫とその家 */
-export interface Origin { elders: Elder[]; gone: { cat: Elder; family: FamilyId; lent: boolean }[] }
+/** coins は、第1章の貯金から、施設に引き継ぐお金 */
+export interface Origin { coins?: number; elders: Elder[]; gone: { cat: Elder; family: FamilyId; lent: boolean }[] }
 /** 第1章の猫が来た時の様子。すみは、場所が変わって、また少し隠れている */
 const ARRIVE: Record<Elder, number> = { mugi: 3, sumi: 1, kohaku: 3, kiji: 2 }
 /** 腕前と帳面の、はじめ */
@@ -455,9 +456,9 @@ export const noBooks = (): Pick<Loop, 'me' | 'debt' | 'today' | 'book'> => ({ me
 export const noTeam = (): Team => ({ staff: {}, asked: [], report: [], paid: 0, mine: [], picked: false })
 export const noSite = (): Site => ({ built: { cells: 0, clinic: 0, staff: 0, branch: 0 }, plan: { garden: { n: 0, way: null }, annex: { n: 0, way: null }, desk: { n: 0, way: null } }, now: null, fresh: null })
 export const noCivic = (): Civic => ({ chose: { foster: [], spay: [], school: [] }, last: { foster: -1, spay: -1, school: -1 }, echo: null, news: null })
-export function newLoop(seed: number, { elders, gone }: Origin = { elders: ['mugi', 'sumi'], gone: [] }): Loop {
+export function newLoop(seed: number, { elders, gone, coins }: Origin = { elders: ['mugi', 'sumi'], gone: [] }): Loop {
   const life = (to: Partial<Life>): Life => ({ at: 'hall', spot: 0, since: 1, came: 1, stage: 3, grew: 1, vet: true, tried: [], rest: 0, ...to })
-  const s: Loop = { v: 2, seed, day: 0, coins: COINS.start, used: 0, phase: 'day', scene: null,
+  const s: Loop = { v: 2, seed, day: 0, coins: Math.max(COINS.start, coins ?? 0), used: 0, phase: 'day', scene: null,
     cats: { ...Object.fromEntries(elders.map((c, spot) => [c, life({ spot, stage: ARRIVE[c] })])), ...Object.fromEntries(gone.map(({ cat, family, lent }) => [cat, life({ at: 'home', since: BEFORE, came: BEFORE, grew: BEFORE, family, ...(lent ? { lent } : {}) })])) },
     calls: 0, called: 0, letters: [], later: [], season: 0, starts: [1], over: null, overs: 0, chill: -1, friends: [],
     goods: { cell: 0, hall: 0, foster: 0, den: 0, tower: 0, board: 0, fund: 0, stock: 0, seat: 0, town: 0 }, bought: false, mail: [], guests: [], opened: false, fairs: 0, did: { stay: 0, fetch: 0, vet: 0, meet: 0, cafe: 0, fair: 0, civic: 0, visit: 0 }, team: noTeam(), site: noSite(), civic: noCivic(), ...noBooks(), ...noFunds(),

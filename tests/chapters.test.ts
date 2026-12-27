@@ -60,7 +60,7 @@ describe('第2章 町の相談', () => {
 describe('第1章から、保護施設へ', () => {
   const s: GameState = { ...newGame(), rescue: 'accept', places: { mugi: 'formal', sumi: 'home', kohaku: 'self' }, trials: [sent('mugi', 'miura', 'formal')] }
   it('家に残った猫は施設へ、送り出した猫は写真に。引き取った猫は入らない', () => {
-    expect(originOf(s)).toEqual({ elders: ['sumi', 'kiji'], gone: [{ cat: 'mugi', family: 'miura', lent: false }] })
+    expect(originOf(s)).toMatchObject({ elders: ['sumi', 'kiji'], gone: [{ cat: 'mugi', family: 'miura', lent: false }] })
     const l = later(s)
     expect(l.shelter.cats.sumi).toMatchObject({ at: 'hall', vet: true })
     expect(l.shelter.cats.mugi).toMatchObject({ at: 'home', family: 'miura' })

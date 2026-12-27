@@ -47,6 +47,9 @@ export const TALKS: Record<Guest, Record<Resident, { go?: string; after?: string
 export const STORY = {
   spring: { title: '保護施設', lines: ['ひとりで預かれる数には、限りがあった。', '人の暮らす場所と分けて、小さな施設をつくった。個室が二つと、大部屋がひとつ。', '十匹をこえるかもしれない。役所に相談して、届けを出した。'] },
   springLate: '季節がひとつ過ぎて、準備が整った。',
+  /** 第1章の貯金の残りか、町の人の持ち寄り */
+  fund: '施設をつくって、手元に{coins}が残った。猫のごはんと医療に、大事に使う。',
+  fundSmall: '施設をつくって、手元に{coins}が残った。町の人が、足りない分を持ち寄ってくれた。',
   /** 第1章から来た猫と、もう家族がいる猫 */
   elders: '{names}も、一緒に施設へ移った。ここで、家族を探す。',
   gone: '壁には、送り出した{names}の写真を貼った。',

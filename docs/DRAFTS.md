@@ -568,6 +568,8 @@
 - STORY.spring.lines 2：人の暮らす場所と分けて、小さな施設をつくった。個室が二つと、大部屋がひとつ。
 - STORY.spring.lines 3：十匹をこえるかもしれない。役所に相談して、届けを出した。
 - STORY.springLate：季節がひとつ過ぎて、準備が整った。
+- STORY.fund：施設をつくって、手元に{coins}が残った。猫のごはんと医療に、大事に使う。
+- STORY.fundSmall：施設をつくって、手元に{coins}が残った。町の人が、足りない分を持ち寄ってくれた。
 - STORY.elders：{names}も、一緒に施設へ移った。ここで、家族を探す。
 - STORY.gone：壁には、送り出した{names}の写真を貼った。
 - STORY.bridge.title：会える場所がない
@@ -1389,10 +1391,10 @@
 - SHOP.stock.name：ごはんと砂の棚
 - SHOP.stock.note：まとめて買えて、毎朝の支払いが減る
 - SHOP.stock.effect 1：そのまま
-- SHOP.stock.effect 2：毎朝2枚安い
-- SHOP.stock.effect 3：毎朝4枚安い
-- SHOP.stock.effect 4：毎朝6枚安い
-- SHOP.stock.effect 5：毎朝8枚安い
+- SHOP.stock.effect 2：毎朝2,000円安い
+- SHOP.stock.effect 3：毎朝4,000円安い
+- SHOP.stock.effect 4：毎朝6,000円安い
+- SHOP.stock.effect 5：毎朝8,000円安い
 - SHOP.seat.name：カフェの席
 - SHOP.seat.note：暮らしの合う猫に会えた組が、長くいてくれる
 - SHOP.town.name：町の猫の手術

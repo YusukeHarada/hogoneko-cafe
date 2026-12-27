@@ -76,7 +76,7 @@ const ShopPanel = ({ s, setSpot }: { s: GameState; setSpot: (s: Spot) => void })
     <h1>猫の部屋の予定地</h1>
     <p>{SHOP_STAGES[shopStage(s.day)].text}</p>
     <button onClick={() => setSpot({ kind: 'decor', held: null, last: null })}><Icon name="hand" />模様替えをする</button>
-    <p>月末の支払いの後に{MONEY.goal}万円が残れば、保護施設をつくれる。</p>
+    <p>月末の支払いの後に{MONEY.goal}万円が残れば、保護施設をつくれる。払った猫の医療費は、後から助成金で戻り、残りは施設の最初のお金になる。</p>
     <p className="note">今の貯金は{money(s)}万円。</p>
   </>
 )

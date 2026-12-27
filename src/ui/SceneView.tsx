@@ -15,7 +15,8 @@ import {
 } from '../game/engine.ts'
 import { fixOf } from '../game/arrange.ts'
 import { Families } from '../loop/Records.tsx'
-import { SEASONS } from '../loop/data.ts'
+import { COINS, SEASONS } from '../loop/data.ts'
+import { fundOf, refundOf } from '../game/chapters.ts'
 import { canGoOn, kindOf } from '../loop/engine.ts'
 import { endingLines, letterFor, letterTargets, placedTrial } from '../game/letters.ts'
 import { canOpen, hasRoom, keepCost } from '../game/rules.ts'
@@ -152,7 +153,15 @@ export function SceneView({ s, act, restart, imagine, held, setHeld }: Props) {
             {keep !== 0 && <><dt>家と預かり先の猫</dt><dd>{keep}万円</dd></>}
             <dt>支払いの後</dt><dd><strong>{after}万円</strong></dd>
           </dl>
-          <p>{canOpen(after) ? `施設づくりに必要な${MONEY.goal}万円が、手元に残る。` : `施設づくりに必要な${MONEY.goal}万円には、少し足りない。施設は、次の季節に延ばすことにした。`}</p>
+          <p>{canOpen(after) ? `施設づくりに必要な${MONEY.goal}万円が、手元に残る。` : `施設づくりに必要な${MONEY.goal}万円には、少し足りない。施設づくりは次の季節に延ばして、助成金を待つことにした。`}</p>
+          <h2>施設の、最初のお金</h2>
+          <dl className="ledger">
+            <dt>残った貯金</dt><dd>{after}万円</dd>
+            <dt>猫の医療費の、助成金</dt><dd>＋{refundOf(s)}万円</dd>
+            <dt>施設をつくるお金</dt><dd>−{MONEY.goal}万円</dd>
+            {after + refundOf(s) - MONEY.goal < COINS.start / 10 && <><dt>町の人の、持ち寄り</dt><dd>＋{COINS.start / 10 - (after + refundOf(s) - MONEY.goal)}万円</dd></>}
+            <dt>手元に残る</dt><dd><strong>{fundOf(s, after) / 10}万円</strong></dd>
+          </dl>
           {next()}
         </>
       )

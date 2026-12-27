@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Icon } from '../ui/Icon.tsx'
 import { canHost, comes, crew, dutyOf, hasCafe, mySkill, newFaces, nextVisit, openSeats, seats, skillOf, type Action, type Loop } from './engine.ts'
 import { Who } from './Records.tsx'
-import { COINS } from './data.ts'
+import { COINS, yen } from './data.ts'
 import { SkillBar } from './Site.tsx'
 import { JOB, JOBS, MINE, MINE_NOTE, PAPERS, PERK, STAFF, type Job, type StaffId } from './staff.ts'
 
@@ -17,7 +17,7 @@ const Sort = ({ by, set }: { by: Order; set: (o: Order) => void }) => <div class
 /** 見比べる札。仕事ごとの腕前を、レベルで出す。色の付いた札は、Lv3 から上 */
 const Sheet = ({ s, w }: { s: Loop; w: StaffId }) => (
   <span className="person">
-    <span className="tagline"><strong>{STAFF[w].name}</strong><small>{STAFF[w].wage ? `働いた日に${STAFF[w].wage}枚` : 'お金はかからない'}</small></span>
+    <span className="tagline"><strong>{STAFF[w].name}</strong><small>{STAFF[w].wage ? `働いた日に${yen(STAFF[w].wage)}` : 'お金はかからない'}</small></span>
     <small>{STAFF[w].was}</small>
     <span className="can">{JOBS.filter((j) => j !== 'branch').map((j) => { const { lv } = skillOf(s, w, j); return <small key={j} className={lv > 2 ? 'yes' : ''}>{JOB[j].name} Lv{lv}</small> })}</span>
   </span>
@@ -36,7 +36,7 @@ export function Start({ s, act }: { s: Loop; act: (a: Action) => void }) {
       <Sort by={by} set={setBy} />
       <div role="group" aria-label="来てもらう人">{all.map((w) => { const on = picked.includes(w); return <button key={w} className={`card row pick${on ? ' mine' : ''}`} aria-pressed={on} disabled={!on && picked.length >= max} onClick={() => setPicked(on ? picked.filter((x) => x !== w) : [...picked, w])}><Who who={w} /><Sheet s={s} w={w} /></button> })}</div>
       <Guide who={picked} />
-      <dl className="purse"><dt>みんなが働いた日の、お給料</dt><dd>{sum}枚</dd><dt>施設に入るお金</dt><dd>一日{COINS.spring}枚</dd><dt>今あるお金</dt><dd>{s.coins}枚</dd><dt>家賃と光熱<small>{COINS.wait}日目までは、かからない</small></dt><dd>一日{COINS.rent}枚</dd><dt>ごはんと砂</dt><dd>一匹、一日{COINS.food}枚</dd><dt>医療費<small>持病のある猫は、治療が＋{COINS.treat}枚</small></dt><dd>一匹{COINS.vet}枚</dd></dl>
+      <dl className="purse"><dt>みんなが働いた日の、お給料</dt><dd>{yen(sum)}</dd><dt>施設に入るお金</dt><dd>一日{yen(COINS.spring)}</dd><dt>今あるお金<small>{s.coins > COINS.start ? '施設をつくった後に残った、第1章の貯金' : '第1章の貯金と、町の人の持ち寄り'}</small></dt><dd>{yen(s.coins)}</dd><dt>家賃と光熱<small>{COINS.wait}日目までは、かからない</small></dt><dd>一日{yen(COINS.rent)}</dd><dt>ごはんと砂</dt><dd>一匹、一日{yen(COINS.food)}</dd><dt>医療費<small>持病のある猫は、治療が＋{yen(COINS.treat)}</small></dt><dd>一匹{yen(COINS.vet)}</dd></dl>
       <p className="note">だれでも、どの仕事もできる。Lvが高いほど、一日に多くはかどる。働くほど、Lvは上がる。</p>
       <p className="note">お給料がかかるのは、仕事のあった日だけ。足りない日は、休んでもらう。カフェは夏から。</p>
       <p className="note">{PAPERS}</p>
@@ -68,7 +68,7 @@ export function Team({ s, act, back, own = false }: { s: Loop; act: (a: Action) 
     </div>
     return (
       <>
-        <div className="cathead"><Who who={who} /><div><h1>{STAFF[who].name}</h1><small>{STAFF[who].was}{STAFF[who].wage > 0 && `。働いた日に${STAFF[who].wage}枚`}</small></div></div>
+        <div className="cathead"><Who who={who} /><div><h1>{STAFF[who].name}</h1><small>{STAFF[who].was}{STAFF[who].wage > 0 && `。働いた日に${yen(STAFF[who].wage)}`}</small></div></div>
         <h2 className="ask">ふだんの担当</h2>{pick(false, h.duty)}
         {today && h.duty !== 'off' && <><h2 className="ask">今日だけ、変える</h2>{pick(true, now)}</>}
         <ul className="facts skill">{jobsOf(s).map((j) => { const k = skillOf(s, who, j); return <li key={j}><strong>{JOB[j].name}</strong><SkillBar k={k} /><small>{JOB[j].what}が、{k.pace}%{j === 'cafe' && !hasCafe(s) && '（夏から）'}{k.lv >= PERK ? `。${JOB[j].perk}` : ''}</small></li> })}</ul>
