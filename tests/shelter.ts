@@ -19,7 +19,7 @@ export const slotsOf = (s: Loop): Action[] => [
 export function optionsOf(s: Loop): Action[] {
   const sc = s.scene
   if (sc?.k === 'stay' && !sc.way) return WAY_IDS.filter((w) => !s.cats[sc.cat]!.tried.includes(w) && s.cats[sc.cat]!.hint !== w).map((way) => ({ type: 'way', way }))
-  if (sc?.k === 'meet' && !sc.said) return [{ type: 'reply', yes: true }, { type: 'reply', yes: true, both: true }, { type: 'reply', yes: false }]
+  if (sc?.k === 'meet' && !sc.said) return [{ type: 'reply', yes: true }, { type: 'reply', yes: true, both: true }, { type: 'reply', yes: false }, ...(sc.rival ? [{ type: 'reply', yes: true, to: 1 }, { type: 'reply', yes: true, both: true, to: 1 }] as Action[] : [])]
   if (sc?.k === 'fair' && sc.said.length < sc.families.length && introCats(s).length) return [null, ...introCats(s)].map((cat) => ({ type: 'intro', cat }))
   if ((sc?.k === 'civic' || sc?.k === 'visit') && sc.pick === null) return [{ type: 'say', pick: 0 }, { type: 'say', pick: 1 }]
   if (sc) return [{ type: 'close' }]
@@ -45,7 +45,7 @@ export function day(s: Loop, roll: (n: number) => number, pick: (o: Action[]) =>
     const sc = s.scene
     if (sc?.k === 'stay' && !sc.way) { const left = WAY_IDS.filter((w) => !s.cats[sc.cat]!.tried.includes(w) && s.cats[sc.cat]!.hint !== w); s = step(s, { type: 'way', way: left[roll(left.length)] }) }
     if (s.scene?.k === 'civic' || s.scene?.k === 'visit') s = step(s, { type: 'say', pick: roll(2) as 0 | 1 })
-    if (s.scene?.k === 'meet') s = step(s, { type: 'reply', yes: roll(5) > 0 })
+    if (s.scene?.k === 'meet') s = step(s, { type: 'reply', yes: roll(5) > 0, to: s.scene.rival ? roll(2) as 0 | 1 : 0 })
     while (s.scene?.k === 'fair' && s.scene.said.length < s.scene.families.length) { const l = introCats(s); s = step(s, { type: 'intro', cat: l.length ? l[roll(l.length)] : null }) }
     s = step(s, { type: 'close' })
   }

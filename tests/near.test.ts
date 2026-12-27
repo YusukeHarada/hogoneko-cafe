@@ -80,6 +80,6 @@ describe('足りない朝と、借りたお金', () => {
   })
   it('町の人から借りると、お礼を足して返す', () => {
     const s: E.Loop = { ...start, phase: 'end', coins: 0, bank: null, debt: 0 }, t = E.step(s, { type: 'season' }), lend = E.lentNow(s)
-    expect([t.book.loan, t.debt]).toEqual([lend, lend + E.giftFor(lend) - LOAN.back]); expect(E.giftFor(lend)).toBeGreaterThan(0)
+    expect([t.book.loan, t.debt]).toEqual([lend, lend + E.giftFor(lend) + (t.today.back ?? 0)]); expect(E.giftFor(lend)).toBeGreaterThan(0)
   })
 })

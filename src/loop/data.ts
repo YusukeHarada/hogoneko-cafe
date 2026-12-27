@@ -284,6 +284,8 @@ export const BOOTHS = 4
 export const TRIAL = 3
 /** 「また来ます」と言った人が戻るまで、ひとりで慣れるまで */
 export const BACK = 5
+/** 選ばなかった人から、ほかの猫への手紙が届くまで */
+export const NEXT = 2
 export const SETTLE = 5
 /** 掲示の写真を見て、手紙が届く間 */
 export const LETTER = 4

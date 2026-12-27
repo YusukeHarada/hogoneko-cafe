@@ -44,6 +44,10 @@ function choose(s: L, b: Bot, r: (n: number) => number): E.Action {
 function scene(s: L, b: Bot, r: (n: number) => number): L {
   const sc = s.scene
   if (sc?.k === 'stay' && !sc.way) { const l = s.cats[sc.cat]!, left = WAY_IDS.filter((w) => !l.tried.includes(w) && l.hint !== w); return E.step(s, { type: 'way', way: b.think ? TURNS[sc.cat][l.stage].way : left[r(left.length)] }) }
+  if (sc?.k === 'meet' && !sc.said && sc.rival) {
+    const fit = [sc.letter, sc.rival.letter].findIndex((l) => E.goes(s, l, !!E.partner(s, l.cat, l.family)))
+    return E.step(s, { type: 'reply', yes: !b.think || fit >= 0, both: true, to: (b.think ? Math.max(fit, 0) : r(2)) as 0 | 1 })
+  }
   if (sc?.k === 'meet' && !sc.said) return E.step(s, { type: 'reply', yes: !b.think || E.goes(s, sc.letter, !!E.partner(s, sc.letter.cat, sc.letter.family)), both: true })
   if (sc?.k === 'fair' && sc.said.length < sc.families.length && E.introCats(s).length) {
     const cats = E.introCats(s), family = sc.families[sc.said.length], fit = cats.find((c) => E.goes(s, { family, cat: c }, !!E.partner(s, c, family)))

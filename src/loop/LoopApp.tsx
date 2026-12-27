@@ -7,7 +7,7 @@ import { lookOf } from '../ui/CatArt.tsx'
 import { Icon, type IconName } from '../ui/Icon.tsx'
 import type { Free } from '../ui/World.tsx'
 import { CAME, CATS, COINS, COLD, FAMILIES, FINALE, LAST, LAST_DAY, OUT, PREP, SEASONS, STAGE_SHORT, TEXT, TURNS, WAY_IDS, WAYS, yen, type Cat, type FamilyId } from './data.ts'
-import { duesOf, readyCoins, farReady, guestsOf, nearDone, nearMax, nearNext, fee, needNext, ahead, answerOf, billOf, grantOf, sick, asksOf, away, byPhoto, cafeCats, canBuild, canBuy, canPlan, madeOf, castOf, catsAt, coldNight, finished, fromBefore, formalOf, handed, hasCafe, headline, introCats, isFair, kindOf, known, lentDays, lentPay, lively, mateOf, mySkill, namesOf, newFaces, onDuty, dutyOf, partner, civicCost, civics, onSale, onTrial, pairOf, postCats, readyCats, rounds, replyOf, siteLevel, sites, skillOf, spare, stayCats, tired, toFair, vetCats, vetCost, waiting, type Action, type Loop } from './engine.ts'
+import { duesOf, readyCoins, farReady, guestsOf, nearDone, nearMax, nearNext, fee, needNext, ahead, answerOf, billOf, grantOf, sick, asksLeft, asksOf, away, byPhoto, cafeCats, canBuild, canBuy, canPlan, madeOf, castOf, catsAt, coldNight, finished, fromBefore, formalOf, handed, hasCafe, headline, introCats, isFair, kindOf, known, lentDays, lentPay, lively, mateOf, mySkill, namesOf, newFaces, onDuty, dutyOf, partner, civicCost, civics, onSale, onTrial, pairOf, postCats, readyCats, rounds, replyOf, siteLevel, sites, skillOf, spare, stayCats, tired, toFair, vetCats, vetCost, waiting, type Action, type Loop } from './engine.ts'
 import { Facility, Gain, Ledger, Season } from './Site.tsx'
 import { JOB, MINE, MINE_NOTE, SAID, STAFF, type Job } from './staff.ts'
 import { ASKS } from './visit.ts'
@@ -127,7 +127,7 @@ function Morning({ s, act, setMenu }: { s: Loop; act: (a: Action) => void; setMe
         {stays.length > 0 && <Tile icon="hand" title="そばにいる" note={shyest ? `まだ慣れていない猫が、${shyest}匹` : '写真を撮って、紹介する'} onClick={() => setMenu('stay')} />}
         {waits.length > 0 && <Tile icon="phone" title="迎えに行く" note={spare(s).cell > 0 ? by('fetch', `迎えを待つ猫が、${waits.length}匹`) : spare(s).foster > 0 ? '個室は満室。預かりさんに頼める' : '今は、部屋がいっぱい'} onClick={() => setMenu('calls')} />}
         {vets.length > 0 && <Tile icon="umbrella" title="検査をする" note={by('vet', `往診を頼む。${namesOf(vets)}で、${yen(vetCost(s))}${s.coins < vetCost(s) ? s.season >= LATE.from && s.debt < LATE.max ? '。足りない分は、病院が支払いを待ってくれる' : '。足りない分は、町の人が出してくれる' : ''}`)} onClick={() => act({ type: 'vet' })} />}
-        {s.letters.length > 0 && <Tile icon="letter" title="面会をする" note={`会いたいという手紙が、${s.letters.length}通`} onClick={() => setMenu('letters')} />}
+        {s.letters.length > 0 && <Tile icon="letter" title="面会をする" note={`会いたいという手紙が、${s.letters.length}通${s.letters.some((l, i) => s.letters.some((x, j) => j > i && x.cat === l.cat)) ? '。見比べられる猫がいる' : ''}`} onClick={() => setMenu('letters')} />}
         {isFair(s) && s.fairs < s.day / 7 && readyCats(s).length > 0 && <Tile icon="people" title="譲渡会へ行く" note={`今日だけ。${readyCats(s).filter((c) => !byPhoto(s, c)).length}匹${readyCats(s).some((c) => byPhoto(s, c)) ? `と、写真${readyCats(s).filter((c) => byPhoto(s, c)).length}枚` : 'が行ける'}`} onClick={() => act({ type: 'fair' })} />}
         {!s.opened && cafes.length > 0 && <Tile icon="door" title="カフェを開く" note={by('cafe', s.guests.map(nameOf).join('、'))} onClick={() => setMenu('cafe')} />}
         {farReady(s).length > 0 && <Tile icon="letter" title={NEAR_TEXT.send} note={`${namesOf(farReady(s))}に、手紙が届いている`} onClick={() => setMenu('far')} />}
@@ -221,7 +221,13 @@ function Pick({ s, menu, act, back, look }: { s: Loop; menu: Exclude<Menu, null 
   if (menu === 'letters') return (
     <>
       <h1>だれに会ってもらう？</h1>
-      {s.letters.map((l, i) => <button key={l.family + l.cat} className="card row" onClick={() => act({ type: 'meet', index: i })}><Face cat={l.cat} /><span><strong>{nameOf(l.family)}</strong><small>{l.again ? '支度をして、' : ''}{CATS[l.cat].name}に会いたい</small><small>{FAMILIES[l.family].facts.join('。')}</small></span></button>)}
+      {s.letters.map((l, i) => {
+        const same = s.letters.filter((x) => x.cat === l.cat), two = same[1]
+        // 同じ猫への二通は、一緒に会う。三通目からは、その次に
+        if (two && l !== same[0]) return null
+        return two && <button key={l.family + l.cat} className="card row" onClick={() => act({ type: 'meet', index: i })}><Face cat={l.cat} /><span><strong>{nameOf(l.family)}と、{nameOf(two.family)}</strong><small>二組とも、{CATS[l.cat].name}に会いたい。暮らしを、見比べられる</small>{same.length > 2 && <small>手紙は、あと{same.length - 2}通</small>}</span></button>
+      })}
+      {s.letters.map((l, i) => !s.letters.some((x) => x !== l && x.cat === l.cat) && <button key={l.family + l.cat} className="card row" onClick={() => act({ type: 'meet', index: i })}><Face cat={l.cat} /><span><strong>{nameOf(l.family)}</strong><small>{l.again ? '支度をして、' : ''}{CATS[l.cat].name}に会いたい</small><small>{FAMILIES[l.family].facts.join('。')}</small></span></button>)}
       {end}
     </>
   )
@@ -248,6 +254,44 @@ function Letters({ s, act, end }: { s: Loop; act: (a: Action) => void; end: Reac
       <dl className="both"><dt>{CATS[cat].name}のこと</dt><dd>{known(s, cat).map((x) => <span key={x}>{x}</span>)}</dd></dl>
       <div className="card scheme" role="group" aria-label="手紙">{homes.map((h, i) => <button key={h.name} aria-pressed={pick === i} onClick={() => setPick(i as 0 | 1)}><strong>{h.name}</strong><small>{h.facts.join('。')}</small></button>)}</div>
       <button className="primary" disabled={pick === null} onClick={() => act({ type: 'send', cat, pick: pick! })}>{pick === null ? '手紙を選ぶ' : `${homes[pick].name}に、家族になってもらう`}</button>{end}
+    </>
+  )
+}
+
+/** 同じ猫に会いに来た二組の暮らしを、見比べる。聞ける数は、合わせて同じ */
+function Two({ s, sc, act, next }: { s: Loop; sc: Extract<NonNullable<Loop['scene']>, { k: 'meet' }>; act: (a: Action) => void; next: () => ReactNode }) {
+  const c = sc.letter.cat, [to, setTo] = useState<0 | 1>(0), left = asksLeft(s), seen = known(s, c)
+  if (sc.said) {
+    const f = sc.letter.family, went = sc.both ? pairOf(s, c) : [c], p = sc.passed
+    return (
+      <>
+        <h1>{sc.said === 'go' ? 'トライアルが、始まる' : `二組と、${CATS[c].name}`}</h1>
+        {sc.said === 'go'
+          ? <div className="caption"><Face cat={c} /><p>{namesOf(went)}は、毛布を一枚持って、{nameOf(f)}の家へ行った。まずは三日。</p></div>
+          : [sc.letter, sc.rival!.letter].map((l) => <p key={l.family} className="lead">{s.letters.some((x) => x.family === l.family && x.cat === c) ? `${nameOf(l.family)}の暮らしは、もう合っていた。返事を、待ってくれるという。` : `${nameOf(l.family)}は、もう少し支度をしてから、また来ることになった。`}</p>)}
+        {p && <div className="caption">{p.cat && <Face cat={p.cat} />}<p>{nameOf(p.family)}は、{p.cat ? `帰りに、${CATS[p.cat].name}の写真の前で立ち止まった。近いうちに、会いに来てくれるという。` : 'ほかの猫のことも、考えてみると言ってくれた。'}</p></div>}
+        {next()}
+      </>
+    )
+  }
+  const pair = [{ letter: sc.letter, asked: sc.asked ?? [] }, sc.rival!], { letter: l, asked } = pair[to], m = partner(s, c, l.family), rest = (Object.keys(TOPICS) as Need[]).filter((n) => !asked.includes(n))
+  return (
+    <>
+      <h1>{CATS[c].name}に、二組が会いに来た</h1>
+      <dl className="both"><dt>{CATS[c].name}のこと</dt><dd>{seen.map((x) => <span key={x}>{x}</span>)}{seen.length < 2 && <span className="how">もう一つは、まだ分からない。人に慣れると、分かる。</span>}{sick(c) && !seen.some((x) => x.includes('薬') || x.includes('持病')) && <span>持病がある。薬や通院のことを、先に話した。</span>}</dd></dl>
+      {m && <p className="note">きょうだいの{CATS[m].name}も、一緒に会う。二匹なら、留守の間もさみしくない。{known(s, m).length > 0 && `${CATS[m].name}のこと：${known(s, m).join('。')}`}</p>}
+      <div className="versus" role="group" aria-label="会いに来た人" aria-live="polite">{pair.map((x, i) => <button key={x.letter.family} aria-pressed={to === i} onClick={() => setTo(i as 0 | 1)}>
+        <strong>{nameOf(x.letter.family)}</strong>
+        {FAMILIES[x.letter.family].facts.map((t) => <small key={t}>{t}</small>)}
+        {x.letter.again && <span className="said"><small>支度をして、また来た</small>{CATS[c].name}に合わせて、家を整えてある</span>}
+        {x.asked.map((n) => <span key={n} className="said"><small>{TOPICS[n]}</small>「{answerOf(s, x.letter.family, n)}」</span>)}
+      </button>)}</div>
+      {left > 0 && !l.again && <><h2 className="ask">{nameOf(l.family)}に、何を聞く？　二組で、あと{left}つ</h2><div className="jobs topics">{rest.map((n) => <button key={n} onClick={() => act({ type: 'ask', need: n, to })}>{TOPICS[n]}</button>)}</div></>}
+      {(left < asksOf(s) || pair.some((x) => x.letter.again)) && <>
+        {m && <button className="primary" onClick={() => act({ type: 'reply', yes: true, both: true, to })}>{nameOf(l.family)}の家へ、二匹一緒に<small>まずは三日の、トライアル</small></button>}
+        <button className={m ? '' : 'primary'} onClick={() => act({ type: 'reply', yes: true, to })}>{nameOf(l.family)}の家へ{m && `、${CATS[c].name}だけ`}<small>まずは三日の、トライアル</small></button>
+        <button onClick={() => act({ type: 'reply', yes: false })}>二組とも、また来てもらう<small>合わない所の支度をしてから</small></button>
+      </>}
     </>
   )
 }
@@ -295,6 +339,7 @@ function SceneView({ s, act, close }: { s: Loop; act: (a: Action) => void; close
     return <><h1>{CATS[sc.cat].name}の、新しい家</h1><div className="caption"><Face cat={sc.cat} /><p>{NEAR_TEXT.went.replace('{cat}', CATS[sc.cat].name).replace('{family}', home.name)}</p></div><dl className="both"><dt>{home.name}の話</dt><dd>{home.says.map((x) => <span key={x}>「{x}」</span>)}</dd></dl><p className="note">{home.ok ? NEAR_TEXT.fit : NEAR_TEXT.gap}三日後に、便りが届く。譲渡費用、{yen(COINS.adopt)}。</p>{next()}</>
   }
   if (sc.k === 'vet') return <><h1>往診の先生が来た</h1>{sc.cats.map((c) => <div key={c} className="caption"><Face cat={c} /><p>{CATS[c].name}の検査が済んだ。{sick(c) && `持病が分かり、治療も始めた。治療は、家族が決まった後も、続くことがある。`}<small className="aside">{yen(billOf(s, c))}。{s.cats[c]!.at === 'hall' ? '大部屋へ移った。' : '大部屋が空くまで、個室で過ごす。'}</small></p></div>)}{next()}</>
+  if (sc.k === 'meet' && (sc.rival || sc.passed)) return <Two s={s} sc={sc} act={act} next={next} />
   if (sc.k === 'meet') {
     const { family: f, cat: c } = sc.letter, seen = known(s, c), m = partner(s, c, f), asked = sc.asked ?? [], left = asksOf(s) - asked.length, went = sc.both ? pairOf(s, c) : [c]
     if (sc.said) return (
@@ -467,7 +512,7 @@ function Help({ cafe, toTitle }: { cafe: boolean; toTitle: () => void }) {
       </ul></details>
       <details><summary>家族につなぐ</summary><ul>
         <li>慣れた猫のそばにいると、紹介の写真が撮れる。写真を見た人から、手紙が届く。</li>
-        <li>慣れると、その猫のことが分かる。面会では、猫のことに合わせて、聞くことを二つ選ぶ。合わない所を聞かずにトライアルを始めると、最後の日に、もう三日かかる。</li>
+        <li>慣れると、その猫のことが分かる。面会では、猫のことに合わせて、聞くことを二つ選ぶ。同じ猫に二組が来た時は、一緒に会って、暮らしを見比べる。聞けるのは、二組で二つ。家の様子から分かることもある。選ばなかった人も、ほかの猫の家族になれる。合わない所を聞かずにトライアルを始めると、最後の日に、もう三日かかる。</li>
         <li>トライアル中の家は、次の日から一度だけ訪ねられる。先に、支度を手伝える。</li>
         <li>トライアルの最後に、家の人の気持ちと、猫の様子を見て、一緒に決める。続けても、一度戻ってもいい。</li>
         <li>七日ごとに、町で譲渡会がある。一度に、何組もの人に会える。</li>

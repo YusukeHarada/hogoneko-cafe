@@ -180,6 +180,7 @@ describe('保護施設の一日', () => {
           if (t.text.includes('譲渡会')) { expect(isFair(s)).toBe(true); seen.add('fair') }
           else if (t.text.includes('最後の日')) { expect(formalOf({ ...s, phase: 'evening' })).not.toBeNull(); seen.add('last') }
           else if (t.text.includes('迎えに来る')) { expect(s.over).toBeNull(); expect(s.mail.some((m) => m.cat === t.cat)).toBe(true); seen.add('over') }
+          else if (t.text.includes('会いに来る')) expect(s.letters.some((l) => l.cat === t.cat && !l.again)).toBe(true)
           else if (t.text.includes('支度をして')) { expect(s.letters.some((l) => l.cat === t.cat && l.again)).toBe(true); seen.add('again') }
           else { expect(s.mail.some((m) => m.cat === t.cat)).toBe(true); seen.add('mail') }
         }

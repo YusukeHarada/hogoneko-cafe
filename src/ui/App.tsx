@@ -3,7 +3,7 @@ import { TAGLINE, TITLE } from '../data/texts.ts'
 import type { GoodsId } from '../data/rooms.ts'
 import type { CatId } from '../data/types.ts'
 import { newGame, step } from '../game/engine.ts'
-import { clearGame, KEY, loadGame, readGame, saveGame } from '../game/save.ts'
+import { freeSlot, keyOf, lastSlot, listGames, readGame, saveGame, type Slot } from '../game/save.ts'
 import type { Action, GameState } from '../game/state.ts'
 import { isDays, type LaterStep } from '../game/chapters.ts'
 import { LoopApp, preloadShelter } from '../loop/LoopApp.tsx'
@@ -15,6 +15,7 @@ import { Home } from './Home.tsx'
 import { Hud } from './Hud.tsx'
 import { Plans } from './Plans.tsx'
 import { SceneView } from './SceneView.tsx'
+import { Saves, whereOf } from './Saves.tsx'
 import { Sheet } from './Sheet.tsx'
 import { viewOf, type Spot } from './view.ts'
 import { World, type Free } from './World.tsx'
@@ -26,30 +27,38 @@ const INSIDE: LaterStep[] = ['spring', 'bridge', 'autumn', 'finale']
 const NONE: ReadonlySet<number> = new Set()
 
 export function App() {
-  const [{ game: first, trouble }] = useState(readGame)
-  const [saved, setSaved] = useState<GameState | null>(first)
+  /** 残っている記録と、いま遊んでいる（続きから遊ぶ）場所 */
+  const [kept, setKept] = useState(listGames)
+  const [slot, setSlot] = useState<Slot | null>(lastSlot)
+  const [saved, setSaved] = useState<GameState | null>(() => kept.find((k) => k.slot === slot)?.game ?? null)
+  const trouble = kept.find((k) => k.slot === slot)?.trouble ?? null
   /** 別の画面で、続きを遊んだ */
   const [elsewhere, setElsewhere] = useState(false)
   const [game, setGame] = useState<GameState | null>(null)
   const [saveFailed, setSaveFailed] = useState(false)
   const [confirming, setConfirming] = useState(false)
-  const [dialog, setDialog] = useState<'book' | 'plans' | 'about' | null>(null)
+  const [dialog, setDialog] = useState<'book' | 'plans' | 'about' | 'saves' | null>(null)
   const [spot, setSpot] = useState<Spot | null>(null)
   const [imagined, setImagined] = useState<CatId | null>(null)
   /** 相手の家で、手に持っている荷物 */
   const [held, setHeld] = useState<GoodsId | null>(null)
   const main = useRef<HTMLElement>(null)
+  const playing = useRef(false)
+  playing.current = game !== null
   const [free, setFree] = useState<Free | null>(null)
   const [ready, setReady] = useState(false)
 
-  useEffect(() => { if (game) setSaveFailed(!saveGame(game)) }, [game])
+  useEffect(() => { if (game) setSaveFailed(!slot || !saveGame(game, slot)) }, [game, slot])
 
-  // 同じ記録を別の画面で進めたら、古い方で上書きしないように、表紙へ戻す
+  /** 残っている記録を読み直して、表紙に出す */
+  const look = (n: Slot | null = lastSlot()) => { const all = listGames(); setKept(all); setSlot(n); setSaved(all.find((k) => k.slot === n)?.game ?? null) }
+
+  // 同じ記録を別の画面で進めたら、古い方で上書きしないように、表紙へ戻す。別の記録なら、そのまま遊べる
   useEffect(() => {
-    const on = (e: StorageEvent) => { if (e.key !== KEY && e.key !== null) return; setSaved(loadGame()); setGame((g) => { if (g) setElsewhere(true); return null }) }
+    const on = (e: StorageEvent) => { if (playing.current && slot && e.key !== keyOf(slot) && e.key !== null) return; if (playing.current) setElsewhere(true); look(playing.current ? slot : undefined); setGame(null) }
     addEventListener('storage', on)
     return () => removeEventListener('storage', on)
-  }, [])
+  }, [slot])
 
   // 世界が見える範囲。文章の面に隠れない所へ、カメラを寄せる
   useLayoutEffect(() => {
@@ -78,10 +87,17 @@ export function App() {
     + ('part' in sc ? `${sc.part}${sc.tries}` : '') + (sc.type === 'self' ? sc.answers.length : '') : 'home'}`
   useEffect(() => { setHeld(null); main.current?.focus({ preventScroll: true }) }, [place])
 
-  const start = () => { setConfirming(false); setGame(newGame()) }
+  const begin = (n: Slot, g: GameState) => { setElsewhere(false); setConfirming(false); setDialog(null); setSpot(null); setSlot(n); setSaved(g); setGame(g) }
+  /** 空いている場所で、新しく始める。前の記録は残る */
+  const start = () => {
+    const to = freeSlot()
+    // 残せない環境では、いま手元にある記録が消えるので、先に確かめる
+    if (saveFailed && (game ?? saved) && !confirming) { setSaved(game ?? saved); setGame(null); setConfirming(true) }
+    else if (to) begin(to, newGame())
+    else { if (game) toTitle(); setDialog('saves') }
+  }
   const act = (a: Action) => setGame((g) => (g ? step(g, a) : g))
-  const toTitle = () => { setSaved(game); setSpot(null); setGame(null) }
-  const restart = () => { clearGame(); setSaved(null); setGame(null) }
+  const toTitle = () => { setKept(listGames()); setSaved(game); setSpot(null); setGame(null) }
 
   const blank = useMemo(newGame, [])
   const shown = game ?? saved ?? blank
@@ -96,6 +112,7 @@ export function App() {
 
   const books = <>
     {!game && dialog === 'about' && <About close={() => setDialog(null)} />}
+    {!game && dialog === 'saves' && <Saves list={kept} last={slot} open={(n) => { const g = readGame(n).game; if (g) begin(n, g); else look() }} look={() => look()} close={() => setDialog(null)} />}
     {game && dialog === 'book' && <ClueBook s={game} close={() => setDialog(null)} />}
     {game && dialog === 'plans' && <Plans s={game} close={() => setDialog(null)} />}
   </>
@@ -115,7 +132,7 @@ export function App() {
             <p>{TAGLINE}</p>
             {confirming ? (
               <>
-                <p>途中の記録があります。最初から始めると、その記録は消えます。</p>
+                <p>この環境では記録を残せません。最初から始めると、今の続きは遊べなくなります。</p>
                 <button onClick={start}>最初から始める</button>
                 <button onClick={() => setConfirming(false)}>やめておく</button>
               </>
@@ -123,9 +140,10 @@ export function App() {
               <>
                 {elsewhere && <p className="note">別の画面で、続きが進んでいます。ここからは、新しい方の続きを遊べます。</p>}
                 {trouble === 'part' && <p className="note">施設の記録を読めなかったので、第1章の結果を残して、第2章の初めから続けます。</p>}
-                {trouble === 'all' && !saved && <p className="note">前の記録を、読めませんでした。新しく始められます。</p>}
-                {saved && <button className="primary" onClick={() => { setElsewhere(false); setGame(loadGame() ?? saved) }}>続きから</button>}
-                <button className={saved ? '' : 'primary'} onClick={() => (saved ? setConfirming(true) : start())}>はじめる</button>
+                {trouble === 'all' && !saved && <p className="note">前の記録を、読めませんでした。その記録は残したまま、新しく始められます。</p>}
+                {saved && <button className="primary" onClick={() => begin(slot ?? 1, (slot && readGame(slot).game) || saved)}>続きから<small>{whereOf(saved)}</small></button>}
+                <button className={saved ? '' : 'primary'} onClick={start}>{kept.length > 0 ? '新しく始める' : 'はじめる'}{kept.length > 0 && <small>前の記録は、残る</small>}</button>
+                {kept.length > 0 && <button onClick={() => setDialog('saves')}>記録を選ぶ<small>{kept.length}つ残っている。写して、分けておくこともできる</small></button>}
                 <button className="link" onClick={() => setDialog('about')}>このゲームについて</button>
               </>
             )}
@@ -134,7 +152,7 @@ export function App() {
           <>
             {saveFailed && <p className="warn">この環境では途中の記録を残せません。閉じると最初からになります。</p>}
             {game.scene
-              ? <Sheet key={place} openBook={game.scene.type === 'intro' ? undefined : () => setDialog('book')}><SceneView s={game} act={act} restart={restart} imagine={setImagined} held={held} setHeld={setHeld} /></Sheet>
+              ? <Sheet key={place} openBook={game.scene.type === 'intro' ? undefined : () => setDialog('book')}><SceneView s={game} act={act} restart={start} imagine={setImagined} held={held} setHeld={setHeld} /></Sheet>
               : <Home s={game} act={act} spot={spot} setSpot={setSpot} openBook={() => setDialog('book')} openPlans={() => setDialog('plans')} toTitle={toTitle} />}
           </>
         )}
