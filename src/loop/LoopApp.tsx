@@ -1,12 +1,13 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { PLAN, PLAN_FROM, PLAN_IDS } from './plans.ts'
 import { preloadArt } from '../ui/Art.tsx'
 import { lookOf } from '../ui/CatArt.tsx'
 import { Icon, type IconName } from '../ui/Icon.tsx'
 import type { Free } from '../ui/World.tsx'
 import { CAME, CATS, COLD, FAMILIES, FINALE, LAST, LAST_DAY, OUT, PREP, SEASONS, STAGE_SHORT, TEXT, TURNS, WAY_IDS, WAYS, type Cat, type FamilyId } from './data.ts'
-import { ahead, answerOf, asksOf, away, byPhoto, cafeCats, canBuild, canBuy, castOf, catsAt, coldNight, finished, fromBefore, formalOf, handed, hasCafe, headline, introCats, isFair, kindOf, known, lentDays, lentPay, lively, mateOf, mySkill, namesOf, newFaces, nextPrep, onDuty, dutyOf, partner, civicCost, civics, onSale, onTrial, pairOf, postCats, readyCats, rounds, replyOf, siteLevel, sites, skillOf, spare, stayCats, tired, toFair, vetCats, vetCost, waiting, type Action, type Loop } from './engine.ts'
+import { ahead, answerOf, asksOf, away, byPhoto, cafeCats, canBuild, canBuy, canPlan, madeOf, castOf, catsAt, coldNight, finished, fromBefore, formalOf, handed, hasCafe, headline, introCats, isFair, kindOf, known, lentDays, lentPay, lively, mateOf, mySkill, namesOf, newFaces, nextPrep, onDuty, dutyOf, partner, civicCost, civics, onSale, onTrial, pairOf, postCats, readyCats, rounds, replyOf, siteLevel, sites, skillOf, spare, stayCats, tired, toFair, vetCats, vetCost, waiting, type Action, type Loop } from './engine.ts'
 import { Facility, Gain, Ledger, Season } from './Site.tsx'
-import { BUILD, JOB, MINE, MINE_NOTE, SAID, STAFF, type Job } from './staff.ts'
+import { JOB, MINE, MINE_NOTE, SAID, STAFF, type Job } from './staff.ts'
 import { ASKS } from './visit.ts'
 import { TOPICS, type Need } from './more.ts'
 import { ACT_IDS, BRANCH, CIVIC, ROUNDS, rowOf, STAYS } from './civic.ts'
@@ -114,7 +115,8 @@ function Morning({ s, act, setMenu }: { s: Loop; act: (a: Action) => void; setMe
     <>
       {s.day === s.starts[s.season] && s.used === 0 && <p className="lead">{s.season > FINALE ? TEXT.more[kindOf(s.season)][Math.floor((s.season - FINALE - 1) / 4)] : s.season ? TEXT.starts[s.season] : TEXT.first[s.cats.sumi && s.cats.sumi.stage < 3 && !fromBefore(s, 'sumi') ? 'sumi' : catsAt(s, 'hall').length ? 'elder' : 'none']}</p>}
       {s.day === s.starts[s.season] && s.used === 0 && kindOf(s.season) === 0 && s.season > FINALE && s.goods.town >= 6 && <p className="note">{TEXT.town.calls}</p>}
-      {s.used === 0 && s.site.fresh && <p className="learn"><strong>{BUILD[s.site.fresh].name}が、できた。</strong>{BUILD[s.site.fresh].done}</p>}
+      {s.day === s.starts[PLAN_FROM] && s.used === 0 && <p className="learn"><strong>大きな計画が、始められる。</strong>{PLAN_IDS.map((p) => PLAN[p].name).join('、')}。「施設」で、どれから作るかを選べる。</p>}
+      {s.used === 0 && s.site.fresh && <p className="learn"><strong>{madeOf(s, s.site.fresh).name}が、できた。</strong>{madeOf(s, s.site.fresh).done}</p>}
       {s.used === 0 && s.civic.news && <p className="learn"><small>町から</small>{s.civic.news}</p>}
       {s.used === 0 && s.mail.length > 0 && <ul className="mail" aria-label="朝の知らせ">{s.mail.map((m, i) => <li key={i}><Face cat={m.cat} /><p><strong>{m.text.startsWith('相談') ? '' : `${CATS[m.cat].name}　`}</strong>{m.text}</p></li>)}</ul>}
       <h1 className="when">{s.used === 0 ? '午前、何をする？' : '午後、何をする？'}</h1>
@@ -348,7 +350,7 @@ function Sweep({ s, done, all, close }: { s: Loop; done: boolean; all: () => voi
 }
 
 /** 今、頼める設備か建物の数 */
-const canGrow = (s: Loop): number => onSale(s).filter((g) => g !== 'town' && canBuy(s, g)).length + sites(s).filter((b) => canBuild(s, b)).length
+const canGrow = (s: Loop): number => onSale(s).filter((g) => g !== 'town' && canBuy(s, g)).length + sites(s).filter((b) => canBuild(s, b)).length + PLAN_IDS.filter((p) => canPlan(s, p)).length
 const siteNote = (s: Loop, ready: number): string => { const need = nextPrep(s), kind = kindOf(s.season + 1); return `${s.debt ? `町の人から、${s.debt}枚借りている` : ready ? `${ready}つ、頼める物がある` : '設備と、これから増やせる物を見る'}${need ? `。${PREP.name[kind]}に、${need > s.coins ? `あと${need - s.coins}枚` : `${need}枚は残す`}` : ''}` }
 
 function Evening({ s, act }: { s: Loop; act: (a: Action) => void }) {

@@ -3,6 +3,7 @@ import { CAT_IDS, FAMILIES, LAST, SHOP, SHOP_IDS } from './data.ts'
 import { lentPay, nextPrep, noBooks, noCivic, noSite, noTeam, type Letter, type Life, type Loop } from './engine.ts'
 import { TOPICS } from './more.ts'
 import { ACT_IDS, ROUNDS } from './civic.ts'
+import { PLAN_COST, PLAN_IDS } from './plans.ts'
 import { BUILD, BUILD_IDS, JOBS, MINE, STAFF, STAFF_IDS, type Job } from './staff.ts'
 
 const PLACES = ['wait', 'foster', 'cell', 'hall', 'branch', 'trial', 'home'], PHASES = ['day', 'evening', 'end'], KINDS = ['stay', 'fetch', 'vet', 'meet', 'cafe', 'fair', 'civic', 'visit']
@@ -15,7 +16,7 @@ function welcome(s: Loop): Loop {
   return { ...s, coins: s.coins + lent + gift, book: { ...(lent ? { lent } : {}), ...(gift ? { gift } : {}) }, team: { ...s.team, staff } }
 }
 const filled = (s: Loop): Loop => (s && typeof s === 'object' ? { ...s, me: { ...noBooks().me, ...s.me }, debt: s.debt ?? 0, today: s.today ?? {}, book: s.book ?? {}, team: { ...noTeam(), ...s.team, picked: s.team?.picked ?? true }, site: { ...noSite(), ...s.site, built: { ...noSite().built, ...s.site?.built } }, civic: s.civic ?? noCivic(), did: { ...s.did, civic: s.did?.civic ?? 0, visit: s.did?.visit ?? 0 }, chill: s.chill ?? -1, goods: { ...s.goods, town: s.goods?.town ?? 0, stock: s.goods?.stock ?? 0, seat: s.goods?.seat ?? 0 } } : s)
-const validSite = (x: Loop['site']) => !!x && BUILD_IDS.every((b) => Number.isInteger(x.built?.[b]) && x.built[b] >= 0 && x.built[b] <= BUILD[b].prices.length) && (x.now === null || (BUILD_IDS.includes(x.now.what) && Number.isInteger(x.now.until)))
+const validSite = (x: Loop['site']) => !!x && BUILD_IDS.every((b) => Number.isInteger(x.built?.[b]) && x.built[b] >= 0 && x.built[b] <= BUILD[b].prices.length) && PLAN_IDS.every((p) => { const q = x.plan?.[p]; return !!q && Number.isInteger(q.n) && q.n >= 0 && q.n <= PLAN_COST.length && (q.way === null ? q.n < 2 : q.way === 0 || q.way === 1) }) && (x.now === null || (([...BUILD_IDS, ...PLAN_IDS] as string[]).includes(x.now.what) && Number.isInteger(x.now.until)))
 const validCivic = (x: Loop['civic']) => !!x && ACT_IDS.every((a) => Array.isArray(x.chose?.[a]) && x.chose[a].length <= ROUNDS && x.chose[a].every((p) => p === 0 || p === 1) && Number.isInteger(x.last?.[a])) && (x.echo === null || (ACT_IDS.includes(x.echo.act) && x.echo.round < x.chose[x.echo.act].length && Number.isInteger(x.echo.day))) && (x.news === null || typeof x.news === 'string')
 const validTeam = (t: Loop['team']) => !!t && Number.isInteger(t.paid) && Array.isArray(t.report) && Array.isArray(t.mine) && Array.isArray(t.asked)
   && Object.entries(t.staff).every(([k, h]) => (STAFF_IDS as string[]).includes(k) && [h.duty, h.today ?? 'off'].every((j) => j === 'off' || JOBS.includes(j)) && Object.entries(h.done).every(([j, n]) => (JOBS as string[]).includes(j) && Number.isInteger(n)))

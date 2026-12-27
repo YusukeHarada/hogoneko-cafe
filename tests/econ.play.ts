@@ -1,6 +1,7 @@
 // 本編の第2章から先を、遊び方を変えて自動で遊ばせ、お金と日数と施設の育ち方を測る。node tests/econ.play.ts [人数] [季節の数]
 import { OUT, TURNS, WAY_IDS } from '../src/loop/data.ts'
 import * as E from '../src/loop/engine.ts'
+import { PLAN_IDS } from '../src/loop/plans.ts'
 import { BUILD_IDS, STAFF, type StaffId } from '../src/loop/staff.ts'
 
 type L = E.Loop
@@ -64,6 +65,7 @@ export function play(seed: number, b: Bot, seasons: number, watch?: (s: L) => vo
       if (b.spend) {
         const save = b.save ? E.castOf(s).filter((c) => s.cats[c]?.at === 'home').length / 6 * E.nextPrep(s) : 0, ok = (n: number) => s.coins - n >= save
         const b2 = BUILD_IDS.find((x) => E.canBuild(s, x) && ok(E.buildPrice(s, x)!)); if (b2) s = E.step(s, { type: 'build', what: b2 })
+        const p = PLAN_IDS.find((x) => E.canPlan(s, x) && ok(E.planPrice(s, x)!)); if (p) s = E.step(s, { type: 'plan', what: p, way: (seed % 2) as 0 | 1 })
         const g = E.onSale(s).filter((x) => x !== 'town' && E.canBuy(s, x) && ok(E.priceOf(s, x)!)).sort((x, y) => E.priceOf(s, x)! - E.priceOf(s, y)!)[0]; if (g) s = E.step(s, { type: 'buy', what: g })
       }
       s = E.step(s, { type: 'next' })

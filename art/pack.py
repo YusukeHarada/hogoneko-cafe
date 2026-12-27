@@ -26,7 +26,8 @@ def tipped(cat, pose, x, y):
     return im
 if os.path.exists(f'{src}/kijishiro-normal.png'):
     boxes |= {n: boxes[f'{c}-{m}'] for n, (c, m, *_) in EAR.items()}
-table, total = {}, 0
+# 描き直した絵だけを渡しても、ほかの絵の置き場所は残す
+table, total = json.load(open(f'{root}/src/ui/art.json')), 0
 for name, (cx, cy, w, h) in boxes.items():
     f = f'{src}/{name}.png'
     if name not in EAR and not os.path.exists(f):
