@@ -1,6 +1,7 @@
+import { COINS, yen } from '../src/loop/data.ts'
 import { CASE_IDS } from '../src/data/town.ts'
 import { canMove, kinFor, movesOf } from '../src/game/town.ts'
-import { finaleLines, isDays, ready } from '../src/game/chapters.ts'
+import { finaleLines, fundOf, isDays, ready } from '../src/game/chapters.ts'
 import { helpOf, optionsOf } from './shelter.ts'
 import { describe, expect, it } from 'vitest'
 import { CAT_IDS } from '../src/data/cats.ts'
@@ -136,6 +137,7 @@ describe('通しで遊ぶ', () => {
   it('どの選択でも行き止まりにならず、お金と規則が合う（3000通り）', () => {
     const seen = new Set<string>()
     let late = 0, done = 0
+    const funds = new Set<number>()
     for (let seed = 0; seed < 3000; seed++) {
       const pick = sequence(seed)
       let s = newGame()
@@ -160,6 +162,7 @@ describe('通しで遊ぶ', () => {
       expect(Object.values(s.places)).not.toContain('trial')
       const at30 = 230 + s.ledger.filter((l) => l.day <= 30).reduce((x, l) => x + l.amount, 0)
       expect(s.opened).toBe(at30 >= 200)
+      funds.add(fundOf(s))
       expect(s.ledger.filter((l) => l.label === 'こはくの手術')).toHaveLength(1)
       for (const c of CAT_IDS) {
         const homes = s.trials.filter((t) => t.cats.includes(c) && t.status !== 'returned')
@@ -170,6 +173,7 @@ describe('通しで遊ぶ', () => {
         expect(l.body + l.reflection).not.toMatch(/undefined|null/)
         if (l.trial.status === 'formal') expect(trialRemaining(s, l.trial).count).toBeLessThanOrEqual(1)
       }
+      expect(s.later!.shelter.season > 0 || s.later!.shelter.day > 0 || s.later!.shelter.coins === fundOf(s)).toBe(true)
       expect(finaleLines(s.later!).join('')).not.toMatch(/undefined|\{/)
       if (s.scene?.type === 'album') { done++; expect(s.later!.shelter).toMatchObject({ season: 2, phase: 'end' }); for (const x of s.later!.shelter.notes) expect(x.text).not.toMatch(/undefined|\{/) }
       expect(endingLines(s).join('')).not.toMatch(/undefined/)
@@ -177,8 +181,21 @@ describe('通しで遊ぶ', () => {
     expect([...seen].sort()).toEqual(['arrange', 'cat', 'deadline', 'ending', 'formal', 'home', 'interview', 'intro', 'later', 'letters', 'neighbor', 'notice', 'payment', 'preview', 'report', 'rescue', 'retest', 'return', 'self', 'sendoff', 'surgery', 'tabby'])
     expect(late).toBeGreaterThan(0)
     expect(done).toBe(200)
+    // 第1章のやりくりで、施設の最初のお金が変わる。いちばん少なくても、始められる額がある
+    expect(Math.min(...funds)).toBe(COINS.start)
+    expect(funds.size).toBeGreaterThan(2)
+    expect(Math.max(...funds)).toBeLessThanOrEqual(160)
   }, 90000)
 
+  it('第1章の残りが、施設の最初のお金になる。医療費は戻るので、治療をしても減らない', () => {
+    const book = (...x: [string, number][]) => ({ ledger: x.map(([label, amount]) => ({ day: 1, label, amount })) }), base: [string, number][] = [['生活費と家賃', -20], ['こはくの手術', -3]]
+    expect(fundOf(book(...base, ['家と預かり先の猫にかかるお金', -6]))).toBe(40)
+    expect(fundOf(book(...base, ['家と預かり先の猫にかかるお金', -4], ['むぎの正式譲渡（費用負担の受け取り）', 2]))).toBe(80)
+    expect(fundOf(book(...base, ['すみの再検査と薬', -10]))).toBe(fundOf(book(...base)))
+    // 足りなくても、始められる額がある
+    expect(fundOf(book(...base, ['むぎを引き取る', -10], ['家と預かり先の猫にかかるお金', -4]))).toBe(COINS.start)
+    expect([yen(130), yen(0), yen(2)]).toEqual(['130,000円', '0円', '2,000円'])
+  })
   it('同じ選択なら同じ結果になる', () => {
     const script = { decide: { miura: trial('mugi') } }
     expect(play(script)).toEqual(play(script))

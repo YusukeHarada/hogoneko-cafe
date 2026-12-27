@@ -5,7 +5,7 @@ import { APPLICANT_IDS, APPLICANTS } from '../data/applicants.ts'
 import { CARE_LABELS, CAT_IDS, CATS } from '../data/cats.ts'
 import { MATCHES } from '../data/matches.ts'
 import { MOMENTS } from '../data/moments.ts'
-import { MONEY } from '../data/money.ts'
+import { MEDICAL, MONEY } from '../data/money.ts'
 import { DAYS, LIMITS, RETEST_DAY, SCHEDULE } from '../data/schedule.ts'
 import {
   DECLINE_REASONS, INTRO, REPORT, RESCUE, RETEST, SELF_DONE, SELF_QUESTIONS, TABBY,
@@ -223,7 +223,7 @@ const sameClue = (a: Clue, b: Clue): boolean =>
 const addClue = (s: GameState, clue: Clue): GameState =>
   s.clues.some((c) => sameClue(c, clue)) ? s : { ...s, clues: [...s.clues, clue] }
 const learnSumi = (s: GameState): GameState =>
-  s.sumiKnown ? s : { ...pay(s, 'すみの再検査と薬', MONEY.retest), sumiKnown: true }
+  s.sumiKnown ? s : { ...pay(s, MEDICAL.retest, MONEY.retest), sumiKnown: true }
 const addTopic = (list: TopicId[], topic: TopicId | undefined): TopicId[] =>
   topic && !list.includes(topic) ? [...list, topic] : list
 
@@ -311,12 +311,12 @@ export function step(s: GameState, a: Action): GameState {
       return notice(a.yes ? learnSumi(s) : s, 'すみの再検査', [a.yes ? RETEST.yes : RETEST.no])
 
     case 'surgery':
-      return a.type === 'next' ? proceed(pay(s, 'こはくの手術', MONEY.surgery)) : s
+      return a.type === 'next' ? proceed(pay(s, MEDICAL.surgery, MONEY.surgery)) : s
 
     case 'rescue': {
       if (a.type !== 'rescue' || !rescueChoices(s).includes(a.choice)) return s
       const asked = a.choice === 'noda' || a.choice === 'kataoka' ? a.choice : null
-      let next = a.choice === 'accept' ? pay(s, '新しい猫の受け入れ', MONEY.rescue) : asked ? pay(s, 'キジトラの受診', MONEY.rescue) : s
+      let next = a.choice === 'accept' ? pay(s, MEDICAL.rescue, MONEY.rescue) : asked ? pay(s, MEDICAL.check, MONEY.rescue) : s
       if (asked) next = setInterview(next, asked, { status: 'done' })
       return notice({ ...next, rescue: a.choice }, '保護依頼の電話', [RESCUE.results[a.choice]])
     }

@@ -4,7 +4,8 @@ import { KIN, TRACE } from '../data/kin.ts'
 import { CASE_IDS, TOWN, type CaseId } from '../data/town.ts'
 import type { ApplicantId } from '../data/types.ts'
 import { canGoOn, dice, fromBefore, namesOf, newLoop, openCafe, step as stepLoop, type Action as LoopAction, type Loop, type Origin } from '../loop/engine.ts'
-import { FINALE } from '../loop/data.ts'
+import { COINS, FINALE } from '../loop/data.ts'
+import { MEDICAL, MONEY } from '../data/money.ts'
 import { validLoop } from '../loop/save.ts'
 import { askKin, deepCount, moveTown, newTown, validTown, type Town, type TownMove } from './town.ts'
 import type { GameState } from './state.ts'
@@ -21,9 +22,14 @@ export type LaterAction =
   | { type: 'kin'; who: ApplicantId }
   | { type: 'shelter'; do: LoopAction }
 
+/** 第1章で払った医療費（万円）。施設をつくる時に、助成金で戻る */
+export const refundOf = (s: Pick<GameState, 'ledger'>): number => -s.ledger.filter((l) => (Object.values(MEDICAL) as string[]).includes(l.label)).reduce((n, l) => n + l.amount, 0)
+/** 貯金と戻った医療費から、施設をつくるお金を引いた残りを、施設の最初のお金にする。足りない人も、町の人の持ち寄りで、決まった額から始められる。left は貯金（万円）、返すのは千円の数 */
+export const fundOf = (s: Pick<GameState, 'ledger'>, left = MONEY.start + s.ledger.reduce((n, l) => n + l.amount, 0)): number => Math.max(COINS.start, (left + refundOf(s) - MONEY.goal) * 10)
 /** 家に残った猫は施設で家族を探し、送り出した猫は写真に並ぶ。自分で引き取った猫は、施設の猫に数えない */
 export function originOf(s: GameState): Origin {
   return {
+    coins: fundOf(s),
     elders: ELDER_IDS.filter((c) => (c === 'kiji' ? s.rescue === 'accept' : s.places[c] === 'home')),
     gone: ELDER_IDS.flatMap((cat): Origin['gone'] => {
       const t = cat !== 'kiji' && s.trials.find((x) => x.cats.includes(cat) && (x.status === 'formal' || x.status === 'foster'))
