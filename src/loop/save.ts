@@ -1,5 +1,5 @@
 import { ASKS } from './visit.ts'
-import { CAT_IDS, FAMILIES, LAST, SHOP, SHOP_IDS } from './data.ts'
+import { CAT_IDS, FAMILIES, LAST, SHOP, SHOP_IDS, SLOTS } from './data.ts'
 import { lentPay, nextPrep, noBooks, noCivic, noFunds, noSite, noTeam, type Letter, type Life, type Loop } from './engine.ts'
 import { TOPICS } from './more.ts'
 import { ACT_IDS, ROUNDS } from './civic.ts'
@@ -25,9 +25,9 @@ const validTeam = (t: Loop['team']) => !!t && Number.isInteger(t.paid) && Array.
 export function validLoop(s: Loop | null | undefined): boolean {
   const int = (...x: unknown[]) => x.every(Number.isInteger)
   const letter = (l: Letter) => l.family in FAMILIES && CAT_IDS.includes(l.cat) && int(l.day)
-  return !!s && s.v === 2 && int(s.seed, s.day, s.coins, s.used, s.calls, s.called, s.fairs, s.season, s.overs, s.chill, s.debt) && s.debt >= 0 && !!s.me && MINE.every((m) => int(s.me[m]) && s.me[m] >= 0) && !!s.today && !!s.book && (s.ware === null || (s.ware.k in WARE && int(s.ware.left))) && (s.grant === null || int(s.grant.season, s.grant.day, s.grant.coins)) && (s.bank === null || (int(s.bank.day, s.bank.coins, s.bank.per, s.bank.left) && s.bank.left > 0)) && Array.isArray(s.aid) && int(...s.aid) && !!s.folk && int(s.folk.all, s.folk.suit) && (s.folk.was === null || (Array.isArray(s.folk.was) && int(...s.folk.was))) && s.season >= 0 && s.season <= LAST && s.starts.length === s.season + 1 && int(...s.starts)
+  return !!s && s.v === 2 && int(s.seed, s.day, s.coins, s.used, s.calls, s.called, s.fairs, s.season, s.overs, s.chill, s.debt) && s.debt >= 0 && !!s.me && MINE.every((m) => int(s.me[m]) && s.me[m] >= 0) && !!s.today && !!s.book && (s.ware === null || (s.ware.k in WARE && int(s.ware.left))) && (s.grant === null || int(s.grant.season, s.grant.day, s.grant.coins)) && (s.bank === null || (int(s.bank.day, s.bank.coins, s.bank.per, s.bank.left) && s.bank.left > 0)) && Array.isArray(s.aid) && int(...s.aid) && !!s.folk && int(s.folk.all, s.folk.suit) && (s.folk.was === null || (Array.isArray(s.folk.was) && int(...s.folk.was))) && s.season >= 0 && s.season <= LAST && s.starts.length === s.season + 1 && int(...s.starts) && s.day >= s.starts[s.season] && s.used >= 0 && s.used <= SLOTS && s.coins >= 0
     && (s.over === null || (CAT_IDS.includes(s.over.cat) && !!s.cats[s.over.cat]?.family && int(s.over.until))) && PHASES.includes(s.phase) && (s.scene === null || KINDS.includes(s.scene.k))
     && (Object.entries(s.cats) as [string, Life][]).every(([c, l]) => (CAT_IDS as string[]).includes(c) && PLACES.includes(l.at) && int(l.since, l.came, l.stage, l.grew, l.rest, l.spot) && l.stage >= 0 && l.stage <= 3 && Array.isArray(l.tried) && (l.gap === undefined || l.gap in TOPICS) && (!l.told || (!!ASKS[l.told.ask] && [0, 1].includes(l.told.pick))) && (!['trial', 'home'].includes(l.at) || l.family! in FAMILIES))
     && [s.letters, s.later].every((x) => x.every(letter)) && [s.guests, s.friends].every((x) => x.every((f) => f in FAMILIES))
-    && SHOP_IDS.every((g) => int(s.goods[g]) && s.goods[g] >= 0 && s.goods[g] <= SHOP[g].prices.length) && Array.isArray(s.notes) && Array.isArray(s.mail) && validTeam(s.team) && validSite(s.site) && validCivic(s.civic)
+    && SHOP_IDS.every((g) => int(s.goods[g]) && s.goods[g] >= 0 && s.goods[g] <= SHOP[g].prices.length) && [s.notes, s.mail].every((x) => Array.isArray(x) && x.every((m) => CAT_IDS.includes(m.cat) && typeof m.text === 'string')) && validTeam(s.team) && validSite(s.site) && validCivic(s.civic)
 }

@@ -4,9 +4,9 @@ import type { Flow } from './engine.ts'
 /** カフェと駅前に置くグッズ。一度に一種類。suit の物は、暮らしの合う猫に会えた組だけが買う。売り切れるまで、次の季節にも残る */
 export type Ware = 'card' | 'towel' | 'calendar'
 export const WARE: Record<Ware, { name: string; note: string; /** 作るお金と、できる数と、一つの値段 */ cost: number; stock: number; price: number; suit?: boolean; /** 作れる季節。売るのも、その季節だけ */ kinds?: number[] }> = {
-  card: { name: '絵はがき', note: 'どの組も、一枚買っていく', cost: 14, stock: 14, price: 2 },
-  towel: { name: '手ぬぐい', note: '暮らしの合う猫に会えた組だけが、記念に買っていく', cost: 20, stock: 7, price: 6, suit: true },
-  calendar: { name: 'カレンダー', note: '秋と冬だけ。どの組も買っていくけれど、春まで残った分は、売れない', cost: 30, stock: 16, price: 4, kinds: [2, 3] },
+  card: { name: '絵はがきの束', note: 'どの組も、一つ買っていく', cost: 14, stock: 14, price: 2 },
+  towel: { name: '手ぬぐいの詰め合わせ', note: '暮らしの合う猫に会えた組だけが、記念に買っていく', cost: 20, stock: 7, price: 6, suit: true },
+  calendar: { name: '写真集つきのカレンダー', note: '秋と冬だけ。どの組も買っていくけれど、春まで残った分は、売れない', cost: 30, stock: 16, price: 4, kinds: [2, 3] },
 }
 export const WARE_IDS = Object.keys(WARE) as Ware[]
 
@@ -20,7 +20,7 @@ export const GRANT = { from: 1, share: .5, min: 20, max: 60, days: 6, name: '助
 export const BACKERS = { per: 4, seasons: 4, aid: 2 }
 
 /** 建物を保つお金。毎朝かかる。部屋や建物を増やすほど、増える。計画は、一段階ごと */
-export const KEEP = { cell: 1, hall: 1, cells: 2, clinic: 2, staff: 1, branch: 3, plan: 1 }
+export const KEEP = { cell: 1, hall: 1, cells: 2, clinic: 1, staff: 1, branch: 3, plan: 1 }
 
 /** 信用金庫の融資。大きくするために、自分から頼むお金。一度に一つ。支え手の人数で、頼める額が変わる。季節が変わるたびに、決まった額を四回で返す */
 export const LEND = { from: 2, days: 5, times: 4, plans: [{ coins: 100, per: 27, need: 6 }, { coins: 200, per: 55, need: 12 }, { coins: 300, per: 84, need: 18 }] }

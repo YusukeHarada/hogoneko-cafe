@@ -3,9 +3,9 @@ import { CASE_IDS, type CaseId } from '../src/data/town.ts'
 import { KIN, type KinHow } from '../src/data/kin.ts'
 import { APPLICANT_IDS } from '../src/data/applicants.ts'
 import { askKin, deepCount, kinFor, learned, movesOf, moveTown, newTown, type Town } from '../src/game/town.ts'
-import { newLater, originOf, ready, springLines, stepLater, traces, validLater, type Later, type LaterStep } from '../src/game/chapters.ts'
+import { fundOf, fundShort, newLater, originOf, ready, springLines, stepLater, traces, validLater, type Later, type LaterStep } from '../src/game/chapters.ts'
 import { kinOf, newGame, step } from '../src/game/engine.ts'
-import { parseSave } from '../src/game/save.ts'
+import { parseSave, salvage } from '../src/game/save.ts'
 import type { GameState, Trial } from '../src/game/state.ts'
 import { castOf, type Loop } from '../src/loop/engine.ts'
 
@@ -117,6 +117,20 @@ describe('前の記録', () => {
     const end = parseSave(JSON.stringify({ ...g, later: old, scene: { type: 'album' } }))!
     expect(end.later).toBeNull()
     expect(step(end, { type: 'next' }).scene).toEqual(at('spring'))
+  })
+  it('施設の記録だけが壊れたら、第1章の結果を残して、第2章の初めから続ける', () => {
+    const g = { ...newGame(), day: 30, epilogue: true, opened: true, queue: [] }, l = later(g)
+    const bad = JSON.stringify({ ...g, later: { ...l, shelter: { ...l.shelter, used: 9 } }, scene: at('shelter') })
+    expect(parseSave(bad)).toBeNull()
+    const s = salvage(bad)!
+    expect([s.places, s.scene, s.later!.shelter.season]).toEqual([g.places, at('spring'), 0])
+    for (const raw of [null, '{', JSON.stringify({ version: 3 }), JSON.stringify({ later: {} })]) expect(salvage(raw)).toBeNull()
+  })
+  it('第2章の扉で休んだ記録には、第1章の残りを渡す。ちょうど四万円残った時は、持ち寄りと言わない', () => {
+    const paid = (n: number) => ({ ...newGame(), day: 30, epilogue: true, opened: true, queue: [], ledger: [{ day: 1, label: 'x', amount: n }] }), g = paid(-15)
+    const l = later(g), was = { ...g, later: { ...l, shelter: { ...l.shelter, coins: 40 } }, scene: at('spring') }
+    expect(parseSave(JSON.stringify(was))!.later!.shelter.coins).toBe(150)
+    expect([fundOf(paid(-26)), fundShort(paid(-26)), fundOf(paid(-27)), fundShort(paid(-27))]).toEqual([40, false, 40, true])
   })
   it('壊れた章の記録は読まない', () => {
     const l = later(), s = { ...newGame(), later: l, scene: at('shelter') }

@@ -68,7 +68,7 @@ button.primary { background: var(--main); border-color: var(--main); color: #fff
 button.primary:hover { background: #1b4338; }
 button.primary small { color: #fff; }
 button.link { border-color: transparent; background: none; text-align: center; text-decoration: underline; text-underline-offset: .25em; }
-button:focus-visible, input:focus-visible { outline: 3px solid #b03c1c; outline-offset: 2px; }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid #b03c1c; outline-offset: 2px; }
 .box { background: var(--card); border-radius: 1rem; padding: 1rem 1.125rem; margin: 0 0 1rem; }
 .box > :last-child { margin-bottom: 0; }
 .box small { color: var(--sub); }

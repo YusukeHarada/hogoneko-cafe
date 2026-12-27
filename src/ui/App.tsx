@@ -3,7 +3,7 @@ import { TAGLINE, TITLE } from '../data/texts.ts'
 import type { GoodsId } from '../data/rooms.ts'
 import type { CatId } from '../data/types.ts'
 import { newGame, step } from '../game/engine.ts'
-import { clearGame, loadGame, saveGame } from '../game/save.ts'
+import { clearGame, KEY, loadGame, readGame, saveGame } from '../game/save.ts'
 import type { Action, GameState } from '../game/state.ts'
 import { isDays, type LaterStep } from '../game/chapters.ts'
 import { LoopApp, preloadShelter } from '../loop/LoopApp.tsx'
@@ -26,7 +26,10 @@ const INSIDE: LaterStep[] = ['spring', 'bridge', 'autumn', 'finale']
 const NONE: ReadonlySet<number> = new Set()
 
 export function App() {
-  const [saved, setSaved] = useState<GameState | null>(loadGame)
+  const [{ game: first, trouble }] = useState(readGame)
+  const [saved, setSaved] = useState<GameState | null>(first)
+  /** 別の画面で、続きを遊んだ */
+  const [elsewhere, setElsewhere] = useState(false)
   const [game, setGame] = useState<GameState | null>(null)
   const [saveFailed, setSaveFailed] = useState(false)
   const [confirming, setConfirming] = useState(false)
@@ -40,6 +43,13 @@ export function App() {
   const [ready, setReady] = useState(false)
 
   useEffect(() => { if (game) setSaveFailed(!saveGame(game)) }, [game])
+
+  // 同じ記録を別の画面で進めたら、古い方で上書きしないように、表紙へ戻す
+  useEffect(() => {
+    const on = (e: StorageEvent) => { if (e.key !== KEY && e.key !== null) return; setSaved(loadGame()); setGame((g) => { if (g) setElsewhere(true); return null }) }
+    addEventListener('storage', on)
+    return () => removeEventListener('storage', on)
+  }, [])
 
   // 世界が見える範囲。文章の面に隠れない所へ、カメラを寄せる
   useLayoutEffect(() => {
@@ -111,7 +121,10 @@ export function App() {
               </>
             ) : (
               <>
-                {saved && <button className="primary" onClick={() => setGame(saved)}>続きから</button>}
+                {elsewhere && <p className="note">別の画面で、続きが進んでいます。ここからは、新しい方の続きを遊べます。</p>}
+                {trouble === 'part' && <p className="note">施設の記録を読めなかったので、第1章の結果を残して、第2章の初めから続けます。</p>}
+                {trouble === 'all' && !saved && <p className="note">前の記録を、読めませんでした。新しく始められます。</p>}
+                {saved && <button className="primary" onClick={() => { setElsewhere(false); setGame(loadGame() ?? saved) }}>続きから</button>}
                 <button className={saved ? '' : 'primary'} onClick={() => (saved ? setConfirming(true) : start())}>はじめる</button>
                 <button className="link" onClick={() => setDialog('about')}>このゲームについて</button>
               </>

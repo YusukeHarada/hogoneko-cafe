@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { APPLICANTS, TOPICS } from '../data/applicants.ts'
 import { CARE_LABELS, CAT_IDS, CATS } from '../data/cats.ts'
 import { MONEY } from '../data/money.ts'
@@ -16,7 +16,7 @@ import {
 import { fixOf } from '../game/arrange.ts'
 import { Families } from '../loop/Records.tsx'
 import { COINS, SEASONS } from '../loop/data.ts'
-import { fundOf, refundOf } from '../game/chapters.ts'
+import { fundOf, fundShort, refundOf } from '../game/chapters.ts'
 import { canGoOn, kindOf } from '../loop/engine.ts'
 import { endingLines, letterFor, letterTargets, placedTrial } from '../game/letters.ts'
 import { canOpen, hasRoom, keepCost } from '../game/rules.ts'
@@ -65,7 +65,7 @@ export function SceneView({ s, act, restart, imagine, held, setHeld }: Props) {
           <h1>{names(t.cats)}の正式譲渡</h1>
           <p>{FORMAL_NOTE}</p>
           <p>{APPLICANTS[t.applicant].formal}</p>
-          <p className="note">費用負担の受け取り：+{t.cats.length * MONEY.formal}万円</p>
+          <p className="note">譲渡費用の受け取り：+{t.cats.length * MONEY.formal}万円</p>
           {next()}
         </>
       )
@@ -153,15 +153,16 @@ export function SceneView({ s, act, restart, imagine, held, setHeld }: Props) {
             {keep !== 0 && <><dt>家と預かり先の猫</dt><dd>{keep}万円</dd></>}
             <dt>支払いの後</dt><dd><strong>{after}万円</strong></dd>
           </dl>
-          <p>{canOpen(after) ? `施設づくりに必要な${MONEY.goal}万円が、手元に残る。` : `施設づくりに必要な${MONEY.goal}万円には、少し足りない。施設づくりは次の季節に延ばして、助成金を待つことにした。`}</p>
+          <p>{canOpen(after) ? `施設づくりに必要な${MONEY.goal}万円が、手元に残る。` : `施設づくりに必要な${MONEY.goal}万円には、少し足りない。施設づくりは次の季節に延ばして、町の猫の基金を待つことにした。`}</p>
           <h2>施設の、最初のお金</h2>
           <dl className="ledger">
             <dt>残った貯金</dt><dd>{after}万円</dd>
-            <dt>猫の医療費の、助成金</dt><dd>＋{refundOf(s)}万円</dd>
+            <dt>猫の医療費に、町の猫の基金から</dt><dd>＋{refundOf(s)}万円</dd>
             <dt>施設をつくるお金</dt><dd>−{MONEY.goal}万円</dd>
-            {after + refundOf(s) - MONEY.goal < COINS.start / 10 && <><dt>町の人の、持ち寄り</dt><dd>＋{COINS.start / 10 - (after + refundOf(s) - MONEY.goal)}万円</dd></>}
+            {fundShort(s, after) && <><dt>町の人の、持ち寄り</dt><dd>＋{COINS.start / 10 - (after + refundOf(s) - MONEY.goal)}万円</dd></>}
             <dt>手元に残る</dt><dd><strong>{fundOf(s, after) / 10}万円</strong></dd>
           </dl>
+          {s.trials.some((t) => t.status === 'active') && <p className="note">トライアル中の猫が家族になると、譲渡費用が、後から加わる。</p>}
           {next()}
         </>
       )
@@ -271,6 +272,7 @@ function ReportView({ s, scene, act }: { s: GameState; scene: ReportScene; act: 
 }
 
 function Album({ s, act, restart }: { s: GameState; act: (a: Action) => void; restart: () => void }) {
+  const [sure, setSure] = useState(false)
   const cats = letterTargets(s)
   const back = s.trials.filter((t) => t.status === 'returned')
   return (
@@ -300,7 +302,8 @@ function Album({ s, act, restart }: { s: GameState; act: (a: Action) => void; re
       {s.later && <section className="box"><h2>{REAL.title}</h2>{REAL.lines.map((t) => <p key={t}>{t}</p>)}</section>}
       {!s.later && <button className="primary" onClick={() => act({ type: 'next' })}>第2章へ</button>}
       {s.later && canGoOn(s.later.shelter) && <button className="primary" onClick={() => act({ type: 'next' })}>施設を続ける<small>次は、{SEASONS[kindOf(s.later.shelter.season + 1)]}。建物も、スタッフも、記録も続く</small></button>}
-      <button className={s.later && !canGoOn(s.later.shelter) ? 'primary' : ''} onClick={restart}>もう一度遊ぶ<small>この記録は、消える</small></button>
+      {sure ? <div className="card"><p>この記録は、消える。最初から、もう一度遊ぶ？</p><div className="two"><button onClick={restart}>消して、始める</button><button onClick={() => setSure(false)}>やめておく</button></div></div>
+        : <button onClick={() => setSure(true)}>もう一度遊ぶ<small>この記録は、消える</small></button>}
     </>
   )
 }

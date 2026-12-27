@@ -120,11 +120,13 @@ summary small { margin-left: .5rem; }
 .tiles.grow { margin-top: .5rem; } .gain { margin: .75rem 0 0; } .gain small strong { color: var(--main); }
 .topics { grid-template-columns: repeat(2, 1fr); } .heard dd { background: #fff3d6; } .loop .hud button.chip:disabled { opacity: 1; } .gauge { background: var(--soft); }
 .up-row:disabled { opacity: 1; background: transparent; } .up-row:disabled .tagline small { color: var(--sub); }
-.told { position: sticky; top: 0; z-index: 1; outline: none; box-shadow: 0 2px 8px #26332f33; }
+.toast { position: sticky; top: 0; z-index: 2; height: 0; } .told { position: absolute; inset: 0 0 auto; box-shadow: 0 2px 8px #26332f55; pointer-events: none; }
+.up-row .tagline { flex-wrap: wrap; } .up-row .why { color: var(--main); } .share .tagline small { font-weight: 700; } .pop { padding: 1.25rem; } dialog:has(.pop) { padding: 0; } .pop .foot { bottom: 0; margin: 0 -1.25rem -1.25rem; padding: .5rem 1.25rem 1rem; }
+@media (max-width: 340px) { .loop .hud { gap: .25rem; } .loop .chip { padding-inline: .375rem; } .loop .chip .icon { display: none; } .loop .chip strong { font-size: .875rem; } .loop .chip small { font-size: .75rem; } }
 /* 大きな計画の、形を選ぶ所 */
 .scheme { margin: 0 0 .375rem; border: 1px solid var(--line); } .scheme > small { display: block; color: var(--sub); } .scheme .tagline small { color: var(--ink); font-weight: 700; }
 .loop .scheme > button { width: 100%; margin: .375rem 0 0; } .loop .scheme > button:not(.primary) { padding: .5rem .75rem; border: 1px solid var(--line); border-radius: .75rem; background: transparent; text-align: left; line-height: 1.4; } .loop .scheme > button small { display: block; color: var(--sub); } .loop .scheme > button[aria-pressed='true'] { border-color: var(--main); box-shadow: inset 0 0 0 1px var(--main); }
 /* お金の内訳 */
-.share { margin: 0 0 .5rem; } .share ul { margin: .375rem 0 0; padding: 0; list-style: none; } .share li { display: flex; align-items: center; gap: .5rem; line-height: 1.7; font-size: .9375rem; } .share li span:first-child { flex: none; width: 8.5em; } .share li small { flex: none; width: 2.75em; text-align: right; font-weight: 700; }
+.share { margin: 0 0 .5rem; } .share ul { margin: .375rem 0 0; padding: 0; list-style: none; } .share li { display: flex; align-items: center; gap: .5rem; line-height: 1.7; font-size: .9375rem; } .share li span:first-child { flex: none; width: 7.5em; } .share li small { flex: none; width: 8.5em; white-space: nowrap; font-size: .8125rem; text-align: right; font-weight: 700; }
 .lend p { margin: .5rem 0; font-size: .9375rem; } .lend .row.up-row { margin: .5rem 0 0; } .lend .person { align-items: stretch; text-align: left; }
 .kinds { margin: .5rem 0 0; padding: 0; list-style: none; display: grid; gap: .5rem; font-size: .9375rem; } .kinds strong { display: block; }
