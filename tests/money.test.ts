@@ -14,7 +14,7 @@ describe('お金と、施設と、腕前', () => {
     expect([rich.season, rich.debt]).toEqual([1, 0])
     expect(poor.season).toBe(1)
     // 次の朝に、少し返してある
-    expect(poor.debt).toBe(cost + LOAN.keep - LOAN.back)
+    expect(poor.debt).toBe(cost + LOAN.keep + E.giftFor(cost + LOAN.keep) - LOAN.back)
     expect(poor.coins).toBeGreaterThan(0)
   })
   it('借りている間は、設備も建物も増やせない。返すと、増やせる', () => {

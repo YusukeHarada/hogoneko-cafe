@@ -236,8 +236,8 @@ export const AFTER = 'の家で、新しい居場所を見つけた。'
 export type Goods = 'cell' | 'hall' | 'foster' | 'den' | 'tower' | 'board' | 'fund' | 'stock' | 'seat' | 'town'
 /** season は、並び始める季節。effect は、段階ごとの効き目（はじめ、Lv1、Lv2 …）。空の物は、engine.ts の effectOf が、今の施設から数える */
 export const SHOP: Record<Goods, { name: string; note: string; prices: number[]; season?: number; effect: string[] }> = {
-  cell: { name: '個室を増やす', note: '一度に迎えられる猫が、一匹増えて、待つ猫が減る。季節の終わりの、隣の町からのお礼も増える', prices: [22, 45], effect: [] },
-  hall: { name: '大部屋を広げる', note: '寝床が二つ増えて、個室が早く空く', prices: [30], effect: [] },
+  cell: { name: '個室を増やす', note: '一度に迎えられる猫が、一匹増える。夏からは、隣の町の猫も、季節に一匹多く助けられる。季節の終わりの、隣の町からのお礼も増える', prices: [22, 45], effect: [] },
+  hall: { name: '大部屋を広げる', note: '寝床が二つ増える。夏からは、隣の町の猫も、季節に一匹多く助けられる', prices: [30], effect: [] },
   foster: { name: '預かりさんの支度', note: '預かってもらえる猫が、一匹増える。預かりさんの家でも、一日早く慣れる', prices: [16, 34, 70], effect: [] },
   den: { name: '隠れ家の寝床', note: '怖がりの猫が、ひとりでも早く慣れる', prices: [14, 36], effect: ['一歩に五日', '一歩に四日', '一歩に三日'] },
   tower: { name: '猫の塔', note: '大部屋の猫が、一日休めば元気になる', prices: [20], season: 1, effect: ['二日休むと元気', '一日休むと元気'] },
@@ -258,7 +258,7 @@ export const COINS = { start: 40, gift: 1, spring: 6, guest: 2, suit: 6, lively:
 export const PREP = { name: ['春の支度', '夏の支度', '秋の支度', '冬の支度'], note: ['毛布と、子猫のミルク', 'カフェの、机と床と登録', '台風の備えと、毛布の入れ替え', '暖房と、窓の直し'], cost: [0, 40, 60, 80], more: 8, max: 120 }
 export const prepCost = (season: number): number => PREP.cost[season] ?? Math.min(PREP.max, PREP.cost[3] + (season - 3) * PREP.more)
 /** 借りていても、季節の初めに手元に残るお金と、毎朝返す枚数 */
-export const LOAN = { keep: 12, back: 3, /** 借りているお金が、この額になったら、その先は町の人が持ち寄る */ max: 260 }
+export const LOAN = { keep: 12, back: 3, /** 借りているお金が、この額になったら、その先は町の人が持ち寄る */ max: 260, /** 町の人への、お礼の割合 */ gift: .1 }
 /** 季節の六匹が早く決まると、残りの日は、空いた個室で隣の町の猫を短く預かる。その一日の、個室一つのお礼 */
 export const SPARE = { days: 25, coins: 1 }
 /** 一日にできること */

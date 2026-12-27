@@ -1,6 +1,6 @@
 import { expect } from 'vitest'
 import { OUT, SHOP_IDS, WAY_IDS } from '../src/loop/data.ts'
-import { canHost, onTrial, cafeCats, civicCost, civics, postCats, canBuild, canBuy, catsAt, formalOf, introCats, isFair, crew, newFaces, onSale, openSeats, sites, readyCats, spare, stayCats, step, vetCats, type Action, type Loop } from '../src/loop/engine.ts'
+import { canHost, farReady, nearNext, onTrial, cafeCats, civicCost, civics, postCats, canBuild, canBuy, catsAt, formalOf, introCats, isFair, crew, newFaces, onSale, openSeats, sites, readyCats, spare, stayCats, step, vetCats, type Action, type Loop } from '../src/loop/engine.ts'
 
 import { STAFF } from '../src/loop/staff.ts'
 
@@ -12,6 +12,7 @@ export const slotsOf = (s: Loop): Action[] => [
   ...(!s.opened && cafeCats(s).length ? [{ type: 'cafe', cats: cafeCats(s).slice(0, OUT) } as Action] : []),
   ...(isFair(s) && s.fairs < s.day / 7 && readyCats(s).length ? [{ type: 'fair' } as Action] : []),
   ...onTrial(s).map((cat): Action => ({ type: 'visit', cat })),
+  ...(nearNext(s) ? [{ type: 'take' } as Action] : []), ...farReady(s).flatMap((cat): Action[] => [{ type: 'send', cat, pick: 0 }, { type: 'send', cat, pick: 1 }]),
   ...civics(s).filter((a) => s.coins >= civicCost(s, a)).map((act): Action => ({ type: 'civic', act })),
 ]
 /** 今の画面で選べる操作を、すべて挙げる */

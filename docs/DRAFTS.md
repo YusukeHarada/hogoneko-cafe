@@ -1367,9 +1367,9 @@
 - AGAIN：「この前の話、家で考えて、支度してきました」写真を見せながら、ひとつずつ話してくれた。
 - AFTER：の家で、新しい居場所を見つけた。
 - SHOP.cell.name：個室を増やす
-- SHOP.cell.note：一度に迎えられる猫が、一匹増えて、待つ猫が減る。季節の終わりの、隣の町からのお礼も増える
+- SHOP.cell.note：一度に迎えられる猫が、一匹増える。夏からは、隣の町の猫も、季節に一匹多く助けられる。季節の終わりの、隣の町からのお礼も増える
 - SHOP.hall.name：大部屋を広げる
-- SHOP.hall.note：寝床が二つ増えて、個室が早く空く
+- SHOP.hall.note：寝床が二つ増える。夏からは、隣の町の猫も、季節に一匹多く助けられる
 - SHOP.foster.name：預かりさんの支度
 - SHOP.foster.note：預かってもらえる猫が、一匹増える。預かりさんの家でも、一日早く慣れる
 - SHOP.den.name：隠れ家の寝床
@@ -1739,7 +1739,7 @@
 - SAID.short：{name}には、休んでもらった。施設のお金が、少し足りない。
 - SAID.away：{name}は、明日は用事で来られない。
 - BUILD.cells.name：個室の棟
-- BUILD.cells.note：個室が二つ増え、一度に多くの猫を迎えられる
+- BUILD.cells.note：個室が二つ増える。隣の町の猫も、季節に二匹多く助けられる
 - BUILD.cells.done：新しい個室に、朝の光が入っている。
 - BUILD.clinic.name：診察室
 - BUILD.clinic.note：医療費が軽くなり、一度に診てもらえる部屋が、一つ増える
@@ -1862,6 +1862,82 @@
 - EVENING 12：おやつの袋の音を、聞き分けている。
 - EVENING 13：いつの間にか、足の上で寝ていた。
 - EVENING 14：戸締まりの後ろを、ついて歩いた。
+- EXTRA_NAMES 1：あおさ
+- EXTRA_NAMES 2：あまなつ
+- EXTRA_NAMES 3：いよかん
+- EXTRA_NAMES 4：うめ
+- EXTRA_NAMES 5：えんどう
+- EXTRA_NAMES 6：おでん
+- EXTRA_NAMES 7：おはじき
+- EXTRA_NAMES 8：おぼろ
+- EXTRA_NAMES 9：かしわ
+- EXTRA_NAMES 10：かつお
+- EXTRA_NAMES 11：かなで
+- EXTRA_NAMES 12：からし
+- EXTRA_NAMES 13：かんな
+- EXTRA_NAMES 14：きぬた
+- EXTRA_NAMES 15：きび
+- EXTRA_NAMES 16：くず
+- EXTRA_NAMES 17：くるま
+- EXTRA_NAMES 18：けんだま
+- EXTRA_NAMES 19：こうじ
+- EXTRA_NAMES 20：こがね
+- EXTRA_NAMES 21：ここあ
+- EXTRA_NAMES 22：こぶし
+- EXTRA_NAMES 23：こま
+- EXTRA_NAMES 24：こむぎ
+- EXTRA_NAMES 25：ごぼてん
+- EXTRA_NAMES 26：さくらんぼ
+- EXTRA_NAMES 27：ささめ
+- EXTRA_NAMES 28：さざなみ
+- EXTRA_NAMES 29：さらさ
+- EXTRA_NAMES 30：さんま
+- EXTRA_NAMES 31：しおり
+- EXTRA_NAMES 32：しらす
+- EXTRA_NAMES 33：しろつめ
+- EXTRA_NAMES 34：すぐり
+- EXTRA_NAMES 35：すずらん
+- EXTRA_NAMES 36：せり
+- EXTRA_NAMES 37：そらまめ
+- EXTRA_NAMES 38：たいやき
+- EXTRA_NAMES 39：たんざく
+- EXTRA_NAMES 40：ちまき
+- EXTRA_NAMES 41：つくね
+- EXTRA_NAMES 42：つづみ
+- EXTRA_NAMES 43：つみき
+- EXTRA_NAMES 44：とうか
+- EXTRA_NAMES 45：とろろ
+- EXTRA_NAMES 46：どんぐり
+- EXTRA_NAMES 47：なつみ
+- EXTRA_NAMES 48：なぎ
+- EXTRA_NAMES 49：にしん
+- EXTRA_NAMES 50：ぬか
+- EXTRA_NAMES 51：のどか
+- EXTRA_NAMES 52：のり
+- EXTRA_NAMES 53：はすね
+- EXTRA_NAMES 54：はっか
+- EXTRA_NAMES 55：はまなす
+- EXTRA_NAMES 56：ひのき
+- EXTRA_NAMES 57：びいだま
+- EXTRA_NAMES 58：ふうせん
+- EXTRA_NAMES 59：ふき
+- EXTRA_NAMES 60：ふのり
+- EXTRA_NAMES 61：べっこう
+- EXTRA_NAMES 62：ほうじ
+- EXTRA_NAMES 63：ほおずき
+- EXTRA_NAMES 64：まめ
+- EXTRA_NAMES 65：みかづき
+- EXTRA_NAMES 66：みるく
+- EXTRA_NAMES 67：むかご
+- EXTRA_NAMES 68：めだか
+- EXTRA_NAMES 69：もなみ
+- EXTRA_NAMES 70：やつで
+- EXTRA_NAMES 71：ゆきみ
+- EXTRA_NAMES 72：よつば
+- EXTRA_NAMES 73：らっきょう
+- EXTRA_NAMES 74：りんどう
+- EXTRA_NAMES 75：れんげ
+- EXTRA_NAMES 76：わらべ
 - FLOOR.play 1：床の影を、角まで追いつめた。
 - FLOOR.play 2：客の靴ひもに、勝負をいどんだ。
 - FLOOR.play 3：走ってきて、床を長くすべった。
@@ -2611,6 +2687,15 @@
 - BRANCH.back：駅前の部屋から、施設へ戻った。
 - BRANCH.law：猫を見てもらう場所は、一か所ごとに登録と、責任を持つ人が要る。
 - BRANCH.about：予約の人が、一組ずつ来る。大勢が苦手な猫も、ここなら人に会える。
+- NEAR_TEXT.tile：隣の町の猫を、迎える
+- NEAR_TEXT.send：隣の町の家族を、決める
+- NEAR_TEXT.why：隣の町の団体は、今、部屋がいっぱい。迎えると、ここで慣れてもらい、隣の町の家族へつなぐ。検査もごはんも、いつもと同じだけかかる。
+- NEAR_TEXT.free：迎えない時は、ほかの町の団体が、引き受けてくれる。
+- NEAR_TEXT.how：隣の町の団体に、会いたいという手紙が、二通届いている。猫のことと見比べて、一通を選ぶ。
+- NEAR_TEXT.went：{cat}は、隣の町の{family}の家へ行った。
+- NEAR_TEXT.fit：暮らしが、よく合っていた。
+- NEAR_TEXT.gap：足りない支度は、隣の町の団体が、一緒に整えてくれる。
+- NEAR_TEXT.by：仲間が代わりに、{cat}の家族を決めた。隣の町の{family}の家へ行った。
 - PLAN.garden.name：日だまりの庭
 - PLAN.garden.note：囲いのある庭。大部屋の猫が、交代で外の風に当たる
 - PLAN.garden.effect：カフェに出た猫の疲れが、次の朝には取れている

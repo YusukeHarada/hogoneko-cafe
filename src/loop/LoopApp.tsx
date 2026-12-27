@@ -1,12 +1,13 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { GRANT, LATE } from './funds.ts'
+import { farHomes, NEAR_TEXT } from './near.ts'
 import { PLAN, PLAN_FROM, PLAN_IDS } from './plans.ts'
 import { preloadArt } from '../ui/Art.tsx'
 import { lookOf } from '../ui/CatArt.tsx'
 import { Icon, type IconName } from '../ui/Icon.tsx'
 import type { Free } from '../ui/World.tsx'
-import { CAME, CATS, COLD, FAMILIES, FINALE, LAST, LAST_DAY, OUT, PREP, SEASONS, STAGE_SHORT, TEXT, TURNS, WAY_IDS, WAYS, yen, type Cat, type FamilyId } from './data.ts'
-import { duesOf, readyCoins, needNext, ahead, answerOf, billOf, grantOf, sick, asksOf, away, byPhoto, cafeCats, canBuild, canBuy, canPlan, madeOf, castOf, catsAt, coldNight, finished, fromBefore, formalOf, handed, hasCafe, headline, introCats, isFair, kindOf, known, lentDays, lentPay, lively, mateOf, mySkill, namesOf, newFaces, onDuty, dutyOf, partner, civicCost, civics, onSale, onTrial, pairOf, postCats, readyCats, rounds, replyOf, siteLevel, sites, skillOf, spare, stayCats, tired, toFair, vetCats, vetCost, waiting, type Action, type Loop } from './engine.ts'
+import { CAME, CATS, COINS, COLD, FAMILIES, FINALE, LAST, LAST_DAY, OUT, PREP, SEASONS, STAGE_SHORT, TEXT, TURNS, WAY_IDS, WAYS, yen, type Cat, type FamilyId } from './data.ts'
+import { duesOf, readyCoins, farReady, guestsOf, nearDone, nearMax, nearNext, fee, needNext, ahead, answerOf, billOf, grantOf, sick, asksOf, away, byPhoto, cafeCats, canBuild, canBuy, canPlan, madeOf, castOf, catsAt, coldNight, finished, fromBefore, formalOf, handed, hasCafe, headline, introCats, isFair, kindOf, known, lentDays, lentPay, lively, mateOf, mySkill, namesOf, newFaces, onDuty, dutyOf, partner, civicCost, civics, onSale, onTrial, pairOf, postCats, readyCats, rounds, replyOf, siteLevel, sites, skillOf, spare, stayCats, tired, toFair, vetCats, vetCost, waiting, type Action, type Loop } from './engine.ts'
 import { Facility, Gain, Ledger, Season } from './Site.tsx'
 import { JOB, MINE, MINE_NOTE, SAID, STAFF, type Job } from './staff.ts'
 import { ASKS } from './visit.ts'
@@ -17,11 +18,11 @@ import { dated, Dated, Face, Who, nameOf, Records } from './Records.tsx'
 import { fluffs, LoopWorld, type Spot } from './LoopWorld.tsx'
 
 const SPEED = { open: 1000, cat: 1600, come: 1600, glad: 1300, idle: 1200 }
-type Menu = 'stay' | 'letters' | 'calls' | 'cafe' | 'team' | 'out' | 'branch' | 'homes' | 'site' | 'me' | null
+type Menu = 'stay' | 'letters' | 'calls' | 'cafe' | 'team' | 'out' | 'branch' | 'homes' | 'site' | 'me' | 'near' | 'far' | null
 /** 同じ家へ行く、きょうだい */
 
 /** 施設の絵を、先に読んでおく */
-export const preloadShelter = (s: Loop) => preloadArt(new RegExp(`^(loop-|town-|p-(staff|friend|${Object.keys(STAFF).join('|')})$|(${[...castOf(s), ...(s.over ? [s.over.cat] : [])].map(lookOf).join('|')})-|(${Object.values(FAMILIES).filter((f) => (f.season ?? 0) <= s.season && (s.season <= FINALE || (f.season ?? 0) > s.season - 4)).flatMap((f) => f.looks).join('|')})$)`))
+export const preloadShelter = (s: Loop) => preloadArt(new RegExp(`^(loop-|town-|p-(staff|friend|${Object.keys(STAFF).join('|')})$|(${[...castOf(s), ...guestsOf(s), ...(nearNext(s) ? [nearNext(s)!] : []), ...(s.over ? [s.over.cat] : [])].map(lookOf).join('|')})-|(${Object.values(FAMILIES).filter((f) => (f.season ?? 0) <= s.season && (s.season <= FINALE || (f.season ?? 0) > s.season - 4)).flatMap((f) => f.looks).join('|')})$)`))
 
 interface Props {
   /** 施設の様子。本編の記録の一部 */
@@ -129,6 +130,8 @@ function Morning({ s, act, setMenu }: { s: Loop; act: (a: Action) => void; setMe
         {s.letters.length > 0 && <Tile icon="letter" title="面会をする" note={`会いたいという手紙が、${s.letters.length}通`} onClick={() => setMenu('letters')} />}
         {isFair(s) && s.fairs < s.day / 7 && readyCats(s).length > 0 && <Tile icon="people" title="譲渡会へ行く" note={`今日だけ。${readyCats(s).filter((c) => !byPhoto(s, c)).length}匹${readyCats(s).some((c) => byPhoto(s, c)) ? `と、写真${readyCats(s).filter((c) => byPhoto(s, c)).length}枚` : 'が行ける'}`} onClick={() => act({ type: 'fair' })} />}
         {!s.opened && cafes.length > 0 && <Tile icon="door" title="カフェを開く" note={by('cafe', s.guests.map(nameOf).join('、'))} onClick={() => setMenu('cafe')} />}
+        {farReady(s).length > 0 && <Tile icon="letter" title={NEAR_TEXT.send} note={`${namesOf(farReady(s))}に、手紙が届いている`} onClick={() => setMenu('far')} />}
+        {nearNext(s) && <Tile icon="phone" title={NEAR_TEXT.tile} note={`個室が空いている。この季節は、あと${nearMax(s) - nearDone(s)}匹まで`} onClick={() => setMenu('near')} />}
         {grantOf(s) > 0 && <Tile icon="letter" title={GRANT.name} note={`今申し込むと、${yen(grantOf(s))}。季節に一度だけ`} onClick={() => act({ type: 'grant' })} />}
         {civics(s).length > 0 && <Tile icon="people" title="町へ出る" note={civics(s).map((a) => CIVIC[a].name).join('、')} onClick={() => setMenu('out')} />}
         {onTrial(s).length > 0 && <Tile icon="home" title="家を訪ねる" note={onTrial(s).length > 1 ? `トライアル中の家が、${onTrial(s).length}軒` : `トライアル中の、${namesOf(pairOf(s, onTrial(s)[0]))}`} onClick={() => (onTrial(s).length > 1 ? setMenu('homes') : act({ type: 'visit', cat: onTrial(s)[0] }))} />}
@@ -197,6 +200,16 @@ function Pick({ s, menu, act, back, look }: { s: Loop; menu: Exclude<Menu, null 
       </>
     )
   }
+  if (menu === 'near') { const c = nearNext(s); return c && (
+    <>
+      <h1>{NEAR_TEXT.tile}</h1>
+      <div className="card"><div className="caption"><Face cat={c} /><p>隣の町の団体に、届いた相談。{'\n'}{CAME[c].call}</p></div></div>
+      <p className="note">{NEAR_TEXT.why}検査は、{yen(fee(s))}から。</p>
+      <button className="primary" onClick={() => act({ type: 'take' })}>個室に迎える<small>この季節の{nearDone(s) + 1}匹目。{nearMax(s)}匹まで</small></button>
+      <p className="note">{NEAR_TEXT.free}</p>{end}
+    </>
+  ) }
+  if (menu === 'far') return <Letters s={s} act={act} end={end} />
   if (menu === 'homes') return (
     <>
       <h1>だれの家を訪ねる？</h1>
@@ -220,6 +233,21 @@ function Pick({ s, menu, act, back, look }: { s: Loop; menu: Exclude<Menu, null 
       <div className="tray" role="group" aria-label="カフェに出す猫">{cats.map((c) => <CatButton key={c} s={s} cat={c} on={out.includes(c)} note={lively(s, c) ? '元気' : undefined} onClick={() => setOut(out.includes(c) ? out.filter((x) => x !== c) : out.length < OUT ? [...out, c] : out)} />)}</div>
       <p className="note">選んだ順に、上の人から会う。暮らしの合う猫だと、長くいてくれる。{cats.some((c) => lively(s, c)) ? '元気な猫は、二組に会える。' : ''}出た猫は、明日は休む。</p>
       <button className="primary" disabled={!out.length} onClick={() => act({ type: 'cafe', cats: out })}>カフェを開ける</button>{end}
+    </>
+  )
+}
+
+/** 隣の町から届いた二通を見比べて、猫の家族を決める */
+function Letters({ s, act, end }: { s: Loop; act: (a: Action) => void; end: ReactNode }) {
+  const all = farReady(s), [cat, setCat] = useState(all[0]), [pick, setPick] = useState<0 | 1 | null>(null), homes = farHomes(cat)
+  return (
+    <>
+      <h1>{CATS[cat].name}の家族を、決める</h1>
+      {all.length > 1 && <div className="tray" role="group" aria-label="猫">{all.map((c) => <CatButton key={c} s={s} cat={c} on={c === cat} onClick={() => { setCat(c); setPick(null) }} />)}</div>}
+      <p className="note">{NEAR_TEXT.how}</p>
+      <dl className="both"><dt>{CATS[cat].name}のこと</dt><dd>{known(s, cat).map((x) => <span key={x}>{x}</span>)}</dd></dl>
+      <div className="card scheme" role="group" aria-label="手紙">{homes.map((h, i) => <button key={h.name} aria-pressed={pick === i} onClick={() => setPick(i as 0 | 1)}><strong>{h.name}</strong><small>{h.facts.join('。')}</small></button>)}</div>
+      <button className="primary" disabled={pick === null} onClick={() => act({ type: 'send', cat, pick: pick! })}>{pick === null ? '手紙を選ぶ' : `${homes[pick].name}に、家族になってもらう`}</button>{end}
     </>
   )
 }
@@ -262,6 +290,10 @@ function SceneView({ s, act, close }: { s: Loop; act: (a: Action) => void; close
     )
   }
   if (sc.k === 'fetch') return <><h1>{namesOf(pairOf(s, sc.cat))}が、来た</h1><div className="caption"><Face cat={sc.cat} />{pairOf(s, sc.cat)[1] && <Face cat={pairOf(s, sc.cat)[1]} />}<p>{CAME[sc.cat].came}</p></div><p className="note">{sc.to === 'cell' ? pairOf(s, sc.cat)[1] ? '一つの個室で、二匹一緒に過ごす。片方が慣れると、もう片方も後を追う。' : '個室で、ゆっくり休んでもらう。' : '部屋が空くまで、預かりさんの家で過ごす。'}</p>{next()}</>
+  if (sc.k === 'send') {
+    const home = farHomes(sc.cat)[sc.pick]
+    return <><h1>{CATS[sc.cat].name}の、新しい家</h1><div className="caption"><Face cat={sc.cat} /><p>{NEAR_TEXT.went.replace('{cat}', CATS[sc.cat].name).replace('{family}', home.name)}</p></div><dl className="both"><dt>{home.name}の話</dt><dd>{home.says.map((x) => <span key={x}>「{x}」</span>)}</dd></dl><p className="note">{home.ok ? NEAR_TEXT.fit : NEAR_TEXT.gap}三日後に、便りが届く。譲渡費用、{yen(COINS.adopt)}。</p>{next()}</>
+  }
   if (sc.k === 'vet') return <><h1>往診の先生が来た</h1>{sc.cats.map((c) => <div key={c} className="caption"><Face cat={c} /><p>{CATS[c].name}の検査が済んだ。{sick(c) && `持病が分かり、治療も始めた。治療は、家族が決まった後も、続くことがある。`}<small className="aside">{yen(billOf(s, c))}。{s.cats[c]!.at === 'hall' ? '大部屋へ移った。' : '大部屋が空くまで、個室で過ごす。'}</small></p></div>)}{next()}</>
   if (sc.k === 'meet') {
     const { family: f, cat: c } = sc.letter, seen = known(s, c), m = partner(s, c, f), asked = sc.asked ?? [], left = asksOf(s) - asked.length, went = sc.both ? pairOf(s, c) : [c]
@@ -405,8 +437,8 @@ function Ending({ s, go, leave, book }: { s: Loop; go: () => void; leave: () => 
   const more = s.season > FINALE, last = s.season === LAST, goes = s.season === 1 || (more && !last)
   return (
     <>
-      <h1>{more ? '六匹とも、家が決まった' : TEXT.ends[s.season]}</h1>
-      <ul className="mail">{castOf(s).filter((c) => !fromBefore(s, c)).map((c) => <li key={c}><Face cat={c} /><p>{CATS[c].name}は、{nameOf(s.cats[c]!.family!)}と暮らしている。</p></li>)}</ul>
+      <h1>{more ? `${'六七八九十'[s.far.filter((x) => x.season === s.season).length]}匹とも、家が決まった` : TEXT.ends[s.season]}</h1>
+      <ul className="mail">{castOf(s).filter((c) => !fromBefore(s, c)).map((c) => <li key={c}><Face cat={c} /><p>{CATS[c].name}は、{nameOf(s.cats[c]!.family!)}と暮らしている。</p></li>)}{s.far.filter((x) => x.season === s.season).map((x) => <li key={x.cat}><Face cat={x.cat} /><p>{CATS[x.cat].name}は、隣の町の{farHomes(x.cat)[x.pick].name}と暮らしている。</p></li>)}</ul>
       <Season s={s} days={lentDays(s)} pay={lentPay(s)} />
       <p className="lead">{last ? TEXT.close : more ? TEXT.then[kindOf(s.season)] : TEXT.next[s.season]}</p>
       <button onClick={book}>猫の記録を読む</button>
@@ -451,13 +483,14 @@ function Help({ cafe, toTitle }: { cafe: boolean; toTitle: () => void }) {
       </ul></details>}
       <details><summary>お金と、施設</summary><ul>
         <li>お金は「施設」で、設備や建物に使える。Lvが上がると、効き目が増える。</li>
-        <li>毎朝、寄付が届き、ごはんと砂、家賃と光熱を払う。はじめのうち、いちばんかかるのは、猫の医療費。施設が大きくなると、建物の維持にもかかる。</li>
+        <li>毎朝、寄付が届き、ごはんと砂、家賃と光熱を払う。夏からは、家賃と建物の維持が足りない朝は、待ってもらって、後で返す。はじめのうち、いちばんかかるのは、猫の医療費。施設が大きくなると、建物の維持にもかかる。</li>
         <li>猫のごはんと医療は、お金が足りない日も、町の人が助けてくれる。</li>
         <li>寄付を続けてくれる人が、支え手。暮らしの合う家へ送り出したり、町へ出たりすると増えて、毎朝の寄付が増える。</li>
         <li>家族が決まると、かかった医療費の一部を、譲渡費用として出してもらう。家族からの寄付は、こちらからは頼まない。便りと一緒に、届く。</li>
-        <li>季節が変わる時に、次の季節の支度のお金がいる。足りない分は、町の人から借りられる。{cafe && `医療費が足りない時は、病院が、${yen(LATE.max)}まで支払いを待ってくれる。`}返し終わるまで、設備と建物は増やせない。</li>
+        <li>季節が変わる時に、次の季節の支度のお金がいる。足りない分は、町の人から借りられる。お礼に、一割を足して返す。{cafe && `医療費が足りない時は、病院が、${yen(LATE.max)}まで支払いを待ってくれる。`}返し終わるまで、設備と建物は増やせない。</li>
         {cafe && <li>助成金は、払った医療費の半分、{yen(GRANT.max)}までが、後から届く。申し込むには、書類を書く時間がいる。</li>}
         {cafe && <li>秋からは、施設の画面から、信用金庫の融資を頼める。季節ごとに、少しずつ返す。返している間も、設備と建物を増やせる。</li>}
+        {cafe && <li>個室と大部屋を増やすと、季節の猫のほかに、隣の町の猫も、四匹まで迎えられる。迎えるかどうかは、毎回選べる。慣れたら、二通の手紙を見比べて、家族を決める。</li>}
         <li>みんなの行き先が早く決まると、空いた個室で隣の町の猫を預かり、お礼がもらえる。</li>
       </ul></details>
       <details><summary>一緒に働く人と、腕前</summary><ul>
