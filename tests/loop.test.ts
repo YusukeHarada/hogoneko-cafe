@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CAT_IDS, CATS, FAMILIES, FAMILY_IDS, KNOWN, FINALE, seasonOf, TURNS, type Cat } from '../src/loop/data.ts'
-import { answerOf, needsOf, fromBefore, hasCafe, openCafe, type Origin, afterOf, ahead, byPhoto, cafeCats, catsAt, dice, formalOf, goes, inHall, isFair, mateOf, morning, newLoop, replyOf, spare, step, talkOf, tired, type Loop } from '../src/loop/engine.ts'
+import { answerOf, billOf, needsOf, fromBefore, hasCafe, openCafe, type Origin, afterOf, ahead, byPhoto, cafeCats, catsAt, dice, formalOf, goes, inHall, isFair, mateOf, morning, newLoop, replyOf, spare, step, talkOf, tired, type Loop } from '../src/loop/engine.ts'
 import { HOMES, NEW } from '../src/loop/more.ts'
 import { POOL } from '../src/loop/pool.ts'
 import { validLoop } from '../src/loop/save.ts'
@@ -68,10 +68,10 @@ describe('保護施設の一日', () => {
     expect(step(s, { type: 'close' })).toBe(s)
   })
   it('検査が済むと大部屋へ移り、個室が空く', () => {
-    const s = start(), t = step(s, { type: 'vet' })
+    const s = { ...start(), coins: 100 }, t = step(s, { type: 'vet' })
     expect(t.cats.sumi).toMatchObject({ at: 'hall', vet: true })
     expect(spare(t).cell).toBe(spare(s).cell + 1)
-    expect(t.coins).toBe(s.coins - 8)
+    expect(t.coins).toBe(s.coins - billOf(s, 'sumi'))
   })
   it('個室がいっぱいなら預かりさんに頼み、そこもいっぱいなら待ってもらう', () => {
     let s = settled(settled(start(), 'hachi', { at: 'cell', stage: 0, vet: false }), 'maru', { at: 'wait', stage: 0, vet: false })

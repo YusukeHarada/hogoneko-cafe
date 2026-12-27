@@ -11,6 +11,8 @@ import * as kin from '../src/data/kin.ts'
 import * as loop from '../src/loop/data.ts'
 import * as staff from '../src/loop/staff.ts'
 import { BRANCH, CIVIC, QUIET } from '../src/loop/civic.ts'
+import { AID, GRANT, WARE } from '../src/loop/funds.ts'
+import { PLAN } from '../src/loop/plans.ts'
 import { ASKS, SEE } from '../src/loop/visit.ts'
 import * as more from '../src/loop/more.ts'
 import * as parts from '../src/loop/parts.ts'
@@ -91,6 +93,9 @@ walk('SEE', SEE)
 walk('ASKS', ASKS)
 walk('QUIET', QUIET)
 walk('BRANCH', BRANCH)
+walk('PLAN', PLAN)
+for (const w of Object.values(WARE)) { line('グッズ', w.name); line('　', w.note) }
+line('助成金', GRANT.got); line('隣の町の手伝い', AID.note); walk('AID', AID.done)
 out.push('', '## 町の相談と、決まりのメモ', '')
 for (const [k, v] of Object.entries(town)) if (!k.endsWith('_IDS')) walk(k, v)
 out.push('', '## 相手の家を整える', '')

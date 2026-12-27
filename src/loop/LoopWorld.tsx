@@ -10,6 +10,7 @@ import { tuftArt } from './fur.ts'
 import { NEW, NEW_IDS } from './more.ts'
 import { BUILD_IDS, type Build } from './staff.ts'
 import { rowOf } from './civic.ts'
+import { PLAN_IDS, type Plan } from './plans.ts'
 import { byPhoto, catsAt, cellSpots, COLS, goodAt, hasCafe, inHall as hallCats, introCats, kindOf, waiting, LAID, lively, mateOf, pairOf, partner, readyCats, SEATS, WING, dutyOf, onDuty, spots, stateOf, tired, type CafeStep, type Loop } from './engine.ts'
 
 // 1m = 20。戸は 2m、人は約 1.55m。人・猫・家具をこの縮尺にそろえる（猫だけは、表情が見えるように少し大きい）
@@ -18,9 +19,14 @@ const SIZE: Partial<Record<FurnitureId, number>> = { box: .48, cushion: .48, tow
 /** 建物は 10m 四方。奥の 5m がカフェ、手前の 5m が保護施設。art/props.py の loop_room と同じ */
 const CELL_Y = [0, 1, 2, 3].map((k) => 101 + k * 24.5)
 /** 道の向かいの空き地。建物が増えると、カメラが少し引く */
-type Yard = Exclude<Build, 'branch'>
-const PLOTS = BUILD_IDS.filter((b): b is Yard => b !== 'branch')
-const YARD: Record<Yard, [number, number]> = { cells: [46, 258], clinic: [262, 138], staff: [162, 262] }
+type Yard = Exclude<Build, 'branch'> | Plan
+const PLOTS: Yard[] = [...BUILD_IDS.filter((b) => b !== 'branch'), ...PLAN_IDS]
+const levelOf = (s: Loop, b: Yard): number => (b in s.site.plan ? s.site.plan[b as Plan].n : s.site.built[b as Build])
+const YARD: Record<Yard, [number, number]> = { cells: [46, 258], clinic: [262, 138], staff: [162, 262], annex: [262, 74], desk: [262, 12], garden: [256, 262] }
+/** 計画の仕上げで、同じ形をもう一つ置く所 */
+const MORE_AT: Record<Plan, [number, number]> = { garden: [19, 18], annex: [0, 15], desk: [15, 0] }
+/** 庭に出る猫の居場所。渡り板があれば、一匹は台の上 */
+const GARDEN: [number, number, number][] = [[12, 34, 0], [40, 12, 0]], PERCH: [number, number, number] = [25, 7, 20]
 /** 個室の、奥の角。四つ目までは建物の中、その先は個室の棟 */
 const cellAtSpot = (k: number): [number, number] => (k < WING ? [0, CELL_Y[k]] : [YARD.cells[0], YARD.cells[1] + (k - WING) * 24.5])
 const BEDS: [number, number][] = [[64, 130], [90, 130], [64, 155], [90, 155], [116, 130], [116, 155]]
@@ -115,7 +121,7 @@ export function LoopWorld({ s, free, ready, room, focus, onSpot, step, beat, swe
   const guest = arrived.at(-1)
   const clinic = s.site.built.clinic > 0, exam: [number, number] = clinic ? [YARD.clinic[0] + 30, YARD.clinic[1] + 28] : EXAM, by: [number, number] = clinic ? [YARD.clinic[0] + 9, YARD.clinic[1] + 32] : [190, 137]
   // 建っている物と、工事中の物が、みな入る広さ
-  const plots = PLOTS.filter((b) => s.site.built[b] > 0 || s.site.now?.what === b)
+  const plots = PLOTS.filter((b) => levelOf(s, b) > 0 || s.site.now?.what === b)
   const [l0, t0, r0, b0] = plots.reduce(([l, t, r, b], p) => { const [x, y] = YARD[p]; return [Math.min(l, iso(x, y + 54)[0] - 12), t, Math.max(r, iso(x + 54, y)[0] + 10), Math.max(b, iso(x + 52, y + 50)[1] + 8)] }, [-170, 31, 94, 213])
   const whole: [number, number, number, number] = [(l0 + r0) / 2, (t0 + b0) / 2, r0 - l0, b0 - t0]
   const eye = ([x, y]: [number, number], w: number, h: number): [number, number, number, number] => [...iso(x, y, 10), w, h]
@@ -173,7 +179,10 @@ export function LoopWorld({ s, free, ready, room, focus, onSpot, step, beat, swe
     )
   }
   // 施設の中。個室は奥から順に描く
-  const cellCats = catsAt(s, 'cell'), hall = hallCats(s).filter((c) => !(cafe?.cats.includes(c) && !sweeping) && meet?.letter.cat !== c && duo !== c && !(sc?.k === 'vet' && sc.cats.includes(c)))
+  // 庭ができると、慣れて元気な猫が、二匹まで交代で外に出る。見ている猫は、大部屋に戻る
+  const outside = s.site.plan.garden.n && !sc && s.phase === 'day' ? catsAt(s, 'hall').filter((c) => s.cats[c]!.stage === 3 && !tired(s, c) && c !== focus).sort((a, b) => (s.cats[a]!.spot + s.day) % 6 - (s.cats[b]!.spot + s.day) % 6).slice(0, 2) : []
+  const gardenAt = (i: number): [number, number, number] => { const [x, y, z] = i === 1 && s.site.plan.garden.way === 0 && s.site.plan.garden.n > 1 ? PERCH : GARDEN[i]; return [YARD.garden[0] + x, YARD.garden[1] + y, z] }
+  const cellCats = catsAt(s, 'cell'), hall = hallCats(s).filter((c) => !outside.includes(c) && !(cafe?.cats.includes(c) && !sweeping) && meet?.letter.cat !== c && duo !== c && !(sc?.k === 'vet' && sc.cats.includes(c)))
   // 手伝う人は、その日の仕事場所に立つ。施設の中は、いちどに一人だけ増やす
   const team = sc || !s.day || s.phase !== 'day' ? [] : onDuty(s).map((w) => ({ w, job: dutyOf(s, w) }))
   const at = (job: string) => team.find((x) => x.job === job)?.w, bar = hasCafe(s) ? at('cafe') : undefined, vet = at('vet'), nurse = vet && !clinic ? undefined : at('care'), driver = at('fetch')
@@ -210,8 +219,14 @@ export function LoopWorld({ s, free, ready, room, focus, onSpot, step, beat, swe
   const onTable = sc?.k === 'vet' ? sc.cats.map((c, i) => <At key={c} x={exam[0] - 5 + (i - (clinic ? .5 : 0)) * (sc.cats.length > 2 ? 8 : 13)} y={exam[1] + 1} z={16.4}><Puss cat={c} shape="wary" size={sc.cats.length > 2 ? .7 : .9} /></At>) : null
   const yard = (b: Yard) => {
     const [x, y] = YARD[b], now = s.site.now?.what === b
-    if (!s.site.built[b] && !now) return null
-    return <g key={b}><At x={x} y={y}><Art name={s.site.built[b] ? `loop-${b}` : 'loop-site'} />{s.site.built[b] > 1 && <Art name="loop-staff2" />}</At></g>
+    const n = levelOf(s, b), way = b in s.site.plan ? s.site.plan[b as Plan].way : null
+    if (!n && !now) return null
+    return <g key={b}>
+      <At x={x} y={y}><Art name={n ? `loop-${b}` : 'loop-site'} />{n > 1 && way === null && <Art name="loop-staff2" />}</At>
+      {way !== null && n > 1 && <At x={x} y={y}><Art name={`loop-${b}-${way}`} /></At>}
+      {b === 'garden' && outside.map((c, i) => figure(c, gardenAt(i), 'x', ['relaxed', 'still']))}
+      {way !== null && n > 2 && <At x={x + MORE_AT[b as Plan][0]} y={y + MORE_AT[b as Plan][1]}><Art name={`loop-${b}-${way}`} /></At>}
+    </g>
   }
   // カフェの中
   const past = cafe && step ? cafe.steps.slice(0, beat + 1) : []
@@ -306,9 +321,11 @@ export function LoopWorld({ s, free, ready, room, focus, onSpot, step, beat, swe
           {s.site.built.cells > 0 && cells([WING, WING + 1])}
           <g pointerEvents="none">
             {helper && sc?.k === 'stay' && helper[1] >= 205 && <Folk look="p-staff" x={helper[0]} y={helper[1]} />}
+            {yard('desk')}{yard('annex')}
             {yard('clinic')}{clinic && onTable}
             {clinic && (vet || sc?.k === 'vet') && <Folk look={vet ? `p-${vet}` : 'p-staff'} x={by[0]} y={by[1]} />}
             {yard('staff')}
+            {yard('garden')}
           </g>
           {onSpot && <>
             {waits > 0 && <Mark at={iso(131, 106, 30)} icon="phone" text={`相談${waits}`} label={`相談の電話。${waits}件`} onSelect={() => onSpot({ k: 'calls' })} />}

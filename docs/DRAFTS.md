@@ -1385,7 +1385,7 @@
 - SHOP.board.effect 2：三日ごと
 - SHOP.board.effect 3：二日ごと
 - SHOP.fund.name：治療の積み立て
-- SHOP.fund.note：検査の代金が、安くなる
+- SHOP.fund.note：猫にかかる医療費が、軽くなる
 - SHOP.stock.name：ごはんと砂の棚
 - SHOP.stock.note：まとめて買えて、毎朝の支払いが減る
 - SHOP.stock.effect 1：そのまま
@@ -1740,7 +1740,7 @@
 - BUILD.cells.note：個室が二つ増え、多くの猫を迎えられる
 - BUILD.cells.done：新しい個室に、朝の光が入っている。
 - BUILD.clinic.name：診察室
-- BUILD.clinic.note：検査が二枚安くなり、一度に診てもらえる部屋が、一つ増える
+- BUILD.clinic.note：医療費が軽くなり、一度に診てもらえる部屋が、一つ増える
 - BUILD.clinic.done：往診の先生が、道具を置く棚を決めていった。
 - BUILD.staff.name：スタッフの部屋
 - BUILD.staff.note：雇える従業員が、一人増える
@@ -2609,6 +2609,82 @@
 - BRANCH.back：駅前の部屋から、施設へ戻った。
 - BRANCH.law：猫を見てもらう場所は、一か所ごとに登録と、責任を持つ人が要る。
 - BRANCH.about：予約の人が、一組ずつ来る。大勢が苦手な猫も、ここなら人に会える。
+- PLAN.garden.name：日だまりの庭
+- PLAN.garden.note：囲いのある庭。大部屋の猫が、交代で外の風に当たる
+- PLAN.garden.effect：カフェに出た猫の疲れが、次の朝には取れている
+- PLAN.garden.done：庭の戸を開けた。いちばん先に出た猫が、草の匂いを、長く嗅いでいた。
+- PLAN.garden.ways 1.name：高い渡り板
+- PLAN.garden.ways 1.note：木の上から、町が見える
+- PLAN.garden.ways 1.effect 1：手紙のない猫の写真が、三日に一枚撮れる
+- PLAN.garden.ways 1.effect 2：手紙のない猫の写真が、毎朝一枚撮れる
+- PLAN.garden.ways 1.done 1：渡り板の上で、しっぽが揺れている。通りの人が、足を止めた。
+- PLAN.garden.ways 1.done 2：木の間に、もう一本、橋がかかった。どこからでも、空と猫が一緒に写る。
+- PLAN.garden.ways 2.name：木かげの隠れ場所
+- PLAN.garden.ways 2.note：植え込みの中に、小さな家を置く
+- PLAN.garden.ways 2.effect 1：まだ慣れない大部屋の猫が、四日で一日分、早く慣れる
+- PLAN.garden.ways 2.effect 2：まだ慣れない大部屋の猫が、二日で一日分、早く慣れる
+- PLAN.garden.ways 2.done 1：植え込みの奥で、葉が動いた。だれもいないようで、だれかいる。
+- PLAN.garden.ways 2.done 2：小さな家が、二軒になった。間を行き来する、背中だけが見える。
+- PLAN.garden.news 1：庭の草の間に、だれも植えていない花が咲いた。
+- PLAN.garden.news 2：庭の日なたが、少しずれた。猫たちも、同じだけずれている。
+- PLAN.garden.news 3：雨の後の庭に、足あとが一列。戸の前で、引き返していた。
+- PLAN.garden.news 4：庭の前に、いつも同じ時間に立つ人がいる。犬の散歩の途中だという。
+- PLAN.annex.name：静かな離れ
+- PLAN.annex.note：来たばかりの猫のための、音の届かない部屋
+- PLAN.annex.effect：迎えた日に、半日分、早く落ち着く
+- PLAN.annex.done：離れの戸を閉めると、時計の音も聞こえない。猫の寝息だけが、聞こえた。
+- PLAN.annex.ways 1.name：夜の付き添い
+- PLAN.annex.ways 1.note：仮眠の寝床を置き、夜もだれかがいる
+- PLAN.annex.ways 1.effect 1：いちばん慣れていない個室の猫が、二日で一日分、早く慣れる
+- PLAN.annex.ways 1.effect 2：いちばん慣れていない個室の猫が、毎朝一日分、早く慣れる
+- PLAN.annex.ways 1.done 1：夜の当番が、本を一冊読み終えた。猫が、箱の外で寝ていた。
+- PLAN.annex.ways 1.done 2：寝床が、もう一つ増えた。夜中に起きても、だれかの寝息がある。
+- PLAN.annex.ways 2.name：見守りの窓
+- PLAN.annex.ways 2.note：部屋の間の壁に、低い窓を開ける
+- PLAN.annex.ways 2.effect 1：自分が一匹に近づけた日は、もう一匹も、半日分早く慣れる
+- PLAN.annex.ways 2.effect 2：自分が一匹に近づけた日は、もう一匹も、一日分早く慣れる
+- PLAN.annex.ways 2.done 1：となりの部屋の猫が、窓から、手の動きを見ていた。
+- PLAN.annex.ways 2.done 2：窓の前に、座布団が並んだ。猫のほうが、先に来て待っている。
+- PLAN.annex.news 1：離れから、初めての声が聞こえた。だれも、すぐには見に行かなかった。
+- PLAN.annex.news 2：離れの寝床に、毛がひとつかみ。よく寝た跡だった。
+- PLAN.annex.news 3：離れの時計が、止まっていた。困った人も、猫も、いなかった。
+- PLAN.annex.news 4：離れを見に来た隣の町の人が、小さな声のまま、帰っていった。
+- PLAN.desk.name：家さがしの相談室
+- PLAN.desk.note：猫と暮らしたい人が、いつでも話しに来られる部屋
+- PLAN.desk.effect：一日に一度、面会をしても、時間がたたない
+- PLAN.desk.done：相談室の椅子に、初めての人が座った。帰りに、「また来ます」と言った。
+- PLAN.desk.ways 1.name：紹介の棚
+- PLAN.desk.ways 1.note：猫の暮らしぶりを書いた紙を、並べる
+- PLAN.desk.ways 1.effect 1：手紙が、五人の中の、暮らしの合う人から届く
+- PLAN.desk.ways 1.effect 2：手紙が、町のみんなの中の、暮らしの合う人から届く
+- PLAN.desk.ways 1.done 1：棚の前で、一枚を長く読んでいる人がいる。
+- PLAN.desk.ways 1.done 2：棚が、もう一段増えた。端が丸くなった紙から、書き直している。
+- PLAN.desk.ways 2.name：支度の手伝い
+- PLAN.desk.ways 2.note：柵や戸の付け方を、一緒に考える
+- PLAN.desk.ways 2.effect 1：「また来ます」と言った人が、二日早く戻る
+- PLAN.desk.ways 2.effect 2：「また来ます」と言った人が、三日早く戻る
+- PLAN.desk.ways 2.done 1：貸し出し用の柵を、二つ作った。すぐに一つ、借りられていった。
+- PLAN.desk.ways 2.done 2：道具箱を持って、家まで手伝いに行けるようになった。
+- PLAN.desk.news 1：相談室に、猫と暮らして十年になるという人が、お茶を飲みに来た。
+- PLAN.desk.news 2：相談室のノートに、「今は、まだ飼えません。また来ます」と書いてあった。
+- PLAN.desk.news 3：相談室の椅子を、直した。いちばんよく座る人が、直していった。
+- PLAN.desk.news 4：相談室に、前に猫を迎えた家の子が来た。友だちに、猫のことを教えていた。
+- グッズ：絵はがき
+- 　：どの組も、一枚買っていく
+- グッズ：手ぬぐい
+- 　：暮らしの合う猫に会えた組だけが、記念に買っていく
+- グッズ：カレンダー
+- 　：秋と冬だけ。どの組も買っていくけれど、春まで残った分は、売れない
+- 助成金：助成金が届いた。写しを取った領収書も、一緒に戻ってきた。
+- 隣の町の手伝い：医療費の足りない団体へ、治療のお金を送る
+- AID 1：歯の治療が済んで、隣の町の猫が、かたいごはんの音を立てた。
+- AID 2：目の手術をした猫が、窓の鳥を、顔ごと追いかけていた。
+- AID 3：骨折の治った猫が、いちばん低い棚に、自分で上がった。
+- AID 4：長い入院が終わった猫を、三人で迎えに行ったという。
+- AID 5：十匹分の検査が、一日で済んだ。帰りの車は、みんな寝ていた。
+- AID 6：心臓の薬が合って、猫がまた、窓のそばで過ごすようになった。
+- AID 7：手術の日、待合室に、折り紙の猫が増えていったという。
+- AID 8：車いすを作ってもらった猫が、廊下の端まで走った。
 
 ## 町の相談と、決まりのメモ
 
