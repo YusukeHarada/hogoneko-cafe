@@ -6,8 +6,14 @@ import { withTeam } from '../loop/save.ts'
 import type { GameState, Scene } from './state.ts'
 
 export const KEY = 'hogineko-cafe:v3'
+/** 分けて残せる記録の数。一つ目は、分けられる前からの場所 */
+export const SLOTS = [1, 2, 3, 4, 5] as const
+export type Slot = (typeof SLOTS)[number]
+export const keyOf = (n: Slot): string => (n === 1 ? KEY : `${KEY}:${n}`)
 /** 読めなかった記録の控え */
-const KEPT = `${KEY}:kept`
+const keptOf = (n: Slot): string => `${keyOf(n)}:kept`
+/** いちばん新しく遊んだ記録と、それぞれを最後に残した時 */
+const NOTE = `${KEY}:slots`
 
 const SCENES: Record<Scene['type'], true> = {
   intro: true, cat: true, interview: true, sendoff: true, arrange: true, report: true, formal: true, return: true, deadline: true,
@@ -57,23 +63,55 @@ export function salvage(raw: string | null): GameState | null {
   } catch { return null }
 }
 /** 記録を読む。読めない時は、控えを残す。trouble は、画面で知らせること */
-export function readGame(): { game: GameState | null; trouble: 'part' | 'all' | null } {
+export function readGame(n: Slot = 1): { game: GameState | null; trouble: 'part' | 'all' | null } {
   try {
-    const raw = localStorage.getItem(KEY), game = parseSave(raw)
+    const raw = localStorage.getItem(keyOf(n)), game = parseSave(raw)
     if (game || !raw) return { game, trouble: null }
-    keepAside()
+    localStorage.setItem(keptOf(n), raw)
     const part = salvage(raw)
     return { game: part, trouble: part ? 'part' : 'all' }
   } catch { return { game: null, trouble: null } }
 }
-export const loadGame = (): GameState | null => readGame().game
-/** 今の記録の控えを、別の場所に残す */
-export function keepAside(): void {
-  try { const raw = localStorage.getItem(KEY); if (raw) localStorage.setItem(KEPT, raw) } catch { /* 控えがなくても遊べる */ }
+
+/** last が 0 の時は、表紙に続きを出さない。開くと画面が壊れる記録から、離れるため */
+interface Notes { last: Slot | 0 | null; at: Partial<Record<Slot, number>> }
+function notes(): Notes {
+  try {
+    const x = JSON.parse(localStorage.getItem(NOTE) ?? 'null') as Notes | null
+    return { last: x?.last === 0 ? 0 : SLOTS.find((n) => n === x?.last) ?? null, at: Object.fromEntries(SLOTS.flatMap((n) => (Number.isFinite(x?.at?.[n]) ? [[n, x!.at[n]]] : []))) }
+  } catch { return { last: null, at: {} } }
 }
-export function saveGame(s: GameState): boolean {
-  try { localStorage.setItem(KEY, JSON.stringify(s)); return true } catch { return false }
+/** 覚え書きは、なくても遊べる */
+const note = (x: Partial<Notes>): void => { try { localStorage.setItem(NOTE, JSON.stringify({ ...notes(), ...x })) } catch { /* 日付が出ないだけ */ } }
+const holds = (n: Slot): boolean => { try { return localStorage.getItem(keyOf(n)) !== null } catch { return false } }
+
+export interface Kept { slot: Slot; at: number | null; game: GameState | null; trouble: 'part' | 'all' | null }
+/** 残っている記録。読めない物も、消さずに並べる */
+export const listGames = (): Kept[] => { const { at } = notes(); return SLOTS.filter(holds).map((slot) => ({ slot, at: at[slot] ?? null, ...readGame(slot) })) }
+/** 続きから遊ぶ記録。覚え書きがなければ、残っている初めの一つ */
+export const lastSlot = (): Slot | null => { const { last } = notes(); return last === 0 ? null : last && holds(last) ? last : SLOTS.find(holds) ?? null }
+export const leaveGame = (): void => note({ last: 0 })
+export const freeSlot = (): Slot | null => SLOTS.find((n) => !holds(n)) ?? null
+
+export function saveGame(s: GameState, n: Slot = 1): boolean {
+  try { localStorage.setItem(keyOf(n), JSON.stringify(s)) } catch { return false }
+  note({ last: n, at: { ...notes().at, [n]: Date.now() } })
+  return true
 }
-export function clearGame(): void {
-  try { localStorage.removeItem(KEY) } catch { /* 保存できない環境でも遊べる */ }
+/** 空いている場所へ写す。写した先を返す。残せなければ null */
+export function copyGame(from: Slot): Slot | null {
+  const to = freeSlot()
+  try {
+    const raw = localStorage.getItem(keyOf(from))
+    if (!raw || !to) return null
+    localStorage.setItem(keyOf(to), raw)
+  } catch { return null }
+  const { at } = notes()
+  note({ at: { ...at, [to]: at[from] } })
+  return to
+}
+export function clearGame(n: Slot = 1): void {
+  try { localStorage.removeItem(keyOf(n)) } catch { /* 保存できない環境でも遊べる */ }
+  const { at } = notes()
+  note({ at: { ...at, [n]: undefined } })
 }

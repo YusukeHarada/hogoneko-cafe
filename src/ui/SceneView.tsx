@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { APPLICANTS, TOPICS } from '../data/applicants.ts'
 import { CARE_LABELS, CAT_IDS, CATS } from '../data/cats.ts'
 import { MONEY } from '../data/money.ts'
@@ -272,7 +272,6 @@ function ReportView({ s, scene, act }: { s: GameState; scene: ReportScene; act: 
 }
 
 function Album({ s, act, restart }: { s: GameState; act: (a: Action) => void; restart: () => void }) {
-  const [sure, setSure] = useState(false)
   const cats = letterTargets(s)
   const back = s.trials.filter((t) => t.status === 'returned')
   return (
@@ -302,8 +301,7 @@ function Album({ s, act, restart }: { s: GameState; act: (a: Action) => void; re
       {s.later && <section className="box"><h2>{REAL.title}</h2>{REAL.lines.map((t) => <p key={t}>{t}</p>)}</section>}
       {!s.later && <button className="primary" onClick={() => act({ type: 'next' })}>第2章へ</button>}
       {s.later && canGoOn(s.later.shelter) && <button className="primary" onClick={() => act({ type: 'next' })}>施設を続ける<small>次は、{SEASONS[kindOf(s.later.shelter.season + 1)]}。建物も、スタッフも、記録も続く</small></button>}
-      {sure ? <div className="card"><p>この記録は、消える。最初から、もう一度遊ぶ？</p><div className="two"><button onClick={restart}>消して、始める</button><button onClick={() => setSure(false)}>やめておく</button></div></div>
-        : <button onClick={() => setSure(true)}>もう一度遊ぶ<small>この記録は、消える</small></button>}
+      <button onClick={restart}>最初から、もう一度遊ぶ<small>この記録は、残る</small></button>
     </>
   )
 }

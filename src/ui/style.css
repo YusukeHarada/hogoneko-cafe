@@ -240,3 +240,7 @@ button > .icon { vertical-align: -.375rem; margin-right: .375rem; color: var(--m
 .spots li:has(button) { padding: 0; border: 0; }
 .spots small { display: block; color: var(--sub); }
 .spots .tag { margin-left: .5rem; font-size: .8125rem; }
+.saves .card { border: 1px solid var(--line); }
+.saves .card > p { margin: 0 0 .5rem; }
+.saves .card button { margin: 0; text-align: center; }
+.saves .card .two > :only-child { grid-column: 1 / -1; }
