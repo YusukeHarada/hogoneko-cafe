@@ -1365,21 +1365,46 @@
 - AGAIN：「この前の話、家で考えて、支度してきました」写真を見せながら、ひとつずつ話してくれた。
 - AFTER：の家で、新しい居場所を見つけた。
 - SHOP.cell.name：個室を増やす
-- SHOP.cell.note：受け入れられる猫が、一匹増える
+- SHOP.cell.note：受け入れられる猫が、一匹増える。季節の終わりの、隣の町からのお礼も増える
 - SHOP.hall.name：大部屋を広げる
 - SHOP.hall.note：寝床が二つ増える
 - SHOP.foster.name：預かりさんの支度
-- SHOP.foster.note：預かってもらえる猫が、一匹増える
+- SHOP.foster.note：預かってもらえる猫が、一匹増える。預かりさんの家でも、一日早く慣れる
 - SHOP.den.name：隠れ家の寝床
-- SHOP.den.note：怖がりの猫が、少し早く落ち着く
+- SHOP.den.note：怖がりの猫が、ひとりでも早く慣れる
+- SHOP.den.effect 1：一歩に五日
+- SHOP.den.effect 2：一歩に四日
+- SHOP.den.effect 3：一歩に三日
 - SHOP.tower.name：猫の塔
 - SHOP.tower.note：大部屋の猫が、一日休めば元気になる
+- SHOP.tower.effect 1：二日休むと元気
+- SHOP.tower.effect 2：一日休むと元気
 - SHOP.board.name：町の掲示板
 - SHOP.board.note：会いたいという手紙が、早く届く
+- SHOP.board.effect 1：四日ごと
+- SHOP.board.effect 2：三日ごと
+- SHOP.board.effect 3：二日ごと
 - SHOP.fund.name：治療の積み立て
-- SHOP.fund.note：検査が、三枚安くなる
+- SHOP.fund.note：検査の代金が、安くなる
+- SHOP.stock.name：ごはんと砂の棚
+- SHOP.stock.note：まとめて買えて、毎朝の支払いが減る
+- SHOP.stock.effect 1：そのまま
+- SHOP.stock.effect 2：毎朝2枚安い
+- SHOP.stock.effect 3：毎朝4枚安い
+- SHOP.stock.effect 4：毎朝6枚安い
+- SHOP.stock.effect 5：毎朝8枚安い
+- SHOP.seat.name：カフェの席
+- SHOP.seat.note：暮らしの合う猫に会えた組が、長くいてくれる
 - SHOP.town.name：町の猫の手術
 - SHOP.town.note：外で暮らす猫の、手術の日に使う
+- PREP.name 1：春の支度
+- PREP.name 2：夏の支度
+- PREP.name 3：秋の支度
+- PREP.name 4：冬の支度
+- PREP.note 1：毛布と、子猫のミルク
+- PREP.note 2：カフェの、机と床と登録
+- PREP.note 3：台風の備えと、毛布の入れ替え
+- PREP.note 4：暖房と、窓の直し
 - TEXT.first.sumi：施設の朝。仲間が、ごはんと掃除を始めている。
 すみは、また少し隠れている。そばに行ってみよう。
 - TEXT.first.elder：施設の朝。仲間が、ごはんと掃除を始めている。
@@ -1443,7 +1468,7 @@
 - TEXT.town.steps.25：餌場の猫が、去年より二匹少ない。みんな、よく太っている。
 - TEXT.town.steps.40：町の外猫は、年を取った猫ばかりになった。当番の人が、毛布を配っている。
 - TEXT.town.calls：町の手術が進んで、外で生まれる子猫の相談は、前より減ったという。
-- TEXT.starts 2：夏。町の人から、寄付が届いた。
+- TEXT.starts 2：夏。店の支度が、整った。
 今日から、奥の部屋で猫カフェを開ける。
 - TEXT.starts 3：秋。台風の後で、相談の電話が増えた。
 - TEXT.ends 1：春の猫に、みんな家族ができた。
@@ -1567,6 +1592,22 @@
 - OVER.come：{family}の家で、入院する人が出た。家が落ち着くまで、{cat}を預かる。
 - OVER.leave：元気になったと、{family}が迎えに来た。{cat}は、自分から鞄に入った。
 - OVER.stay：施設の匂いを、覚えていた。写真を撮って、{family}に送った。
+- 面会で聞くこと.quiet：家の、静かさ
+- 面会で聞くこと.company：留守の、長さ
+- 面会で聞くこと.play：遊べる、時間
+- 面会で聞くこと.care：通院と、薬のこと
+- 面会で聞くこと.alone：ほかの猫のこと
+- 面会で聞くこと.door：戸と、窓のこと
+- 自分の腕前.care 1：お世話
+- 自分の腕前.care 2：合う過ごし方の後、次の一歩が早まる
+- 自分の腕前.meet 1：面会
+- 自分の腕前.meet 2：家族が決まった家からの寄付が増える。Lv4 で、聞けることが三つになる
+- 自分の腕前.cafe 1：カフェ
+- 自分の腕前.cafe 2：お茶代が増える
+- 自分の腕前.vet 1：検査
+- 自分の腕前.vet 2：検査の後、猫が早く落ち着く
+- 自分の腕前.fetch 1：迎え
+- 自分の腕前.fetch 2：来たばかりの猫が、早く落ち着く
 - goma.nod：ごまは、もう鞄の中を調べている。
 - goma.after：朝になると、家じゅうの戸の前を見回る。
 - arare.nod：あられは、目を細めて座り直した。
@@ -1654,32 +1695,34 @@
 - STAFF.sano.met：school
 - JOB.cafe.name：カフェ
 - JOB.cafe.note：元気な猫と、店を開ける
-- JOB.cafe.alone：{name}は、猫の休みたい時が、分かるようになった。店を、任せられる。
+- JOB.cafe.alone：{name}は、猫の休みたい時が、分かるようになった。店の仕事に、慣れてきた。
 - JOB.cafe.best：{name}に会いに来る人も増えた。店は、もう安心。
 - JOB.cafe.perk：来る人が、一組多い
+- JOB.cafe.what：お茶代
 - JOB.vet.name：検査
 - JOB.vet.note：往診に付き添う
-- JOB.vet.alone：{name}は、往診の段取りを覚えた。検査を、任せられる。
+- JOB.vet.alone：{name}は、往診の段取りを覚えた。付き添いに、慣れてきた。
 - JOB.vet.best：{name}がいると、診察台の猫が、じっとしている。検査は、もう安心。
 - JOB.vet.perk：一度に、一部屋多く診てもらえる
+- JOB.vet.what：付き添いの進み
 - JOB.fetch.name：迎え
 - JOB.fetch.note：相談の猫を、迎えに行く
-- JOB.fetch.alone：{name}は、キャリーに布をかける順番を覚えた。迎えを、任せられる。
+- JOB.fetch.alone：{name}は、キャリーに布をかける順番を覚えた。迎えに、慣れてきた。
 - JOB.fetch.best：{name}の車では、猫が鳴きやむという。迎えは、もう安心。
-- JOB.fetch.perk：車での様子から、猫のことが一つ分かる
+- JOB.fetch.perk：車での様子から、まだ早い過ごし方が、一つ分かる
+- JOB.fetch.what：迎えの進み
 - JOB.care.name：お世話
 - JOB.care.note：まだ慣れない猫の、そばにいる
-- JOB.care.alone：{name}は、猫の隣に、静かに座れるようになった。お世話を、任せられる。
+- JOB.care.alone：{name}は、猫の隣に、静かに座れるようになった。お世話に、慣れてきた。
 - JOB.care.best：{name}の足音に、猫が隠れなくなった。お世話は、もう安心。
-- JOB.care.perk：猫が、もう少し早く慣れる
+- JOB.care.perk：同じ日に、もう一匹のそばにもいる
+- JOB.care.what：猫の慣れる早さ
 - JOB.branch.name：駅前
 - JOB.branch.note：予約の人と、猫を会わせる
-- JOB.branch.alone：{name}は、駅前の部屋も、任せられる。
+- JOB.branch.alone：{name}は、駅前の部屋にも、慣れてきた。
 - JOB.branch.best：{name}に会いに来る人も増えた。店は、もう安心。
 - JOB.branch.perk：一日に、二組会える
-- RANKS 1：見習い
-- RANKS 2：ひとりでできる
-- RANKS 3：ベテラン
+- JOB.branch.what：予約の進み
 - SAID.cafe：{name}が、店を開けた。
 - SAID.visit：{family}が、{cat}に会いたいという。
 - SAID.quiet：猫と、ゆっくりした一日だった。
@@ -1688,6 +1731,8 @@
 - SAID.care 1：{name}が、{cat}の隣で、本を読んでいた。
 - SAID.care 2：{name}が掃除をする間、{cat}が、箱から見ていた。
 - SAID.care 3：{name}の声に、{cat}の耳が向いた。
+- SAID.part：{name}は、{job}の支度を進めた。あと{left}%。
+- SAID.level：{job}が、Lv{lv}になった。
 - SAID.with：{name}と、一緒に{job}をした。
 - SAID.short：{name}には、休んでもらった。施設のお金が、少し足りない。
 - SAID.away：{name}は、明日は用事で来られない。
@@ -1695,7 +1740,7 @@
 - BUILD.cells.note：個室が二つ増え、多くの猫を迎えられる
 - BUILD.cells.done：新しい個室に、朝の光が入っている。
 - BUILD.clinic.name：診察室
-- BUILD.clinic.note：検査が二枚安くなり、一度に三部屋診てもらえる
+- BUILD.clinic.note：検査が二枚安くなり、一度に診てもらえる部屋が、一つ増える
 - BUILD.clinic.done：往診の先生が、道具を置く棚を決めていった。
 - BUILD.staff.name：スタッフの部屋
 - BUILD.staff.note：雇える従業員が、一人増える

@@ -39,6 +39,13 @@ const FAIR_AT: [number, number] = [1400, 0]
 const ROOM_CATS: [number, number, number][] = [[18, 41, 1.5], [18, 67, 1.5]], ROOM_NEAR: [number, number][] = [[52, 66], [62, 84]], ROOM_WHO: [number, number] = [82, 56], ROOM_STAFF: [number, number] = [38, 24]
 /** 手術を済ませた、町の猫の居場所。使った回数だけ増える */
 const TOWN_CATS: [string, number, number][] = [['town-1', 153, 327], ['town-2', 157, -87], ['town-2', -34, 176], ['town-3', 94, 336], ['town-1', 218, 306], ['town-3', 114, -98]]
+/** 買い足した物の置き場所。絵、場所、大きさ */
+const SEAT_AT: [string, number, number, number][] = [['table1', 56, 28, .5], ['table2', 92, 28, .5], ['cushion', 28, 86, .42], ['table1', 142, 80, .5], ['cushion', 60, 90, .42]]
+const HALL_AT: { of: 'stock' | 'den' | 'fund'; n: number; name: string; x: number; y: number; k: number }[] = [
+  { of: 'den', n: 1, name: 'g-den', x: 140, y: 150, k: .5 }, { of: 'den', n: 2, name: 'g-bed', x: 118, y: 188, k: .5 },
+  { of: 'stock', n: 1, name: 'boxback', x: 34, y: 196, k: .4 }, { of: 'stock', n: 2, name: 'boxback', x: 48, y: 197, k: .4 }, { of: 'stock', n: 3, name: 'g-bowl', x: 100, y: 190, k: .5 }, { of: 'stock', n: 4, name: 'boxback', x: 62, y: 198, k: .4 },
+  { of: 'fund', n: 1, name: 'carrier', x: 150, y: 190, k: .4 },
+]
 const EXAM: [number, number] = [174, 125], MEET = { cat: [173, 190] as [number, number], who: [186, 170] as [number, number], staff: [153, 172] as [number, number] }
 
 export function LoopCat({ cat, shape, move = 'still' }: { cat: Cat; shape: Shape; move?: Move }) {
@@ -181,6 +188,7 @@ export function LoopWorld({ s, free, ready, room, focus, onSpot, step, beat, swe
   }
   const inHall: { depth: number; node: ReactNode }[] = [
     ...hall.map((c) => { const { p, look, den } = place(c); return { depth: p[0] + p[1], node: den ? <g key={c}><Hidden cat={c} stage={s.cats[c]!.stage} x={p[0]} y={p[1] - 5} act={null} />{onSpot && <Hit label={`${CATS[c].name}。${STAGE_SHORT[s.cats[c]!.stage]}`} selected={focus === c} onSelect={() => onSpot({ k: 'cat', cat: c })}><At x={p[0]} y={p[1]}><rect x="-15" y="-24" width="30" height="32" fill="transparent" /></At></Hit>}</g> : figure(c, p, 'hall', look) } }),
+    ...HALL_AT.filter((g) => s.goods[g.of] >= g.n).map((g) => ({ depth: g.x + g.y, node: <At key={`${g.of}${g.n}`} x={g.x} y={g.y}><g transform={`scale(${g.k})`} pointerEvents="none"><Art name={g.name} /></g></At> })),
     ...(s.goods.tower ? [{ depth: 170, node: <At key="tower" x={56} y={114}><g transform={`scale(${SIZE.tower})`}><Art name="tower" /></g></At> }] : []),
     ...(helper && helper[0] < 144 && helper[1] < 205 ? [{ depth: helper[0] + helper[1], node: <Folk key="staff" look="p-staff" x={helper[0]} y={helper[1]} /> }] : []),
     ...(nurse ? [{ depth: 258, node: <Folk key={nurse} look={`p-${nurse}`} x={138} y={120} /> }] : []),
@@ -219,6 +227,8 @@ export function LoopWorld({ s, free, ready, room, focus, onSpot, step, beat, swe
     ...(cafe && !sweeping ? s.guests.flatMap((f, i) => { if (step && !arrived.includes(f)) return []; const [x, y] = cellAt(SEATS[i]); return [{ depth: x + y, node: <Group key={f} family={f} x={x} y={y} glad={step?.kind === 'glad' && step.family === f} /> }] }) : []),
     ...(bar ? [{ depth: 118, node: <Folk key={bar} look={`p-${bar}`} x={175} y={51} /> }] : []),
     { depth: 116, node: <Art key="lobby" name="loop-lobby" /> },
+    // カフェの席は、段階ごとに増える
+    ...SEAT_AT.slice(0, s.goods.seat).map(([name, x, y, k]) => ({ depth: x + y, node: <At key={`${x}`} x={x} y={y}><g transform={`scale(${k})`} pointerEvents="none"><Art name={name} /></g></At> })),
   ].sort((a, b) => a.depth - b.depth)
   const waits = waiting(s).length
   // 集会所

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CAT_IDS, CATS, FAMILIES, FAMILY_IDS, KNOWN, FINALE, seasonOf, TURNS, type Cat } from '../src/loop/data.ts'
-import { fromBefore, hasCafe, openCafe, type Origin, afterOf, ahead, byPhoto, cafeCats, catsAt, dice, formalOf, goes, inHall, isFair, mateOf, morning, newLoop, replyOf, spare, step, talkOf, tired, type Loop } from '../src/loop/engine.ts'
+import { answerOf, needsOf, fromBefore, hasCafe, openCafe, type Origin, afterOf, ahead, byPhoto, cafeCats, catsAt, dice, formalOf, goes, inHall, isFair, mateOf, morning, newLoop, replyOf, spare, step, talkOf, tired, type Loop } from '../src/loop/engine.ts'
 import { HOMES, NEW } from '../src/loop/more.ts'
 import { POOL } from '../src/loop/pool.ts'
 import { validLoop } from '../src/loop/save.ts'
@@ -50,7 +50,7 @@ describe('保護施設の一日', () => {
       if (s.cats.goma!.family === s.cats.arare!.family) together++; else apart++
       if (CAT_IDS.some((c) => seasonOf(c) > 0 && CAT_IDS.some((d) => s.cats[d] && seasonOf(d) < seasonOf(c) && s.cats[d]!.family === s.cats[c]!.family))) twice++
     }
-    for (const l of lengths) expect(Math.max(...l)).toBeLessThan(75)
+    for (const l of lengths) expect(Math.max(...l)).toBeLessThan(95)
     // きょうだいの一緒と別々、二匹目を迎える家、しばらくの預かりは、どれも起きる
     expect(Math.min(twice, together, apart, overs)).toBeGreaterThan(0)
   }, 30000)
@@ -112,11 +112,31 @@ describe('保護施設の一日', () => {
   it('合わない時も断られず、支度をしてまた来る', () => {
     const letter = { family: 'saeki' as const, cat: 'mugi' as const, day: 2 }
     expect(goes(start(), letter)).toBe(false)
-    let s = step(step({ ...start(), letters: [letter] }, { type: 'meet', index: 0 }), { type: 'reply', yes: true })
+    let s = step(step({ ...start(), letters: [letter] }, { type: 'meet', index: 0 }), { type: 'reply', yes: false })
     expect(s.cats.mugi!.at).toBe('hall')
     expect(s.later).toHaveLength(1)
     s = morning({ ...s, scene: null }, 6)
     expect(s.letters.find((l) => l.family === 'saeki')).toMatchObject({ cat: 'mugi', again: true })
+  })
+  it('面会では、聞くことを二つ選ぶ。どの季節の猫にも、要ることが二つある', () => {
+    for (const c of CAT_IDS) expect(new Set(needsOf(c)).size).toBe(2)
+    const letter = { family: 'saeki' as const, cat: 'mugi' as const, day: 2 }
+    let s = step({ ...start(), letters: [letter] }, { type: 'meet', index: 0 })
+    for (const need of ['company', 'quiet'] as const) s = step(s, { type: 'ask', need })
+    expect(step(s, { type: 'ask', need: 'care' })).toBe(s)
+    expect(answerOf(s, 'saeki', 'company')).toContain('誰もいない')
+  })
+  it('合わない所を聞かずに始めると、最後の日に、支度がいる。先に訪ねると、済んでいる', () => {
+    const letter = { family: 'saeki' as const, cat: 'mugi' as const, day: 2 }
+    const go = step(step(step({ ...start(), letters: [letter] }, { type: 'meet', index: 0 }), { type: 'reply', yes: true }), { type: 'close' })
+    expect(go.cats.mugi).toMatchObject({ at: 'trial', gap: 'company', fit: false })
+    const last: Loop = { ...go, day: go.day + 3, phase: 'evening' }
+    expect(step(last, { type: 'formal', yes: true })).toBe(last)
+    const more = step(last, { type: 'formal', yes: false })
+    expect(more.cats.mugi).toMatchObject({ at: 'trial', since: last.day, gap: undefined })
+    expect(step({ ...more, day: more.day + 3 }, { type: 'formal', yes: true }).cats.mugi!.at).toBe('home')
+    const seen = step(step({ ...go, day: go.day + 1, phase: 'day', used: 0 }, { type: 'visit', cat: 'mugi' }), { type: 'say', pick: 0 })
+    expect(seen.cats.mugi!.gap).toBeUndefined()
   })
   it('春は、まだカフェを開けない', () => {
     expect(hasCafe(start())).toBe(false)

@@ -74,13 +74,14 @@ for (const [k, v] of Object.entries(texts)) if (!['ITEM_IDS', 'TITLE'].includes(
 out.push('', '## 第2章「保護施設」と第3章「保護猫カフェ」', '')
 for (const [k, v] of Object.entries(chapters)) if (!k.endsWith('_IDS')) walk(k, v)
 out.push('', '## 施設の一日', '')
-const LOOP = ['WAYS', 'CATS', 'CAME', 'TURNS', 'KNOWN', 'FRESH', 'NIGHT', 'MEETS', 'PAIRS', 'FAMILIES', 'MORE', 'NEWS', 'LAST_DAY', 'CLOSER', 'COME_BACK', 'ALONE', 'AGAIN', 'AFTER', 'SHOP', 'TEXT'] as const
+const LOOP = ['WAYS', 'CATS', 'CAME', 'TURNS', 'KNOWN', 'FRESH', 'NIGHT', 'MEETS', 'PAIRS', 'FAMILIES', 'MORE', 'NEWS', 'LAST_DAY', 'CLOSER', 'COME_BACK', 'ALONE', 'AGAIN', 'AFTER', 'SHOP', 'PREP', 'TEXT'] as const
 // 秋の後の猫と人は、組み立てた後の文ではなく、元の部品を書き出す
 const byHand = (v: unknown): unknown => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter(([k]) => !(k in POOL) && !(k in POOL_FAMILIES))) : v)
 for (const k of LOOP) walk(k, byHand(loop[k]))
 for (const k of ['HOMES', 'HAVE', 'TOGETHER', 'LATER', 'FOLLOW', 'OVER'] as const) walk(k, byHand(more[k]))
+walk('面会で聞くこと', more.TOPICS); walk('自分の腕前', staff.MINE_NOTE)
 for (const [k, c] of Object.entries(more.HAND)) { walk(`${k}.nod`, c.nod); walk(`${k}.after`, c.after) }
-for (const k of ['STAFF', 'JOB', 'RANKS', 'SAID', 'BUILD', 'PAPERS'] as const) walk(k, staff[k])
+for (const k of ['STAFF', 'JOB', 'SAID', 'BUILD', 'PAPERS'] as const) walk(k, staff[k])
 out.push('', '## 秋の後に来る猫と、越してくる人の部品', '')
 // 年ごろの印（k・a・s）は、言葉ではないので外す
 for (const [k, v] of Object.entries(parts)) walk(k, k === 'KNOW' ? Object.fromEntries(Object.entries(parts.KNOW).map(([n, x]) => [n, x.map((y) => y[1])])) : k === 'FROM' ? parts.FROM.map(({ call, came, care }) => ({ call, came, care })) : k === 'NAMES' || k === 'SURNAMES' ? (v as string[]).join('、') : v)
