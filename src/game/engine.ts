@@ -290,7 +290,7 @@ export function step(s: GameState, a: Action): GameState {
       if (a.type !== 'next') return s
       const t = trialById(s, scene.trial)
       let next = setPlaces(patchTrial(s, t.id, { status: 'formal' }), t.cats, 'formal')
-      for (const c of t.cats) next = pay(next, `${CATS[c].name}の正式譲渡（費用負担の受け取り）`, MONEY.formal)
+      for (const c of t.cats) next = pay(next, `${CATS[c].name}の正式譲渡（譲渡費用の受け取り）`, MONEY.formal)
       return proceed(next)
     }
 

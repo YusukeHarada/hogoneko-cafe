@@ -36,6 +36,8 @@ export interface Life {
   family?: FamilyId
   /** 腕前のおかげで、早く落ち着いた分（%）。100 で、一日ぶん */
   calm?: number
+  /** 掲示を見た手紙が、最後に届く順番だった日。grew がずれても、順番は飛ばない */
+  wrote?: number
   /** 初めの話で、暮らしがよく合った家へ行った */
   fit?: boolean
   /** 暮らしと合わない所が残ったまま、トライアルを始めた。訪ねるか、続けるうちに、支度が整う */
@@ -141,6 +143,8 @@ export interface Loop {
   ware: { k: Ware; left: number } | null
   /** 助成金。申し込んだ季節と、届く日と、額。届いた後は 0 */
   grant: { season: number; day: number; coins: number } | null
+  /** この季節に、町の人が出してくれた医療費 */
+  given?: number
   /** 隣の町の治療を手伝った季節 */
   aid: number[]
   /** 信用金庫の融資。coins は、まだ届いていない分。per は、一回に返す額。left は、あと何回か */
@@ -225,6 +229,8 @@ export const fee = (s: Loop) => COINS.vet - s.goods.fund * COINS.fund - s.site.b
 export const treatOf = (s: Loop) => COINS.treat - (s.goods.fund + s.site.built.clinic) * 4
 export const sick = (c: Cat): boolean => needsOf(c).includes('care')
 export const billOf = (s: Loop, c: Cat): number => fee(s) + (sick(c) ? treatOf(s) : 0)
+/** 審査の途中の助成金が、届く */
+const arrived = (s: Loop): Loop => (s.grant?.coins ? { ...coin(s, 'grant', s.grant.coins), grant: { ...s.grant, coins: 0 } } : s)
 /** お金を動かして、帳面に付ける */
 const coin = (s: Loop, k: Flow, n: number): Loop => (n ? { ...s, coins: s.coins + n, today: { ...s.today, [k]: (s.today[k] ?? 0) + n }, book: { ...s.book, [k]: (s.book[k] ?? 0) + n } } : s)
 /** ごはん、検査、家賃を払う。足りない分は、町の人が持ち寄る。keep は、手元に残すお金 */
@@ -232,7 +238,9 @@ const pay = (s: Loop, k: Flow, n: number, keep = 0): Loop => {
   const lack = n - Math.min(n, Math.max(0, s.coins - keep))
   // 夏からは、医療費の足りない分を、病院が決まった額まで待ってくれる。その先は、町の人が持ち寄る。猫の治療は、待たせない
   const late = k === 'vet' && s.season >= LATE.from ? Math.min(lack, Math.max(0, LATE.max - s.debt)) : 0
-  return coin(coin(coin({ ...s, debt: s.debt + late }, 'loan', late), 'help', lack - late), k, -n)
+  // 町の人が出してくれた医療費は、助成金の元に数えない
+  const given = k === 'vet' && lack > late ? { given: (s.given ?? 0) + lack - late } : {}
+  return coin(coin(coin({ ...s, ...given, debt: s.debt + late }, 'loan', late), 'help', lack - late), k, -n)
 }
 /** 家賃と光熱。はじめの春は、しばらく大家さんが待ってくれる */
 export const rentOf = (s: Loop): number => (s.season === 0 && dayOf(s).n <= COINS.wait ? 0 : COINS.rent)
@@ -258,7 +266,7 @@ export const giftOf = (s: Loop): number => (hasCafe(s) ? COINS.gift : COINS.spri
 export const canMake = (s: Loop, w: Ware): boolean => hasCafe(s) && s.phase !== 'end' && !s.scene && !s.ware && madeNow(s, w) && s.coins >= WARE[w].cost
 export const madeNow = (s: Loop, w: Ware): boolean => WARE[w].kinds?.includes(kindOf(s.season)) ?? true
 /** 今申し込むと、届く助成金。申し込めない時は 0 */
-export const grantOf = (s: Loop): number => { const n = Math.floor(-(s.book.vet ?? 0) * GRANT.share); return s.season < GRANT.from || s.grant?.season === s.season || s.grant?.coins || n < GRANT.min ? 0 : Math.min(GRANT.max, n) }
+export const grantOf = (s: Loop): number => { const n = Math.floor((-(s.book.vet ?? 0) - (s.given ?? 0)) * GRANT.share); return s.season < GRANT.from || s.grant?.season === s.season || s.grant?.coins || n < GRANT.min ? 0 : Math.min(GRANT.max, n) }
 export const aidCost = (s: Loop): number => AID.price + s.aid.length * AID.more
 export const canAid = (s: Loop): boolean => s.season >= AID.from && s.phase !== 'end' && !s.scene && !s.debt && !s.aid.includes(s.season) && s.coins >= aidCost(s)
 /** 施設にいる猫の、毎朝のごはんと砂。足りない日は町の人が持ち寄るので、猫が困ることはない */
@@ -288,7 +296,13 @@ export const needNext = (s: Loop): number => nextPrep(s) + duesOf(s)
 export const lendOpen = (s: Loop): boolean => s.season >= LEND.from && s.season + LEND.times <= LAST
 export const canLend = (s: Loop, size: number): boolean => lendOpen(s) && s.phase !== 'end' && !s.scene && !s.debt && !s.bank && backers(s) >= (LEND.plans[size]?.need ?? Infinity)
 /** 今、次の季節へ進むと、借りることになるお金。支度と返済に足りない時だけ、手元に残す分も一緒に借りる */
-export const shortOf = (s: Loop): number => { const has = s.coins + (s.bank?.coins ?? 0), need = needNext(s); return has >= need ? 0 : need + LOAN.keep - has }
+export const shortOf = (s: Loop): number => { const has = readyCoins(s), need = needNext(s); return has >= need ? 0 : need + LOAN.keep - has }
+/** そのうち、借りる分。借りているお金が決まった額になったら、その先は、町の人が持ち寄る */
+export const lentNow = (s: Loop): number => Math.min(shortOf(s), Math.max(0, LOAN.max - s.debt))
+/** 次の季節へ進む時に、手元にあるお金。届く前の融資も入れる */
+export const readyCoins = (s: Loop): number => s.coins + (s.bank?.coins ?? 0)
+/** まだ検査の済んでいない、これから医療費のかかる猫 */
+export const unvetted = (s: Loop): number => catsAt(s, 'wait', 'cell', 'foster').filter((c) => !s.cats[c]!.vet).length
 /** 今、まとめて返せるお金。お給料の分は、手元に残す */
 export const backNow = (s: Loop): number => Math.min(s.debt, Math.max(0, s.coins - LOAN.keep))
 /** 検査は、個室ごとに頼む。きょうだいは、一緒に診てもらう。お金が足りなくても、止まらない */
@@ -404,7 +418,9 @@ export function morning(was: Loop, day: number): Loop {
   const gap = LETTER - s.goods.board - (rounds(s, 'school') > 1 ? 1 : 0)
   for (const c of readyCats(s)) {
     const none = !s.letters.some((l) => l.cat === c), l = s.cats[c]!
-    if (!l.photo && !(none && (day - l.grew) % gap === gap - 1)) continue
+    const due = day - Math.max(l.wrote ?? 0, l.grew - 1) >= gap
+    if (due) s = change(s, c, { wrote: day })
+    if (!l.photo && !(none && due)) continue
     const f = wants(c, 50 + CAT_IDS.indexOf(c))
     s = change(s, c, { photo: false })
     if (f) s = { ...s, letters: [...s.letters, { family: f, cat: c, day }] }
@@ -421,7 +437,7 @@ export function morning(was: Loop, day: number): Loop {
   if (day === 1) return s
   // 朝のお金。寄付が届き、ごはんと砂、家賃と光熱を払い、借りた分を少し返す
   s = coin(s, 'gift', giftOf(s))
-  if (s.grant?.coins && day >= s.grant.day) s = { ...coin(s, 'grant', s.grant.coins), grant: { ...s.grant, coins: 0 } }
+  if (s.grant && day >= s.grant.day) s = arrived(s)
   s = pay(s, 'food', foodOf(s))
   if (s.bank?.coins && day >= s.bank.day) s = { ...coin(s, 'bank', s.bank.coins), bank: { ...s.bank, coins: 0 } }
   s = pay(s, 'rent', rentOf(s))
@@ -562,11 +578,11 @@ const join = (s: Loop, w: StaffId): Loop => ({ ...s, friends: STAFF[w].speaks &&
 /** まだ慣れていない、施設の猫 */
 const unsure = (s: Loop): Cat[] => catsAt(s, 'cell', 'hall').filter((c) => s.cats[c]!.stage < 3)
 /** 次の季節の支度を済ませる。足りない分は、町の人から借りる。進めなくなることはない */
-const prepared = (s: Loop): Pick<Loop, 'coins' | 'debt' | 'book' | 'today' | 'bank'> => {
+const prepared = (s: Loop): Pick<Loop, 'coins' | 'debt' | 'book' | 'today' | 'bank' | 'given'> => {
   // 融資が届く前に季節が変わる時は、その日に届いたことにする
-  const prep = nextPrep(s), dues = duesOf(s), lend = shortOf(s), got = s.bank?.coins ?? 0
-  return { coins: s.coins + got + lend - prep - dues, debt: s.debt + lend, bank: s.bank && s.bank.left > 1 ? { ...s.bank, coins: 0, left: s.bank.left - 1 } : null,
-    book: { prep: -prep, ...(dues ? { dues: -dues } : {}), ...(got ? { bank: got } : {}), ...(lend ? { loan: lend } : {}) }, today: {} }
+  const prep = nextPrep(s), dues = duesOf(s), short = shortOf(s), lend = lentNow(s), help = short - lend, got = s.bank?.coins ?? 0
+  return { given: 0, coins: s.coins + got + short - prep - dues, debt: s.debt + lend, bank: s.bank && s.bank.left > 1 ? { ...s.bank, coins: 0, left: s.bank.left - 1 } : null,
+    book: { prep: -prep, ...(dues ? { dues: -dues } : {}), ...(got ? { bank: got } : {}), ...(lend ? { loan: lend } : {}), ...(help ? { help } : {}) }, today: {} }
 }
 /** 冬に一度の、寒い夜。何もしなくても、悪いことは起きない */
 export const coldNight = (s: Loop): boolean => s.phase === 'evening' && s.season > FINALE && kindOf(s.season) === 3 && s.chill < s.season && dayOf(s).n >= COLD.day && unsure(s).length > 0
@@ -844,6 +860,6 @@ export function step(s: Loop, a: Action): Loop {
       const host = s.season === 0 ? crew(s).find((w) => STAFF[w].can.includes('cafe')) : undefined, staff = host ? { ...s.team.staff, [host]: { ...s.team.staff[host]!, duty: 'cafe' as const } } : s.team.staff
       return morning({ ...s, team: { ...s.team, staff }, season: s.season + 1, starts: [...s.starts, day], calls: 0, called: day, letters: [], later: [], overs: 0, folk: { all: 0, suit: 0, was: hasCafe(s) ? [s.folk.all, s.folk.suit] : null }, ware: s.ware && madeNow({ ...s, season: s.season + 1 }, s.ware.k) ? s.ware : null, ...prepared(s) }, day)
     }
-    case 'next': return s.phase !== 'evening' || formalOf(s) ? s : finished(s) ? { ...coin(s, 'lent', lentPay(s)), phase: 'end' } : morning(s, s.day + 1)
+    case 'next': return s.phase !== 'evening' || formalOf(s) ? s : finished(s) ? { ...arrived(coin(s, 'lent', lentPay(s))), phase: 'end' } : morning(s, s.day + 1)
   }
 }

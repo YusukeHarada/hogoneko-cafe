@@ -6,7 +6,7 @@ import { lookOf } from '../ui/CatArt.tsx'
 import { Icon, type IconName } from '../ui/Icon.tsx'
 import type { Free } from '../ui/World.tsx'
 import { CAME, CATS, COLD, FAMILIES, FINALE, LAST, LAST_DAY, OUT, PREP, SEASONS, STAGE_SHORT, TEXT, TURNS, WAY_IDS, WAYS, yen, type Cat, type FamilyId } from './data.ts'
-import { duesOf, needNext, ahead, answerOf, billOf, grantOf, sick, asksOf, away, byPhoto, cafeCats, canBuild, canBuy, canPlan, madeOf, castOf, catsAt, coldNight, finished, fromBefore, formalOf, handed, hasCafe, headline, introCats, isFair, kindOf, known, lentDays, lentPay, lively, mateOf, mySkill, namesOf, newFaces, onDuty, dutyOf, partner, civicCost, civics, onSale, onTrial, pairOf, postCats, readyCats, rounds, replyOf, siteLevel, sites, skillOf, spare, stayCats, tired, toFair, vetCats, vetCost, waiting, type Action, type Loop } from './engine.ts'
+import { duesOf, readyCoins, needNext, ahead, answerOf, billOf, grantOf, sick, asksOf, away, byPhoto, cafeCats, canBuild, canBuy, canPlan, madeOf, castOf, catsAt, coldNight, finished, fromBefore, formalOf, handed, hasCafe, headline, introCats, isFair, kindOf, known, lentDays, lentPay, lively, mateOf, mySkill, namesOf, newFaces, onDuty, dutyOf, partner, civicCost, civics, onSale, onTrial, pairOf, postCats, readyCats, rounds, replyOf, siteLevel, sites, skillOf, spare, stayCats, tired, toFair, vetCats, vetCost, waiting, type Action, type Loop } from './engine.ts'
 import { Facility, Gain, Ledger, Season } from './Site.tsx'
 import { JOB, MINE, MINE_NOTE, SAID, STAFF, type Job } from './staff.ts'
 import { ASKS } from './visit.ts'
@@ -76,7 +76,7 @@ export function LoopApp({ s, act: send, leave, openBook, toTitle, failed }: Prop
       {free && <LoopWorld s={s} free={free} ready={ready} room={menu === 'branch' && !s.scene && s.phase === 'day'} focus={cat} onSpot={s.phase === 'day' && !s.scene && menu !== 'branch' && (s.team.picked || s.day > 1) ? onSpot : null} step={playing ? cafe.steps[index] : null} beat={index} sweeping={sweeping} swept={swept} setSwept={setSwept} />}
       <header className="hud">
         <div className="chip"><Dated s={s} /></div>
-        <button className="chip" aria-label={`お金、${yen(s.coins)}。施設を見る`} disabled={s.phase !== 'day' || !!s.scene || !s.team.picked} onClick={() => { setCat(null); setMenu('site') }}><Icon name="coin" /><div><small>施設 ›</small><strong>{yen(s.coins)}</strong></div></button>
+        <button className="chip" aria-label={`お金、${yen(s.coins)}${s.debt ? `。あとで返すお金が、${yen(s.debt)}` : ''}。施設を見る`} disabled={s.phase !== 'day' || !!s.scene || !s.team.picked} onClick={() => { setCat(null); setMenu('site') }}><Icon name="coin" /><div><small>{s.debt ? '返す分あり ›' : '施設 ›'}</small><strong>{yen(s.coins)}</strong></div></button>
         <div className="chip"><div><small>個室</small><strong>空き{Math.max(0, spare(s).cell)}</strong></div></div>
         <button className="chip" onClick={() => setDialog('book')}><strong>記録</strong></button>
         <button className="chip" aria-label="遊び方" onClick={() => setDialog('help')}><strong>？</strong></button>
@@ -125,11 +125,11 @@ function Morning({ s, act, setMenu }: { s: Loop; act: (a: Action) => void; setMe
       <div className="tiles">
         {stays.length > 0 && <Tile icon="hand" title="そばにいる" note={shyest ? `まだ慣れていない猫が、${shyest}匹` : '写真を撮って、紹介する'} onClick={() => setMenu('stay')} />}
         {waits.length > 0 && <Tile icon="phone" title="迎えに行く" note={spare(s).cell > 0 ? by('fetch', `迎えを待つ猫が、${waits.length}匹`) : spare(s).foster > 0 ? '個室は満室。預かりさんに頼める' : '今は、部屋がいっぱい'} onClick={() => setMenu('calls')} />}
-        {vets.length > 0 && <Tile icon="umbrella" title="検査をする" note={by('vet', `往診を頼む。${namesOf(vets)}の、ワクチンや手術もまとめて、${yen(vetCost(s))}${s.coins < vetCost(s) ? s.season >= LATE.from && s.debt < LATE.max ? '。足りない分は、病院が支払いを待ってくれる' : '。足りない分は、町の人が出してくれる' : ''}`)} onClick={() => act({ type: 'vet' })} />}
+        {vets.length > 0 && <Tile icon="umbrella" title="検査をする" note={by('vet', `往診を頼む。${namesOf(vets)}で、${yen(vetCost(s))}${s.coins < vetCost(s) ? s.season >= LATE.from && s.debt < LATE.max ? '。足りない分は、病院が支払いを待ってくれる' : '。足りない分は、町の人が出してくれる' : ''}`)} onClick={() => act({ type: 'vet' })} />}
         {s.letters.length > 0 && <Tile icon="letter" title="面会をする" note={`会いたいという手紙が、${s.letters.length}通`} onClick={() => setMenu('letters')} />}
         {isFair(s) && s.fairs < s.day / 7 && readyCats(s).length > 0 && <Tile icon="people" title="譲渡会へ行く" note={`今日だけ。${readyCats(s).filter((c) => !byPhoto(s, c)).length}匹${readyCats(s).some((c) => byPhoto(s, c)) ? `と、写真${readyCats(s).filter((c) => byPhoto(s, c)).length}枚` : 'が行ける'}`} onClick={() => act({ type: 'fair' })} />}
         {!s.opened && cafes.length > 0 && <Tile icon="door" title="カフェを開く" note={by('cafe', s.guests.map(nameOf).join('、'))} onClick={() => setMenu('cafe')} />}
-        {grantOf(s) > 0 && <Tile icon="letter" title={GRANT.name} note={`今申し込むと、${GRANT.days}日後に${yen(grantOf(s))}。この季節の医療費の半分で、${yen(GRANT.max)}まで。一つの季節に一度`} onClick={() => act({ type: 'grant' })} />}
+        {grantOf(s) > 0 && <Tile icon="letter" title={GRANT.name} note={`今申し込むと、${yen(grantOf(s))}。季節に一度だけ`} onClick={() => act({ type: 'grant' })} />}
         {civics(s).length > 0 && <Tile icon="people" title="町へ出る" note={civics(s).map((a) => CIVIC[a].name).join('、')} onClick={() => setMenu('out')} />}
         {onTrial(s).length > 0 && <Tile icon="home" title="家を訪ねる" note={onTrial(s).length > 1 ? `トライアル中の家が、${onTrial(s).length}軒` : `トライアル中の、${namesOf(pairOf(s, onTrial(s)[0]))}`} onClick={() => (onTrial(s).length > 1 ? setMenu('homes') : act({ type: 'visit', cat: onTrial(s)[0] }))} />}
         {nothing && <Tile icon="home" title="施設の仕事" note="洗濯と見回りをして、夜まで過ごす" onClick={() => act({ type: 'rest', all: true })} />}
@@ -262,7 +262,7 @@ function SceneView({ s, act, close }: { s: Loop; act: (a: Action) => void; close
     )
   }
   if (sc.k === 'fetch') return <><h1>{namesOf(pairOf(s, sc.cat))}が、来た</h1><div className="caption"><Face cat={sc.cat} />{pairOf(s, sc.cat)[1] && <Face cat={pairOf(s, sc.cat)[1]} />}<p>{CAME[sc.cat].came}</p></div><p className="note">{sc.to === 'cell' ? pairOf(s, sc.cat)[1] ? '一つの個室で、二匹一緒に過ごす。片方が慣れると、もう片方も後を追う。' : '個室で、ゆっくり休んでもらう。' : '部屋が空くまで、預かりさんの家で過ごす。'}</p>{next()}</>
-  if (sc.k === 'vet') return <><h1>往診の先生が来た</h1>{sc.cats.map((c) => <div key={c} className="caption"><Face cat={c} /><p>{CATS[c].name}の検査が済んだ。{sick(c) && `持病が分かり、治療も始めた。薬は、譲渡した後も続く。`}<small className="aside">{yen(billOf(s, c))}。{s.cats[c]!.at === 'hall' ? '大部屋へ移った。' : '大部屋が空くまで、個室で過ごす。'}</small></p></div>)}{next()}</>
+  if (sc.k === 'vet') return <><h1>往診の先生が来た</h1>{sc.cats.map((c) => <div key={c} className="caption"><Face cat={c} /><p>{CATS[c].name}の検査が済んだ。{sick(c) && `持病が分かり、治療も始めた。治療は、家族が決まった後も、続くことがある。`}<small className="aside">{yen(billOf(s, c))}。{s.cats[c]!.at === 'hall' ? '大部屋へ移った。' : '大部屋が空くまで、個室で過ごす。'}</small></p></div>)}{next()}</>
   if (sc.k === 'meet') {
     const { family: f, cat: c } = sc.letter, seen = known(s, c), m = partner(s, c, f), asked = sc.asked ?? [], left = asksOf(s) - asked.length, went = sc.both ? pairOf(s, c) : [c]
     if (sc.said) return (
@@ -275,7 +275,7 @@ function SceneView({ s, act, close }: { s: Loop; act: (a: Action) => void; close
     return (
       <>
         <h1>{nameOf(f)}と、{CATS[c].name}</h1>
-        <dl className="both"><dt>{nameOf(f)}の暮らし</dt><dd>{FAMILIES[f].facts.map((x) => <span key={x}>{x}</span>)}</dd><dt>{CATS[c].name}のこと</dt><dd>{seen.map((x) => <span key={x}>{x}</span>)}{seen.length < 2 && <span className="how">もう一つは、まだ分からない。人に慣れると、分かる。</span>}</dd></dl>
+        <dl className="both"><dt>{nameOf(f)}の暮らし</dt><dd>{FAMILIES[f].facts.map((x) => <span key={x}>{x}</span>)}</dd><dt>{CATS[c].name}のこと</dt><dd>{seen.map((x) => <span key={x}>{x}</span>)}{seen.length < 2 && <span className="how">もう一つは、まだ分からない。人に慣れると、分かる。</span>}{sick(c) && !seen.some((x) => x.includes('薬') || x.includes('持病')) && <span>持病がある。薬や通院のことを、先に話した。</span>}</dd></dl>
         {m && <p className="note">きょうだいの{CATS[m].name}も、一緒に会う。二匹なら、留守の間もさみしくない。{known(s, m).length > 0 && `${CATS[m].name}のこと：${known(s, m).join('。')}`}</p>}
         {sc.letter.again ? <p className="lead">{replyOf(s, sc.letter, !!m)}</p> : <>
           {asked.length > 0 && <dl className="both heard" aria-live="polite">{asked.map((n) => [<dt key={n}>{TOPICS[n]}</dt>, <dd key={`${n}a`}>「{answerOf(s, f, n)}」</dd>])}</dl>}
@@ -355,7 +355,7 @@ function Sweep({ s, done, all, close }: { s: Loop; done: boolean; all: () => voi
 
 /** 今、頼める設備か建物の数 */
 const canGrow = (s: Loop): number => onSale(s).filter((g) => g !== 'town' && canBuy(s, g)).length + sites(s).filter((b) => canBuild(s, b)).length + PLAN_IDS.filter((p) => canPlan(s, p)).length
-const siteNote = (s: Loop, ready: number): string => { const need = needNext(s), kind = kindOf(s.season + 1); return `${s.debt ? `あとで返すお金が、${yen(s.debt)}` : ready ? `${ready}つ、頼める物がある` : '設備と、これから増やせる物を見る'}${need ? `。${PREP.name[kind]}${duesOf(s) ? 'と返済' : ''}に、${need > s.coins ? `あと${yen(need - s.coins)}` : `${yen(need)}は残す`}` : ''}` }
+const siteNote = (s: Loop, ready: number): string => { const need = needNext(s), kind = kindOf(s.season + 1); return `${s.debt ? `あとで返すお金が、${yen(s.debt)}` : ready ? `頼める物が、${ready}種類ある` : '設備と、これから増やせる物を見る'}${need ? `。${PREP.name[kind]}${duesOf(s) ? 'と返済' : ''}に、${need > readyCoins(s) ? `あと${yen(need - readyCoins(s))}` : `${yen(need)}は残す`}` : ''}` }
 
 function Evening({ s, act }: { s: Loop; act: (a: Action) => void }) {
   const [plan, setPlan] = useState(false)
@@ -419,41 +419,53 @@ function Ending({ s, go, leave, book }: { s: Loop; go: () => void; leave: () => 
 function Pop({ close, children }: { close: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => { ref.current?.showModal() }, [])
-  return <dialog ref={ref} onClose={close}>{children}<button className="primary" onClick={() => ref.current?.close()}>閉じる</button></dialog>
+  return <dialog ref={ref} onClose={close} onClick={(e) => { if (e.target === ref.current) ref.current?.close() }}><div className="pop">{children}<div className="foot"><button className="primary" onClick={() => ref.current?.close()}>閉じる</button></div></div></dialog>
 }
 function Help({ cafe, toTitle }: { cafe: boolean; toTitle: () => void }) {
   return (
     <>
       <h2 tabIndex={-1}>遊び方</h2>
       <p><strong>猫を迎え、慣れるのを待ち、家族につなぐ。</strong>部屋が空くと、次の猫を迎えられる。</p>
-      <ul>
+      <details open><summary>一日の進み方</summary><ul>
         <li>一日にできることは、午前と午後の二つ。ごはんと掃除は、仲間がしている。</li>
         <li>来たばかりの猫は、個室で隠れている。様子を読んで、合う過ごし方をすると、一歩ずつ近づく。</li>
         <li>検査が済むと、大部屋へ移り、個室が空く。</li>
-        <li>慣れると、その猫のことが分かる。面会では、猫のことに合わせて、聞くことを二つ選ぶ。合わない所を聞かずにトライアルを始めると、最後の日に、もう三日かかる。間に家を訪ねれば、先に支度を手伝える。</li>
-        <li>トライアルの最後に、家の人の気持ちと、猫の様子を見て、一緒に決める。続けても、一度戻ってもいい。</li>
-        <li>慣れた猫のそばにいると、紹介の写真が撮れる。写真を見た人から、手紙が届く。</li>
-        {cafe && <><li>カフェを開けると、家族になる人と出会える。出た猫は、次の日は休む。</li><li>大勢が苦手な猫は、カフェに出ない。写真で紹介して、静かに会ってもらう。</li></>}
-        <li>七日ごとに、町で譲渡会がある。一度に、何組もの人に会える。</li>
         <li>みんなの行き先が決まると、次の季節になる。施設も、写真も、記録も続く。</li>
-        {cafe && <li>カフェに出した順に、来た人と会う。暮らしの合う猫に会えた人は、長くいてくれて、お茶代が増える。</li>}
-        <li>トライアル中の家は、次の日から一度だけ訪ねられる。</li>
-        {cafe && <li>秋からは、町へ出て、預かりさんの輪、手術の日、学校での話を広げられる。どれを選んでも、いつ行ってもいい。</li>}
-        {cafe && <li>冬からは、駅前に小さな部屋を持てる。慣れた猫が二匹まで泊まり、予約の人が一組ずつ会いに来る。</li>}
-        {cafe && <li>秋が終わると、結びになる。その後も、四年分の季節を続けられる。五度目の秋で、一区切り。季節の終わりなら、いつでも休める。</li>}
+        <li>行けない所は、仲間と町の人が助けてくれる。急がなくていい。</li>
+      </ul></details>
+      <details><summary>家族につなぐ</summary><ul>
+        <li>慣れた猫のそばにいると、紹介の写真が撮れる。写真を見た人から、手紙が届く。</li>
+        <li>慣れると、その猫のことが分かる。面会では、猫のことに合わせて、聞くことを二つ選ぶ。合わない所を聞かずにトライアルを始めると、最後の日に、もう三日かかる。</li>
+        <li>トライアル中の家は、次の日から一度だけ訪ねられる。先に、支度を手伝える。</li>
+        <li>トライアルの最後に、家の人の気持ちと、猫の様子を見て、一緒に決める。続けても、一度戻ってもいい。</li>
+        <li>七日ごとに、町で譲渡会がある。一度に、何組もの人に会える。</li>
         {cafe && <li>一つの家で暮らす猫は、二匹まで。秋の後は、季節ごとに、新しい人が越してくる。</li>}
-        <li>毎朝、寄付が届き、ごはんと砂、家賃と光熱を払う。いちばんかかるのは、猫の医療費。持病のある猫には、治療のお金もいる。猫のごはんと医療は、お金が足りない日も、町の人が助けてくれる。</li>
-        <li>季節が変わる時に、次の季節の支度のお金がいる。足りない分は町の人から借りられる。医療費が足りない時は、病院が支払いを待ってくれる。どちらも、返し終わるまで、設備と建物は増やせない。</li>
-        <li>部屋や建物を増やすほど、毎朝の維持のお金も増える。{cafe && '秋からは、先に大きくしたい時は、施設の画面から、信用金庫の融資を頼める。返している間も、設備と建物を増やせる。'}</li>
-        <li>お金は「施設」で、設備や建物に使える。Lvが上がると、効き目が増える。みんなの行き先が早く決まると、空いた個室で隣の町の猫を預かり、お礼がもらえる。</li>
-        <li>寄付を続けてくれる人が、支え手。暮らしの合う家へ送り出したり、町へ出たりすると増えて、毎朝の寄付が増える。家族が決まると、医療費の一部を、譲渡費用としてもらう。</li>
-        {cafe && <li>カフェでは、グッズも売れる。種類で、買ってくれる人が違う。助成金は、払った医療費の半分までが、後から届く。申し込むには、書類を書く時間がいる。</li>}
+      </ul></details>
+      {cafe && <details><summary>カフェと、町</summary><ul>
+        <li>カフェを開けると、家族になる人と出会える。出た猫は、次の日は休む。大勢が苦手な猫は、出ない。写真で紹介して、静かに会ってもらう。</li>
+        <li>カフェに出した順に、来た人と会う。暮らしの合う猫に会えた人は、長くいてくれて、お茶代が増える。</li>
+        <li>グッズも売れる。種類で、買ってくれる人が違う。</li>
+        <li>秋からは、町へ出て、預かりさんの輪、手術の日、学校での話を広げられる。どれを選んでも、いつ行ってもいい。</li>
+        <li>冬からは、駅前に小さな部屋を持てる。慣れた猫が二匹まで泊まり、予約の人が一組ずつ会いに来る。</li>
+        <li>秋が終わると、結びになる。その後も、四年分の季節を続けられる。五度目の秋で、一区切り。季節の終わりなら、いつでも休める。</li>
+      </ul></details>}
+      <details><summary>お金と、施設</summary><ul>
+        <li>お金は「施設」で、設備や建物に使える。Lvが上がると、効き目が増える。</li>
+        <li>毎朝、寄付が届き、ごはんと砂、家賃と光熱を払う。はじめのうち、いちばんかかるのは、猫の医療費。施設が大きくなると、建物の維持にもかかる。</li>
+        <li>猫のごはんと医療は、お金が足りない日も、町の人が助けてくれる。</li>
+        <li>寄付を続けてくれる人が、支え手。暮らしの合う家へ送り出したり、町へ出たりすると増えて、毎朝の寄付が増える。</li>
+        <li>家族が決まると、かかった医療費の一部を、譲渡費用として出してもらう。家族からの寄付は、こちらからは頼まない。便りと一緒に、届く。</li>
+        <li>季節が変わる時に、次の季節の支度のお金がいる。足りない分は、町の人から借りられる。{cafe && `医療費が足りない時は、病院が、${yen(LATE.max)}まで支払いを待ってくれる。`}返し終わるまで、設備と建物は増やせない。</li>
+        {cafe && <li>助成金は、払った医療費の半分、{yen(GRANT.max)}までが、後から届く。申し込むには、書類を書く時間がいる。</li>}
+        {cafe && <li>秋からは、施設の画面から、信用金庫の融資を頼める。季節ごとに、少しずつ返す。返している間も、設備と建物を増やせる。</li>}
+        <li>みんなの行き先が早く決まると、空いた個室で隣の町の猫を預かり、お礼がもらえる。</li>
+      </ul></details>
+      <details><summary>一緒に働く人と、腕前</summary><ul>
         <li>従業員は、はじめは二人まで。だれでも、どの仕事もできる。腕前のLvで、一日にはかどる分が変わる。はかどり40%の人の検査は、二、三日に一度済む。</li>
         <li>腕前は、その仕事をするほど上がる。自分と一緒の日は、二倍覚える。自分の腕前もあり、一度で合う過ごし方を選んだり、暮らしの合う家につないだりすると、早く上がる。</li>
         <li>手伝う人には、カフェ・検査・迎え・お世話を任せられる。会う人と、家族の返事は、自分で決める。</li>
-        <li>行けない所は、仲間と町の人が助けてくれる。急がなくていい。</li>
-      </ul>
-      <p className="note">日数や手続き、お金の額は、遊びのために簡単にしています。</p>
+      </ul></details>
+      <p className="note">日数や手続き、お金の額は、遊びのために簡単にしています。お給料も、本当は最低賃金より多く払います。</p>
       <button onClick={toTitle}>タイトルへ戻る<small>記録は残る</small></button>
     </>
   )

@@ -1,12 +1,12 @@
 import { useEffect } from 'react'
 import { STORY } from '../data/chapters.ts'
-import { COINS, yen } from '../loop/data.ts'
+import { yen } from '../loop/data.ts'
 import { APPLICANTS } from '../data/applicants.ts'
 import { CATS } from '../data/cats.ts'
 import { KIN, KIN_TEXT } from '../data/kin.ts'
 import { CASE_IDS, CASES, TOWN, type CaseId } from '../data/town.ts'
 import type { ApplicantId } from '../data/types.ts'
-import { finaleLines, kinAfter, springLines, traces, type LaterScene } from '../game/chapters.ts'
+import { finaleLines, fundShort, kinAfter, springLines, traces, type LaterScene } from '../game/chapters.ts'
 import type { Action, GameState } from '../game/state.ts'
 import { allies, canMove, costOf, helped, kinFor, kinOn, movesOf, type Town, type TownMove } from '../game/town.ts'
 import { toTop } from './Sheet.tsx'
@@ -18,7 +18,7 @@ export function LaterView({ s, scene, act }: { s: GameState; scene: LaterScene; 
   const lines = (list: string[]) => list.map((x) => <p key={x}>{x}</p>)
 
   switch (scene.step) {
-    case 'spring': return <><p className="note">第2章</p><h1>{STORY.spring.title}</h1>{lines([...(s.opened ? [] : [STORY.springLate]), ...STORY.spring.lines, ...springLines(l), (l.shelter.coins > COINS.start ? STORY.fund : STORY.fundSmall).replace('{coins}', yen(l.shelter.coins))])}{next('施設の朝へ')}</>
+    case 'spring': return <><p className="note">第2章</p><h1>{STORY.spring.title}</h1>{lines([...(s.opened ? [] : [STORY.springLate]), ...STORY.spring.lines, ...springLines(l), (fundShort(s) ? STORY.fundSmall : STORY.fund).replace('{coins}', yen(l.shelter.coins))])}{next('施設の朝へ')}</>
     case 'bridge': return <><h1>{STORY.bridge.title}</h1>{lines(STORY.bridge.lines)}{next()}</>
     case 'autumn': return <><p className="note">第3章</p><h1>{STORY.autumn.title}</h1>{lines([...STORY.autumn.lines, ...traces(l)])}{next('夏へ')}</>
 

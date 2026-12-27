@@ -27,7 +27,7 @@ const Guide = ({ who }: { who: StaffId[] }) => { const w = who.find((x) => STAFF
 /** 施設を始める日。候補を見比べて、だれと始めるかを決める */
 export function Start({ s, act }: { s: Loop; act: (a: Action) => void }) {
   const [picked, setPicked] = useState<StaffId[]>([])
-  const [by, setBy] = useState<Order>('wage')
+  const [by, setBy] = useState<Order>('can')
   const all = sorted(newFaces(s).filter((w) => STAFF[w].wage), by), max = openSeats(s), sum = picked.reduce((n, w) => n + STAFF[w].wage, 0)
   return (
     <>
@@ -36,11 +36,11 @@ export function Start({ s, act }: { s: Loop; act: (a: Action) => void }) {
       <Sort by={by} set={setBy} />
       <div role="group" aria-label="来てもらう人">{all.map((w) => { const on = picked.includes(w); return <button key={w} className={`card row pick${on ? ' mine' : ''}`} aria-pressed={on} disabled={!on && picked.length >= max} onClick={() => setPicked(on ? picked.filter((x) => x !== w) : [...picked, w])}><Who who={w} /><Sheet s={s} w={w} /></button> })}</div>
       <Guide who={picked} />
-      <dl className="purse"><dt>みんなが働いた日の、お給料</dt><dd>{yen(sum)}</dd><dt>施設に入るお金</dt><dd>一日{yen(COINS.spring)}</dd><dt>今あるお金<small>{s.coins > COINS.start ? '施設をつくった後に残った、第1章の貯金' : '第1章の貯金と、町の人の持ち寄り'}</small></dt><dd>{yen(s.coins)}</dd><dt>家賃と光熱<small>{COINS.wait}日目までは、かからない</small></dt><dd>一日{yen(COINS.rent)}</dd><dt>ごはんと砂</dt><dd>一匹、一日{yen(COINS.food)}</dd><dt>医療費<small>持病のある猫は、治療が＋{yen(COINS.treat)}</small></dt><dd>一匹{yen(COINS.vet)}</dd></dl>
+      <dl className="purse"><dt>みんなが働いた日の、お給料</dt><dd>{yen(sum)}</dd><dt>施設に入るお金</dt><dd>一日{yen(COINS.spring)}</dd><dt>今あるお金<small>施設をつくった後に、手元にある分</small></dt><dd>{yen(s.coins)}</dd><dt>家賃と光熱<small>{COINS.wait}日目までは、かからない</small></dt><dd>一日{yen(COINS.rent)}</dd><dt>ごはんと砂</dt><dd>一匹、一日{yen(COINS.food)}</dd><dt>医療費<small>持病のある猫は、治療が＋{yen(COINS.treat)}</small></dt><dd>一匹{yen(COINS.vet)}</dd></dl>
       <p className="note">だれでも、どの仕事もできる。Lvが高いほど、一日に多くはかどる。働くほど、Lvは上がる。</p>
       <p className="note">お給料がかかるのは、仕事のあった日だけ。足りない日は、休んでもらう。カフェは夏から。</p>
       <p className="note">{PAPERS}</p>
-      <div className="foot"><button className="primary" onClick={() => act({ type: 'begin', who: picked })}>{picked.length ? `${picked.map((w) => STAFF[w].name).join('と')}と、始める` : '仲間とだけで、始める'}</button></div>
+      <div className="foot"><button className={picked.length ? 'primary' : ''} onClick={() => act({ type: 'begin', who: picked })}>{picked.length ? `${picked.map((w) => STAFF[w].name).join('と')}と、始める` : '仲間とだけで、始める'}<small>{sum ? `みんなが働いた日のお給料は、${yen(sum)}` : 'お給料は、かからない'}</small></button></div>
     </>
   )
 }

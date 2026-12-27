@@ -25,6 +25,8 @@ export type LaterAction =
 /** 第1章で払った医療費（万円）。施設をつくる時に、助成金で戻る */
 export const refundOf = (s: Pick<GameState, 'ledger'>): number => -s.ledger.filter((l) => (Object.values(MEDICAL) as string[]).includes(l.label)).reduce((n, l) => n + l.amount, 0)
 /** 貯金と戻った医療費から、施設をつくるお金を引いた残りを、施設の最初のお金にする。足りない人も、町の人の持ち寄りで、決まった額から始められる。left は貯金（万円）、返すのは千円の数 */
+/** 町の人の持ち寄りが、いるか。left は貯金（万円） */
+export const fundShort = (s: Pick<GameState, 'ledger'>, left = MONEY.start + s.ledger.reduce((n, l) => n + l.amount, 0)): boolean => left + refundOf(s) - MONEY.goal < COINS.start / 10
 export const fundOf = (s: Pick<GameState, 'ledger'>, left = MONEY.start + s.ledger.reduce((n, l) => n + l.amount, 0)): number => Math.max(COINS.start, (left + refundOf(s) - MONEY.goal) * 10)
 /** 家に残った猫は施設で家族を探し、送り出した猫は写真に並ぶ。自分で引き取った猫は、施設の猫に数えない */
 export function originOf(s: GameState): Origin {
