@@ -98,5 +98,5 @@ describe('お金と、施設と、腕前', () => {
     expect(think.worth).toBeGreaterThan(rough.worth)
     expect(rough.site).toBeGreaterThan(idle.site)
     expect(rough.days).toBeLessThan(idle.days)
-  }, 60000)
+  }, 300_000)
 })

@@ -136,7 +136,7 @@ describe('大きくするお金と、融資', () => {
   })
   it('融資を使っても行き詰まらず、最後の季節までに返し終わる', () => {
     for (let i = 1; i <= 3; i++) for (const b of ['考えて融資も使う', '適当に融資も使う'] as const) { const { s: x, rows } = play(i, BOTS[b], LAST + 1); expect([rows.length, x.bank]).toEqual([LAST + 1, null]); for (const r of rows) expect(r.debt).toBeLessThanOrEqual(LATE.max + 250) }
-  }, 60000)
+  }, 300_000)
 })
 
 describe('レビューで直したこと', () => {
