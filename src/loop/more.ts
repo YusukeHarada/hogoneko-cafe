@@ -179,6 +179,12 @@ export const HOMES: Record<NewFamily | PoolFamily | 'yamaguchi' | 'ogawa' | 'hay
 }
 /** 前の季節に迎えた猫が、もう家にいる時 */
 export const HAVE = { alone: 'うちには、もう{cat}がいるから', company: '昼も、{cat}が一緒にいます' }
+/** 春の猫に要ること。知っていること二つと、同じ順 */
+export const NEEDS: Record<'mugi' | 'sumi' | 'kohaku' | 'kiji' | 'azuki' | 'shiratama' | 'hachi' | 'maru', [Need, Need]> = {
+  mugi: ['company', 'quiet'], sumi: ['quiet', 'care'], kohaku: ['company', 'play'], kiji: ['quiet', 'company'], azuki: ['alone', 'quiet'], shiratama: ['door', 'quiet'], hachi: ['company', 'play'], maru: ['care', 'company'],
+}
+/** 面会で聞けること。猫のことから、どれを聞くかを選ぶ */
+export const TOPICS: Record<Need, string> = { quiet: '家の、静かさ', company: '留守の、長さ', play: '遊べる、時間', care: '通院と、薬のこと', alone: 'ほかの猫のこと', door: '戸と、窓のこと' }
 /** 二匹なら、留守の間も一緒にいられる */
 export const TOGETHER = '二匹なら、留守の間もさみしくないかな'
 export const LATER = '支度をして、また会いに来ることになった。'

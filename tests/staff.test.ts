@@ -5,7 +5,7 @@ import { newLater } from '../src/game/chapters.ts'
 import { TURNS } from '../src/loop/data.ts'
 import * as E from '../src/loop/engine.ts'
 import { validLoop } from '../src/loop/save.ts'
-import { BEST, BUILD, BUILD_IDS, JOBS, LEARN, SEATS_PAID, STAFF, STAFF_IDS, type Job, type StaffId } from '../src/loop/staff.ts'
+import { BUILD, BUILD_IDS, JOBS, NEED, PACE, SEATS_PAID, STAFF, STAFF_IDS, type Job, type StaffId } from '../src/loop/staff.ts'
 import { optionsOf } from './shelter.ts'
 
 type L = E.Loop
@@ -13,7 +13,7 @@ type L = E.Loop
 const base = (team: StaffId[], over: Partial<L> = {}): L => {
   let s = E.newLoop(5, { elders: ['mugi', 'kohaku'], gone: [] })
   s = E.openCafe({ ...s, phase: 'end' }, [])
-  s = { ...s, coins: 60, ...over }
+  s = { ...s, coins: 60, debt: 0, ...over }
   return { ...s, team: { ...E.noTeam(), picked: true, staff: Object.fromEntries(team.map((w) => [w, { duty: [...STAFF[w].can, ...STAFF[w].learn][0], today: null, done: {} }])) } }
 }
 const duty = (s: L, who: StaffId, job: Job | 'off', once = false) => E.step(s, { type: 'duty', who, job, once })
@@ -34,12 +34,13 @@ describe('手伝ってくれる人', () => {
     s = E.step(s, { type: 'hire', who: 'ishii', yes: true })
     expect(s.team.staff.ishii?.duty).toBe('vet')
   })
-  it('できない仕事は、任せられない。ボランティアには、カフェと検査を頼まない', () => {
+  it('だれでも、どの仕事も頼める。違うのは、はかどりだけ', () => {
     const s = base(['miyamoto', 'kinoshita', 'matsuda'])
-    expect(duty(s, 'miyamoto', 'vet')).toBe(s)
-    for (const w of STAFF_IDS.filter((x) => !STAFF[x].wage)) for (const j of ['cafe', 'vet'] as const) expect([...STAFF[w].can, ...STAFF[w].learn]).not.toContain(j)
-    // 駅前は、カフェを任せられる人への、もう一つの担当。初めから「できる仕事」には入らない
-    for (const j of JOBS) expect(STAFF_IDS.some((w) => STAFF[w].can.includes(j))).toBe(j !== 'branch')
+    for (const w of ['miyamoto', 'kinoshita', 'matsuda'] as const) for (const j of JOBS.filter((x) => x !== 'branch')) expect(E.dutyOf(duty(s, w, j), w)).toBe(j)
+    // してきた仕事は Lv3、覚えの早い仕事は Lv2、ほかは Lv1 から
+    expect((['cafe', 'care', 'vet'] as const).map((j) => E.skillOf(s, 'miyamoto', j).lv)).toEqual([3, 2, 1])
+    expect(PACE).toEqual([...PACE].sort((x, y) => x - y))
+    for (const w of STAFF_IDS) for (const j of JOBS) expect(E.skillOf(s, w, j).pace).toBeGreaterThan(0)
   })
   it('ふだんの担当は続き、今日だけの変更は、次の朝に戻る。回数は使わない', () => {
     let s = duty(base(['ishii']), 'ishii', 'care', true)
@@ -49,54 +50,49 @@ describe('手伝ってくれる人', () => {
     s = E.morning(duty(s, 'ishii', 'care'), s.day + 2)
     expect(E.dutyOf(s, 'ishii')).toBe('care')
   })
-  it('覚えるには、自分がその仕事をする日に、一緒にする。従業員は二度、ボランティアは三度', () => {
-    for (const [who, need] of [['ishii', LEARN.paid], ['kinoshita', LEARN.free]] as const) {
-      let s = duty(base([who], { day: 14 }), who, 'fetch')
-      if (!E.comes(s, who)) s = { ...s, seed: [...Array(50).keys()].find((seed) => E.comes({ ...s, seed }, who))! }
-      expect(E.lessons(s, who, 'fetch')).toBe(need)
-      // 一緒でない日は、覚えない
-      expect(rest(s).team.staff[who]!.done.fetch).toBeUndefined()
-      for (let i = 0; i < need; i++) {
-        expect(E.rankOf(s, who, 'fetch')).toBe(0)
-        const t = rest({ ...s, used: 0, phase: 'day', team: { ...s.team, mine: ['fetch'], report: [] } })
-        s = t
-      }
-      expect(E.rankOf(s, who, 'fetch')).toBe(1)
-      expect(s.team.report.at(-1)!.up).toBeTruthy()
-    }
+  it('はかどりが足りない日は、支度だけ進む。貯まると、一つ済む', () => {
+    // 宮本さんの検査は、一日に 40%。三日目に済む
+    let s = life(duty(base(['miyamoto']), 'miyamoto', 'vet'), 'azuki', {})
+    const days = [1, 2, 3].map(() => { s = rest({ ...s, used: 0, phase: 'day', team: { ...s.team, report: [] } }); return s.cats.azuki!.vet })
+    expect(days).toEqual([false, false, true])
+    expect(s.team.staff.miyamoto!.done.vet).toBe(3)
+    expect(E.skillOf(s, 'miyamoto', 'vet').lv).toBe(2)
+    // 慣れた人は、その日に済む
+    expect(rest(life(duty(base(['ishii']), 'ishii', 'vet'), 'azuki', {})).cats.azuki!.vet).toBe(true)
   })
-  it('任せるうちに、ベテランになる。休んでも、下がらない', () => {
-    let s = learned(base(['ishii']), 'ishii', 'care', BEST - 1)
-    s = life(duty(s, 'ishii', 'care'), 'azuki', {})
-    s = rest(s)
-    expect(E.rankOf(s, 'ishii', 'care')).toBe(2)
+  it('働くほど腕前が上がり、自分と一緒の日は、二倍覚える。休んでも、下がらない', () => {
+    let s = life(duty(base(['ishii']), 'ishii', 'care'), 'azuki', {})
+    expect(rest(s).team.staff.ishii!.done.care).toBe(1)
+    expect(rest({ ...s, team: { ...s.team, mine: ['care'] } }).team.staff.ishii!.done.care).toBe(2)
+    s = rest(learned(s, 'ishii', 'care', NEED[3] - NEED[2] - 1))
+    expect(E.skillOf(s, 'ishii', 'care').lv).toBe(4)
+    expect(s.team.report.at(-1)!.up).toContain('Lv4')
     s = E.morning(duty(s, 'ishii', 'off'), s.day + 1)
     for (let i = 0; i < 9; i++) s = E.morning(rest(s), s.day + 1)
-    expect(E.rankOf(s, 'ishii', 'care')).toBe(2)
+    expect(E.skillOf(s, 'ishii', 'care').lv).toBe(4)
   })
-  it('仕事ごとに、ベテランの良いことがある', () => {
-    // 迎え：まだ早い過ごし方が一つ分かる。合う過ごし方は、消えない
-    let s = learned(base(['hara']), 'hara', 'fetch', BEST)
+  it('腕前が上がるほど、効き目が大きい', () => {
+    const TOP = NEED[4]
+    // 迎え：Lv4 から、まだ早い過ごし方が一つ分かる。合う過ごし方は、消えない
+    let s = learned(base(['hara']), 'hara', 'fetch', TOP)
     const cat = E.waiting(s)[0], t = rest(s)
     expect(t.cats[cat]!.at).toBe('cell')
     expect(t.cats[cat]!.tried).toHaveLength(1)
     expect(t.cats[cat]!.tried).not.toContain(TURNS[cat][0].way)
-    // お世話：ボランティアより従業員、従業員よりベテランが、早く慣れる
-    const pace = [['kinoshita', 0], ['ishii', 0], ['ishii', BEST]].map(([w, n]) => {
-      const x = life(duty(learned(base([w as StaffId], { day: 14 }), w as StaffId, 'care', n as number), w as StaffId, 'care'), 'azuki', {})
-      const y = rest({ ...x, seed: [...Array(50).keys()].find((seed) => E.comes({ ...x, seed }, w as StaffId))! })
-      return x.cats.azuki!.grew - y.cats.azuki!.grew
+    // お世話：早く慣れる
+    const pace = [['miyamoto', 0], ['ishii', 0], ['ishii', TOP]].map(([w, n]) => {
+      const x = life(duty(learned(base([w as StaffId]), w as StaffId, 'care', n as number), w as StaffId, 'care'), 'azuki', {}), y = rest(x)
+      return (x.cats.azuki!.grew - y.cats.azuki!.grew) * 100 + (y.cats.azuki!.calm ?? 0)
     })
-    expect(pace).toEqual([1, 2, 3])
-    // カフェ：来る人が増える
+    expect(pace).toEqual([140, 200, 300])
+    // カフェ：お茶代が増える
     s = base(['miyamoto'])
-    expect(rest(learned(s, 'miyamoto', 'cafe', BEST)).team.report[0].text.length).toBeGreaterThan(0)
-    expect(rest(learned(s, 'miyamoto', 'cafe', BEST)).coins).toBeGreaterThan(rest(s).coins)
+    expect(rest(learned(s, 'miyamoto', 'cafe', TOP)).coins).toBeGreaterThan(rest(s).coins)
   })
   it('お給料は、働いた日だけ。足りない日は休みになり、検査の代金は残す', () => {
     const s = life(duty(base(['ishii']), 'ishii', 'care'), 'azuki', {})
     expect(rest(s).coins).toBe(s.coins - 3)
-    const none = rest(base(['ishii']))
+    const none = rest({ ...base([]), coins: 60 })
     expect([none.coins, none.team.paid, none.team.report]).toEqual([60, 0, []])
     const poor = rest({ ...s, coins: 9 })
     expect([poor.coins, poor.team.paid, poor.cats.azuki!.grew]).toEqual([9, 0, s.cats.azuki!.grew])
@@ -161,19 +157,19 @@ describe('手伝ってくれる人', () => {
     // ボランティアは、人数に数えない
     expect(E.crew(E.step({ ...t, day: 3 }, { type: 'hire', who: 'kinoshita', yes: true }))).toHaveLength(3)
   })
-  it('お給料は、できる仕事の数だけで決まる。案内を作れる人は、出身によらない', () => {
+  it('お給料は、してきた仕事の数だけで決まる。案内を作れる人は、出身によらない', () => {
     for (const w of STAFF_IDS) if (STAFF[w].wage) expect(STAFF[w].wage).toBe(STAFF[w].can.length + 1)
     const speaks = STAFF_IDS.filter((w) => STAFF[w].speaks)
     expect(speaks.some((w) => !STAFF[w].was.includes('出身'))).toBe(true)
     for (const w of speaks) { const s = E.step({ ...base([]), day: 40 }, { type: 'hire', who: w, yes: true }); expect(s.friends.filter((f) => f === 'yang')).toHaveLength(1) }
   })
   it('休んで待つ人は、覚えたことを残して、また来られる', () => {
-    let s = learned(base(['ishii', 'hara']), 'ishii', 'care', BEST)
+    let s = learned(base(['ishii', 'hara']), 'ishii', 'care', NEED[3])
     s = E.step(s, { type: 'leave', who: 'ishii' })
     expect([E.crew(s), E.onDuty(s), E.openSeats(s)]).toEqual([['hara'], ['hara'], 1])
     expect(duty(s, 'ishii', 'care')).toBe(s)
     s = E.step(E.morning(rest(s), s.day + 1), { type: 'hire', who: 'ishii', yes: true })
-    expect(E.rankOf(s, 'ishii', 'care')).toBe(2)
+    expect(E.skillOf(s, 'ishii', 'care').lv).toBe(4)
   })
   it('建物は一度に一つ。日数がたつと必ずできて、効き目がある', () => {
     const at = (s: L, k: number): L => ({ ...s, phase: 'evening', coins: k })

@@ -3,7 +3,6 @@ import { ACT_IDS, CIVIC, CIVIC_FROM, QUIET, rowOf, ROUNDS, STAYS, type Act } fro
 import { CAT_IDS, CATS, FINALE, LAST, type Cat } from '../src/loop/data.ts'
 import * as E from '../src/loop/engine.ts'
 import { validLoop, withTeam } from '../src/loop/save.ts'
-import { STAFF } from '../src/loop/staff.ts'
 import { ASKS, SEE } from '../src/loop/visit.ts'
 import { SIBLINGS } from '../src/loop/more.ts'
 import table from '../src/ui/art.json'
@@ -24,7 +23,7 @@ function reach(seed: number, season: number, use: (s: E.Loop, roll: (n: number) 
 const autumn = reach(11, 2), winter = reach(11, 3)
 const later = (s: E.Loop, n = 1): E.Loop => { for (let i = 0; i < n; i++) s = E.morning(s, s.day + 1); return s }
 const goOut = (s: E.Loop, act: Act, pick: 0 | 1 = 0): E.Loop => E.step(E.step(E.step(s, { type: 'civic', act }), { type: 'say', pick }), { type: 'close' })
-const rich = (s: E.Loop): E.Loop => ({ ...s, coins: 200 })
+const rich = (s: E.Loop): E.Loop => ({ ...s, coins: 200, debt: 0 })
 /** 駅前の部屋が開いて、慣れた猫が大部屋に四匹いる */
 const opened = (): { s: E.Loop; cats: Cat[] } => {
   const cats = E.castOf(winter).slice(0, 4), s: E.Loop = { ...rich(winter), site: { ...winter.site, built: { ...winter.site.built, branch: 1 } }, calls: 6, cats: { ...winter.cats, ...Object.fromEntries(cats.map((c, spot) => [c, { at: 'hall', spot, since: winter.day, came: winter.day, stage: 3, grew: winter.day, vet: true, tried: [], rest: 1 } satisfies E.Life])) } }
@@ -109,14 +108,16 @@ describe('駅前の部屋', () => {
     expect(E.cafeCats(u)).not.toContain(shy)
     expect(E.postCats(u)).toContain(shy)
   })
-  it('カフェをひとりでできる人にだけ、頼める', () => {
+  it('部屋ができれば、だれにでも頼める。はかどりは、カフェの腕前で決まる', () => {
     const { s } = opened()
-    expect(E.canHost(s, 'miyamoto')).toBe(true)
-    expect(E.canHost(winter, 'miyamoto')).toBe(false)
+    expect(E.canHost(s)).toBe(true)
+    expect(E.canHost(winter)).toBe(false)
     const t = E.step(s, { type: 'duty', who: 'miyamoto', job: 'branch' })
     expect(E.dutyOf(t, 'miyamoto')).toBe('branch')
-    expect(E.step(s, { type: 'duty', who: 'ishii', job: 'branch' })).toBe(s)
-    for (const w of Object.keys(STAFF) as (keyof typeof STAFF)[]) if (!STAFF[w].wage) expect([...STAFF[w].can, ...STAFF[w].learn]).not.toContain('cafe')
+    expect(E.step(winter, { type: 'duty', who: 'miyamoto', job: 'branch' })).toBe(winter)
+    expect(E.dutyOf(E.step(s, { type: 'duty', who: 'ishii', job: 'branch' }), 'ishii')).toBe('branch')
+    expect(E.skillOf(s, 'miyamoto', 'branch')).toEqual(E.skillOf(s, 'miyamoto', 'cafe'))
+    expect(E.skillOf(s, 'miyamoto', 'branch').pace).toBeGreaterThan(E.skillOf(s, 'ishii', 'branch').pace)
   })
   it('夜に、来た人と猫の様子が届き、手紙になる。担当が休みなら、何も起きない', () => {
     const { s } = opened(), cat = E.postCats(s)[0], t = E.step(E.step(s, { type: 'post', cat, to: 'branch' }), { type: 'duty', who: 'miyamoto', job: 'branch' })

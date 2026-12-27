@@ -233,22 +233,34 @@ export const MORE: Record<'miura' | 'saeki' | 'mizuno' | 'noda' | 'kataoka', Rec
 export const AGAIN = '「この前の話、家で考えて、支度してきました」写真を見せながら、ひとつずつ話してくれた。'
 export const AFTER = 'の家で、新しい居場所を見つけた。'
 
-export type Goods = 'cell' | 'hall' | 'foster' | 'den' | 'tower' | 'board' | 'fund' | 'town'
-/** season は、並び始める季節 */
-export const SHOP: Record<Goods, { name: string; note: string; prices: number[]; season?: number }> = {
-  cell: { name: '個室を増やす', note: '受け入れられる猫が、一匹増える', prices: [22, 45] },
-  hall: { name: '大部屋を広げる', note: '寝床が二つ増える', prices: [30] },
-  foster: { name: '預かりさんの支度', note: '預かってもらえる猫が、一匹増える', prices: [16] },
-  den: { name: '隠れ家の寝床', note: '怖がりの猫が、少し早く落ち着く', prices: [14] },
-  tower: { name: '猫の塔', note: '大部屋の猫が、一日休めば元気になる', prices: [20], season: 1 },
-  board: { name: '町の掲示板', note: '会いたいという手紙が、早く届く', prices: [18], season: 1 },
-  fund: { name: '治療の積み立て', note: '検査が、三枚安くなる', prices: [24], season: 1 },
+export type Goods = 'cell' | 'hall' | 'foster' | 'den' | 'tower' | 'board' | 'fund' | 'stock' | 'seat' | 'town'
+/** season は、並び始める季節。effect は、段階ごとの効き目（はじめ、Lv1、Lv2 …）。画面にそのまま出す */
+export const SHOP: Record<Goods, { name: string; note: string; prices: number[]; season?: number; effect: string[] }> = {
+  cell: { name: '個室を増やす', note: '受け入れられる猫が、一匹増える', prices: [22, 45], effect: ['二部屋', '三部屋', '四部屋'] },
+  hall: { name: '大部屋を広げる', note: '寝床が二つ増える', prices: [30], effect: ['寝床四つ', '寝床六つ'] },
+  foster: { name: '預かりさんの支度', note: '預かってもらえる猫が、一匹増える', prices: [16, 34, 70], effect: ['一匹まで', '二匹まで', '三匹まで', '四匹まで'] },
+  den: { name: '隠れ家の寝床', note: '怖がりの猫が、ひとりでも早く慣れる', prices: [14, 36], effect: ['一歩に五日', '一歩に四日', '一歩に三日'] },
+  tower: { name: '猫の塔', note: '大部屋の猫が、一日休めば元気になる', prices: [20], season: 1, effect: ['二日休むと元気', '一日休むと元気'] },
+  board: { name: '町の掲示板', note: '会いたいという手紙が、早く届く', prices: [18, 40], season: 1, effect: ['四日ごと', '三日ごと', '二日ごと'] },
+  fund: { name: '治療の積み立て', note: '検査の代金が、安くなる', prices: [24, 46, 90], season: 1, effect: ['そのまま', '2枚安い', '4枚安い', '6枚安い'] },
+  stock: { name: 'ごはんと砂の棚', note: 'まとめて買えて、毎朝の支払いが減る', prices: [20, 44, 80, 130], effect: ['そのまま', '毎朝2枚安い', '毎朝4枚安い', '毎朝6枚安い', '毎朝8枚安い'] },
+  seat: { name: 'カフェの席', note: '暮らしの合う猫に会えた組が、長くいてくれる', prices: [26, 48, 80, 130, 200], season: 1, effect: ['合う組から6枚', '合う組から8枚', '合う組から10枚', '合う組から12枚', '合う組から14枚', '合う組から16枚'] },
   // 建てる物と買う物が済んだ後も、町のために使える
-  town: { name: '町の猫の手術', note: '外で暮らす猫の、手術の日に使う', prices: Array<number>(120).fill(24), season: 3 },
+  town: { name: '町の猫の手術', note: '外で暮らす猫の、手術の日に使う', prices: Array<number>(120).fill(24), season: 3, effect: [] },
 }
 export const SHOP_IDS = Object.keys(SHOP) as Goods[]
 
-export const COINS = { start: 16, gift: 2, spring: 4, guest: 4, lively: 3, vet: 8, fair: 4, season: 12, fund: 3, clinic: 2, thanks: 3 }
+/** food は、施設の猫一匹の、一日のごはんと砂。rent は、一日の家賃と光熱。suit は、カフェで暮らしの合う猫に会えた組の、お礼。thanks は、家族が決まった家からの寄付。fit は、初めの話で暮らしがよく合った時に、その家の知り合いからも届く分。どちらも腕前で変わる */
+export const COINS = { start: 24, gift: 2, spring: 4, guest: 2, suit: 6, lively: 1, vet: 8, fair: 4, fund: 2, clinic: 2, thanks: 10, fit: 20, food: 2, rent: 4 }
+/** 次の季節の支度。夏の開店、秋の台風の備え、冬の暖房。その後は、少しずつ増える */
+export const PREP = { name: ['春の支度', '夏の支度', '秋の支度', '冬の支度'], note: ['毛布と、子猫のミルク', 'カフェの、机と床と届け出', '台風の備えと、毛布の入れ替え', '暖房と、窓の直し'], cost: [0, 50, 80, 110], more: 25, max: 400 }
+export const prepCost = (season: number): number => PREP.cost[season] ?? Math.min(PREP.max, PREP.cost[3] + (season - 3) * PREP.more)
+/** 借りていても、季節の初めに手元に残るお金と、毎朝返す枚数 */
+export const LOAN = { keep: 12, back: 3 }
+/** 施設のレベルが、これだけ上がるごとに、毎朝の寄付が一枚増える */
+export const FAME = 5
+/** 季節の六匹が早く決まると、残りの日は、空いた個室で隣の町の猫を短く預かる。その一日の、個室一つのお礼 */
+export const SPARE = { days: 25, coins: 2 }
 /** 一日にできること */
 export const SLOTS = 2
 /** 個室・大部屋・預かりさんの、はじめの数 */

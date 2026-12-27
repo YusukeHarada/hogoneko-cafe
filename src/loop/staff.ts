@@ -40,12 +40,12 @@ export const STAFF: Record<StaffId, Worker> = {
 }
 export const STAFF_IDS = Object.keys(STAFF) as StaffId[]
 
-export const JOB: Record<Job, { name: string; note: string; alone: string; best: string; perk: string }> = {
-  cafe: { name: 'カフェ', note: '元気な猫と、店を開ける', alone: '{name}は、猫の休みたい時が、分かるようになった。店を、任せられる。', best: '{name}に会いに来る人も増えた。店は、もう安心。', perk: '来る人が、一組多い' },
-  vet: { name: '検査', note: '往診に付き添う', alone: '{name}は、往診の段取りを覚えた。検査を、任せられる。', best: '{name}がいると、診察台の猫が、じっとしている。検査は、もう安心。', perk: '一度に、一部屋多く診てもらえる' },
-  fetch: { name: '迎え', note: '相談の猫を、迎えに行く', alone: '{name}は、キャリーに布をかける順番を覚えた。迎えを、任せられる。', best: '{name}の車では、猫が鳴きやむという。迎えは、もう安心。', perk: '車での様子から、猫のことが一つ分かる' },
-  care: { name: 'お世話', note: 'まだ慣れない猫の、そばにいる', alone: '{name}は、猫の隣に、静かに座れるようになった。お世話を、任せられる。', best: '{name}の足音に、猫が隠れなくなった。お世話は、もう安心。', perk: '猫が、もう少し早く慣れる' },
-  branch: { name: '駅前', note: '予約の人と、猫を会わせる', alone: '{name}は、駅前の部屋も、任せられる。', best: '{name}に会いに来る人も増えた。店は、もう安心。', perk: '一日に、二組会える' },
+export const JOB: Record<Job, { name: string; note: string; alone: string; best: string; perk: string; /** はかどりが変えること */ what: string }> = {
+  cafe: { name: 'カフェ', note: '元気な猫と、店を開ける', alone: '{name}は、猫の休みたい時が、分かるようになった。店を、任せられる。', best: '{name}に会いに来る人も増えた。店は、もう安心。', perk: '来る人が、一組多い', what: 'お茶代' },
+  vet: { name: '検査', note: '往診に付き添う', alone: '{name}は、往診の段取りを覚えた。検査を、任せられる。', best: '{name}がいると、診察台の猫が、じっとしている。検査は、もう安心。', perk: '一度に、一部屋多く診てもらえる', what: '付き添いの進み' },
+  fetch: { name: '迎え', note: '相談の猫を、迎えに行く', alone: '{name}は、キャリーに布をかける順番を覚えた。迎えを、任せられる。', best: '{name}の車では、猫が鳴きやむという。迎えは、もう安心。', perk: '車での様子から、猫のことが一つ分かる', what: '迎えの進み' },
+  care: { name: 'お世話', note: 'まだ慣れない猫の、そばにいる', alone: '{name}は、猫の隣に、静かに座れるようになった。お世話を、任せられる。', best: '{name}の足音に、猫が隠れなくなった。お世話は、もう安心。', perk: '同じ日に、もう一匹のそばにもいる', what: '猫の慣れる早さ' },
+  branch: { name: '駅前', note: '予約の人と、猫を会わせる', alone: '{name}は、駅前の部屋も、任せられる。', best: '{name}に会いに来る人も増えた。店は、もう安心。', perk: '一日に、二組会える', what: '予約の進み' },
 }
 /** はじめに来てもらえる従業員の数。スタッフの部屋を建てると増える。ボランティアは数えない */
 export const SEATS_PAID = 2
@@ -55,24 +55,38 @@ export const PAPERS = '来てもらう時は、働く条件を書いた紙を、
 /** 敷地に建てる物。一度に一つだけ工事をする */
 export type Build = 'cells' | 'clinic' | 'staff' | 'branch'
 export const BUILD: Record<Build, { name: string; note: string; prices: number[]; done: string; /** 工事か、支度にかかる日数 */ days: number; season: number }> = {
-  cells: { name: '個室の棟', note: '個室が二つ増え、多くの猫を迎えられる', prices: [52], done: '新しい個室に、朝の光が入っている。', days: 5, season: 1 },
-  clinic: { name: '診察室', note: '検査が二枚安くなり、一度に三部屋診てもらえる', prices: [42], done: '往診の先生が、道具を置く棚を決めていった。', days: 5, season: 1 },
-  staff: { name: 'スタッフの部屋', note: '雇える従業員が、一人増える', prices: [36, 56], done: '休む場所ができて、みんなの声が明るい。', days: 5, season: 1 },
-  branch: { name: '駅前の部屋', note: '大勢が苦手な猫も、一組ずつ人に会える', prices: [40], done: '窓から、電車が見える。猫が二匹、泊まれる。', days: 7, season: 3 },
+  cells: { name: '個室の棟', note: '個室が二つ増え、多くの猫を迎えられる', prices: [90], done: '新しい個室に、朝の光が入っている。', days: 5, season: 1 },
+  clinic: { name: '診察室', note: '検査が二枚安くなり、一度に診てもらえる部屋が、一つ増える', prices: [70], done: '往診の先生が、道具を置く棚を決めていった。', days: 5, season: 1 },
+  staff: { name: 'スタッフの部屋', note: '雇える従業員が、一人増える', prices: [50, 90], done: '休む場所ができて、みんなの声が明るい。', days: 5, season: 1 },
+  branch: { name: '駅前の部屋', note: '大勢が苦手な猫も、一組ずつ人に会える', prices: [80], done: '窓から、電車が見える。猫が二匹、泊まれる。', days: 7, season: 3 },
 }
 export const BUILD_IDS = Object.keys(BUILD) as Build[]
 
-/** 仕事を覚えるまで、一緒にする回数。ボランティアは、少し長くかかる */
-export const LEARN = { paid: 2, free: 3 }
-/** 任せてから、ベテランになるまでの回数 */
-export const BEST = 6
-/** お世話で、慣れるのが早まる日数。従業員、ボランティア、ベテランで増える分 */
-export const CARE = { paid: 2, free: 1, best: 1 }
+/** 腕前。だれでも、どの仕事もできる。レベルで変わるのは、一日にはかどる分だけ */
+export const MAX = 5
+/** レベルごとの、はかどり（%）。Lv1 から順に */
+export const PACE = [40, 70, 100, 125, 150]
+/** そのレベルになる経験。はたらくと一つ、自分と一緒にすると二つ増える */
+export const NEED = [0, 3, 8, 14, 26]
+/** はじめの経験。してきた仕事は Lv3、覚えの早い仕事は Lv2、ほかは Lv1 から */
+export const FROM = { can: 8, learn: 3, other: 0 }
+/** 良いことが一つ増えるレベル */
+export const PERK = 4
+/** はかどり100%のお世話で、慣れるのが早まる日数 */
+export const CARE = 2
+/** 自分の腕前。ひとりで何でもするので、Lv2 から、ゆっくり育つ。よく考えてすると、経験が多く入る */
+export type Mine = 'care' | 'fetch' | 'vet' | 'meet' | 'cafe'
+export const MINE: Mine[] = ['care', 'meet', 'cafe', 'vet', 'fetch']
+export const MY_NEED = [0, 0, 14, 36, 70]
+/** 自分の腕前の名前と、効き目 */
+export const MINE_NOTE: Record<Mine, [string, string]> = {
+  care: ['お世話', '合う過ごし方の後、次の一歩が早まる'], meet: ['面会', '家族が決まった家からの寄付が増える。Lv4 で、聞けることが三つになる'], cafe: ['カフェ', 'お茶代が増える'], vet: ['検査', '検査の後、猫が早く落ち着く'], fetch: ['迎え', '来たばかりの猫が、早く落ち着く'],
+}
 
-export const RANKS = ['見習い', 'ひとりでできる', 'ベテラン']
 export const SAID = {
   cafe: '{name}が、店を開けた。', visit: '{family}が、{cat}に会いたいという。', quiet: '猫と、ゆっくりした一日だった。',
   vet: '{name}が付き添って、{cat}の検査が済んだ。', fetch: '{name}が、{cat}を迎えに行った。',
   care: ['{name}が、{cat}の隣で、本を読んでいた。', '{name}が掃除をする間、{cat}が、箱から見ていた。', '{name}の声に、{cat}の耳が向いた。'],
+  part: '{name}は、{job}の支度を進めた。あと{left}%。', level: '{job}が、Lv{lv}になった。',
   with: '{name}と、一緒に{job}をした。', short: '{name}には、休んでもらった。施設のお金が、少し足りない。', away: '{name}は、明日は用事で来られない。',
 }

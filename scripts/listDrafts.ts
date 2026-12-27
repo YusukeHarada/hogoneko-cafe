@@ -80,7 +80,7 @@ const byHand = (v: unknown): unknown => (v && typeof v === 'object' && !Array.is
 for (const k of LOOP) walk(k, byHand(loop[k]))
 for (const k of ['HOMES', 'HAVE', 'TOGETHER', 'LATER', 'FOLLOW', 'OVER'] as const) walk(k, byHand(more[k]))
 for (const [k, c] of Object.entries(more.HAND)) { walk(`${k}.nod`, c.nod); walk(`${k}.after`, c.after) }
-for (const k of ['STAFF', 'JOB', 'RANKS', 'SAID', 'BUILD', 'PAPERS'] as const) walk(k, staff[k])
+for (const k of ['STAFF', 'JOB', 'SAID', 'BUILD', 'PAPERS'] as const) walk(k, staff[k])
 out.push('', '## 秋の後に来る猫と、越してくる人の部品', '')
 // 年ごろの印（k・a・s）は、言葉ではないので外す
 for (const [k, v] of Object.entries(parts)) walk(k, k === 'KNOW' ? Object.fromEntries(Object.entries(parts.KNOW).map(([n, x]) => [n, x.map((y) => y[1])])) : k === 'FROM' ? parts.FROM.map(({ call, came, care }) => ({ call, came, care })) : k === 'NAMES' || k === 'SURNAMES' ? (v as string[]).join('、') : v)
