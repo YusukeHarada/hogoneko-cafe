@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { CAT_IDS, COINS } from '../src/loop/data.ts'
+import { CAT_IDS, COINS, LAST, LOAN } from '../src/loop/data.ts'
 import * as E from '../src/loop/engine.ts'
-import { AID, BACKERS, GRANT, LATE, SHARES, WARE, WARE_IDS } from '../src/loop/funds.ts'
+import { AID, BACKERS, GRANT, LATE, LEND, SHARES, WARE, WARE_IDS } from '../src/loop/funds.ts'
 import { validLoop, withTeam } from '../src/loop/save.ts'
 import { BOTS, play } from './econ.play.ts'
 
@@ -69,10 +69,10 @@ describe('お金の集め方', () => {
     expect(new Set(all).size).toBe(all.length)
     expect(Object.keys(ends)).toHaveLength(6)
     const used = Object.values(ends).flatMap((s) => Object.keys(s.book))
-    for (const k of used) if (!['made', 'loan', 'back'].includes(k)) expect(all).toContain(k)
+    for (const k of used) if (!['made', 'loan', 'back', 'bank'].includes(k)) expect(all).toContain(k)
   })
   it('前の記録も、新しい記録も読める', () => {
-    const { ware: _w, grant: _g, aid: _a, folk: _f, ...old } = rich(3)
+    const { ware: _w, grant: _g, aid: _a, bank: _b, folk: _f, ...old } = rich(3)
     expect(validLoop(withTeam(old as E.Loop))).toBe(true)
     const s = { ...make(rich(3), 'towel'), aid: [4] }
     expect(JSON.stringify(withTeam(JSON.parse(JSON.stringify(s))))).toBe(JSON.stringify(s))
@@ -94,4 +94,45 @@ describe('医療費が足りない時', () => {
   it('適当に遊んでも、借りたお金は増え続けない', () => {
     for (let i = 1; i <= 4; i++) for (const b of ['適当に使う', '適当で使わない'] as const) for (const r of play(i, BOTS[b], 9).rows) expect(r.debt).toBeLessThanOrEqual(LATE.max + 140)
   })
+})
+
+describe('大きくするお金と、融資', () => {
+  const s: E.Loop = { ...rich(5), bank: null, aid: [2, 3, 4, 5], coins: 30 }
+  it('部屋や建物を増やすほど、毎朝の維持のお金が増える。はじめの十日は、待ってもらう', () => {
+    const big: E.Loop = { ...s, goods: { ...s.goods, cell: 2, hall: 1 }, site: { ...s.site, built: { cells: 1, clinic: 1, staff: 2, branch: 1 }, plan: { garden: { n: 3, way: 0 }, annex: { n: 1, way: null }, desk: { n: 0, way: null } } } }
+    expect([E.keepOf(s), E.keepOf(big)]).toEqual([0, 3 + 9 + 4])
+    expect(E.keepOf({ ...big, season: 0, day: 5 })).toBe(0)
+    expect(E.morning({ ...big, coins: 500 }, big.day + 1).today.keep).toBe(-16)
+  })
+  it('融資は一度に一つ。五日後に届き、季節が変わるたびに四回で返す', () => {
+    const size = 1, { coins, per } = LEND.plans[size]
+    expect(E.canLend(s, size)).toBe(true)
+    let t = E.step(s, { type: 'lend', size })
+    expect([t.coins, t.bank, E.canLend(t, 0)]).toEqual([30, { day: s.day + LEND.days, coins, per, left: LEND.times }, false])
+    expect(E.morning(t, s.day + LEND.days - 1).today.bank).toBeUndefined()
+    t = E.morning(t, s.day + LEND.days)
+    expect([t.today.bank, t.bank?.coins]).toEqual([coins, 0])
+    // 返している間も、設備と建物は増やせる
+    expect(E.canBuild({ ...t, coins: 1000, phase: 'day', scene: null }, 'cells')).toBe(true)
+    for (let left = LEND.times - 1; left >= 0; left--) {
+      const was: E.Loop = { ...t, phase: 'end', coins: 1000 }
+      t = E.step(was, { type: 'season' })
+      expect([t.book.dues, t.book.prep, t.bank?.left ?? 0, t.debt]).toEqual([-per, -E.nextPrep(was), left, 0])
+    }
+    expect(t.bank).toBeNull()
+  })
+  it('届く前に季節が変わっても、融資は消えない。返済が足りない分は、町の人から借りる', () => {
+    const t = E.step({ ...E.step(s, { type: 'lend', size: 0 }), phase: 'end', coins: 0 }, { type: 'season' }), need = E.nextPrep(s) + LEND.plans[0].per
+    expect([t.book.bank, t.bank?.coins, t.bank?.left]).toEqual([100, 0, 3])
+    expect(need).toBeGreaterThan(100)
+    expect(t.book.loan).toBe(need - 100 + LOAN.keep)
+  })
+  it('支え手が足りない時、ほかに借りがある時、返し終わる季節がない時は、頼めない', () => {
+    const none: E.Loop = { ...s, aid: [], cats: {}, civic: { ...s.civic, chose: Object.fromEntries(Object.keys(s.civic.chose).map((a) => [a, []])) as unknown as E.Loop['civic']['chose'] } }
+    for (const x of [none, { ...s, debt: 1 }, { ...s, season: LEND.from - 1 }, { ...s, season: LAST - LEND.times + 1 }, { ...s, scene: null, phase: 'end' as const }]) expect(E.canLend(x, 0)).toBe(false)
+    expect(LEND.plans.every((p) => p.per * LEND.times > p.coins)).toBe(true)
+  })
+  it('融資を使っても行き詰まらず、最後の季節までに返し終わる', () => {
+    for (let i = 1; i <= 3; i++) for (const b of ['考えて融資も使う', '適当に融資も使う'] as const) { const { s: x, rows } = play(i, BOTS[b], LAST + 1); expect([rows.length, x.bank]).toEqual([LAST + 1, null]); for (const r of rows) expect(r.debt).toBeLessThanOrEqual(LATE.max + 250) }
+  }, 60000)
 })

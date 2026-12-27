@@ -6,7 +6,7 @@ import { lookOf } from '../ui/CatArt.tsx'
 import { Icon, type IconName } from '../ui/Icon.tsx'
 import type { Free } from '../ui/World.tsx'
 import { CAME, CATS, COLD, FAMILIES, FINALE, LAST, LAST_DAY, OUT, PREP, SEASONS, STAGE_SHORT, TEXT, TURNS, WAY_IDS, WAYS, type Cat, type FamilyId } from './data.ts'
-import { ahead, answerOf, billOf, grantOf, sick, asksOf, away, byPhoto, cafeCats, canBuild, canBuy, canPlan, madeOf, castOf, catsAt, coldNight, finished, fromBefore, formalOf, handed, hasCafe, headline, introCats, isFair, kindOf, known, lentDays, lentPay, lively, mateOf, mySkill, namesOf, newFaces, nextPrep, onDuty, dutyOf, partner, civicCost, civics, onSale, onTrial, pairOf, postCats, readyCats, rounds, replyOf, siteLevel, sites, skillOf, spare, stayCats, tired, toFair, vetCats, vetCost, waiting, type Action, type Loop } from './engine.ts'
+import { duesOf, needNext, ahead, answerOf, billOf, grantOf, sick, asksOf, away, byPhoto, cafeCats, canBuild, canBuy, canPlan, madeOf, castOf, catsAt, coldNight, finished, fromBefore, formalOf, handed, hasCafe, headline, introCats, isFair, kindOf, known, lentDays, lentPay, lively, mateOf, mySkill, namesOf, newFaces, onDuty, dutyOf, partner, civicCost, civics, onSale, onTrial, pairOf, postCats, readyCats, rounds, replyOf, siteLevel, sites, skillOf, spare, stayCats, tired, toFair, vetCats, vetCost, waiting, type Action, type Loop } from './engine.ts'
 import { Facility, Gain, Ledger, Season } from './Site.tsx'
 import { JOB, MINE, MINE_NOTE, SAID, STAFF, type Job } from './staff.ts'
 import { ASKS } from './visit.ts'
@@ -355,7 +355,7 @@ function Sweep({ s, done, all, close }: { s: Loop; done: boolean; all: () => voi
 
 /** 今、頼める設備か建物の数 */
 const canGrow = (s: Loop): number => onSale(s).filter((g) => g !== 'town' && canBuy(s, g)).length + sites(s).filter((b) => canBuild(s, b)).length + PLAN_IDS.filter((p) => canPlan(s, p)).length
-const siteNote = (s: Loop, ready: number): string => { const need = nextPrep(s), kind = kindOf(s.season + 1); return `${s.debt ? `あとで返すお金が、${s.debt}枚` : ready ? `${ready}つ、頼める物がある` : '設備と、これから増やせる物を見る'}${need ? `。${PREP.name[kind]}に、${need > s.coins ? `あと${need - s.coins}枚` : `${need}枚は残す`}` : ''}` }
+const siteNote = (s: Loop, ready: number): string => { const need = needNext(s), kind = kindOf(s.season + 1); return `${s.debt ? `あとで返すお金が、${s.debt}枚` : ready ? `${ready}つ、頼める物がある` : '設備と、これから増やせる物を見る'}${need ? `。${PREP.name[kind]}${duesOf(s) ? 'と返済' : ''}に、${need > s.coins ? `あと${need - s.coins}枚` : `${need}枚は残す`}` : ''}` }
 
 function Evening({ s, act }: { s: Loop; act: (a: Action) => void }) {
   const [plan, setPlan] = useState(false)
@@ -383,7 +383,7 @@ function Evening({ s, act }: { s: Loop; act: (a: Action) => void }) {
   if (plan) return <Facility s={s} act={act} back={() => setPlan(false)} />
   const ready = canGrow(s)
   const soon = finished(s) ? [] : ahead(s)
-  const top = headline(s), more = s.notes.filter((n) => n.day === s.day && n !== top && n.rank > 1).sort((a, b) => b.rank - a.rank).slice(0, soon.length > 1 || s.team.report.length ? 1 : 2)
+  const top = headline(s), more = s.notes.filter((n) => n.day === s.day && n !== top && n.rank > 1).sort((a, b) => b.rank - a.rank).filter((n, i, all) => all.findIndex((x) => x.text === n.text) === i && n.text !== top?.text).slice(0, soon.length > 1 || s.team.report.length ? 1 : 2)
   const face = newFaces(s).find((w) => !STAFF[w].wage && !s.team.asked.includes(w)), off = away(s)
   return (
     <>
@@ -444,6 +444,7 @@ function Help({ cafe, toTitle }: { cafe: boolean; toTitle: () => void }) {
         {cafe && <li>一つの家で暮らす猫は、二匹まで。秋の後は、季節ごとに、新しい人が越してくる。</li>}
         <li>毎朝、寄付が届き、ごはんと砂、家賃と光熱を払う。いちばんかかるのは、猫の医療費。持病のある猫には、治療のお金もいる。猫のごはんと医療は、お金が足りない日も、町の人が助けてくれる。</li>
         <li>季節が変わる時に、次の季節の支度のお金がいる。足りない分は町の人から借りられる。医療費が足りない時は、病院が支払いを待ってくれる。どちらも、返し終わるまで、設備と建物は増やせない。</li>
+        <li>部屋や建物を増やすほど、毎朝の維持のお金も増える。{cafe && '秋からは、先に大きくしたい時は、施設の画面から、信用金庫の融資を頼める。返している間も、設備と建物を増やせる。'}</li>
         <li>お金は「施設」で、設備や建物に使える。Lvが上がると、効き目が増える。みんなの行き先が早く決まると、空いた個室で隣の町の猫を預かり、お礼がもらえる。</li>
         <li>寄付を続けてくれる人が、支え手。暮らしの合う家へ送り出したり、町へ出たりすると増えて、毎朝の寄付が増える。家族が決まると、医療費の一部を、譲渡費用としてもらう。</li>
         {cafe && <li>カフェでは、グッズも売れる。種類で、買ってくれる人が違う。助成金は、払った医療費の半分までが、後から届く。申し込むには、書類を書く時間がいる。</li>}

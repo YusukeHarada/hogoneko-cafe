@@ -19,6 +19,12 @@ export const GRANT = { from: 1, share: .5, min: 20, max: 60, days: 6, name: '助
 /** 寄付を続けてくれる人。暮らしの合う家とのつながりは、一年続く。four 人ごとに、毎朝一枚 */
 export const BACKERS = { per: 4, seasons: 4, aid: 2 }
 
+/** 建物を保つお金。毎朝かかる。部屋や建物を増やすほど、増える。計画は、一段階ごと */
+export const KEEP = { cell: 1, hall: 1, cells: 2, clinic: 2, staff: 1, branch: 3, plan: 1 }
+
+/** 信用金庫の融資。大きくするために、自分から頼むお金。一度に一つ。支え手の人数で、頼める額が変わる。季節が変わるたびに、決まった額を四回で返す */
+export const LEND = { from: 2, days: 5, times: 4, plans: [{ coins: 100, per: 27, need: 6 }, { coins: 200, per: 55, need: 12 }, { coins: 300, per: 84, need: 18 }] }
+
 /** 隣の町の猫の治療を、手伝う。一つの季節に一度。だんだん、大きな治療になる */
 export const AID = {
   from: 4, price: 60, more: 30, name: '隣の町の猫の、治療を手伝う', note: '医療費の足りない団体へ、治療のお金を送る',
@@ -28,5 +34,5 @@ export const AID = {
 /** 季節の終わりに見せる、内訳。町の人の持ち寄りも、寄付に入れる */
 export const SHARES: { in: { name: string; of: Flow[] }[]; out: { name: string; of: Flow[] }[] } = {
   in: [{ name: '寄付', of: ['gift', 'thanks', 'help'] }, { name: '譲渡費用', of: ['adopt'] }, { name: 'カフェとグッズ', of: ['cafe', 'ware'] }, { name: '助成金', of: ['grant'] }, { name: '預かりのお礼', of: ['lent'] }],
-  out: [{ name: '医療費', of: ['vet', 'aid'] }, { name: 'ごはんと砂', of: ['food'] }, { name: '家賃と光熱', of: ['rent'] }, { name: 'お給料', of: ['wage'] }, { name: '季節の支度', of: ['prep'] }, { name: 'そのほか', of: ['make', 'other'] }],
+  out: [{ name: '医療費', of: ['vet', 'aid'] }, { name: 'ごはんと砂', of: ['food'] }, { name: '家賃と光熱', of: ['rent'] }, { name: '建物の維持', of: ['keep'] }, { name: 'お給料', of: ['wage'] }, { name: '季節の支度', of: ['prep'] }, { name: '融資の返済', of: ['dues'] }, { name: 'そのほか', of: ['make', 'other'] }],
 }

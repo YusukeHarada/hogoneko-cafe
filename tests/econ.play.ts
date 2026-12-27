@@ -5,12 +5,14 @@ import { PLAN_IDS } from '../src/loop/plans.ts'
 import { BUILD_IDS, STAFF, type StaffId } from '../src/loop/staff.ts'
 
 type L = E.Loop
-type Bot = { think: boolean; spend: boolean; /** 次の季節の支度を、残しておく */ save?: boolean; hire: StaffId[] }
+type Bot = { think: boolean; spend: boolean; /** 次の季節の支度を、残しておく */ save?: boolean; /** 建物や計画のために、融資を頼む */ lend?: boolean; hire: StaffId[] }
 export const BOTS: Record<string, Bot> = {
   考えて残して使う: { think: true, spend: true, save: true, hire: ['ishii', 'hara'] },
   考えて使う: { think: true, spend: true, hire: ['ishii', 'miyamoto'] },
   考えて使わない: { think: true, spend: false, hire: [] },
+  考えて融資も使う: { think: true, spend: true, lend: true, hire: ['ishii', 'miyamoto'] },
   適当に使う: { think: false, spend: true, hire: ['ishii', 'hara'] },
+  適当に融資も使う: { think: false, spend: true, lend: true, hire: ['ishii', 'hara'] },
   適当で使わない: { think: false, spend: false, hire: [] },
 }
 /** 午前と午後の、どちらかですること */
@@ -65,9 +67,10 @@ export function play(seed: number, b: Bot, seasons: number, watch?: (s: L) => vo
       for (const w of E.newFaces(s)) if (!STAFF[w].wage) s = E.step(s, { type: 'hire', who: w, yes: true })
       if (s.debt) s = E.step(s, { type: 'repay' })
       if (b.spend) {
+        if (b.lend && [...BUILD_IDS.filter((x) => E.sites(s).includes(x)), ...PLAN_IDS.filter((x) => s.season >= 8 && E.planPrice(s, x) !== null)].length) for (const size of [2, 1, 0]) s = E.step(s, { type: 'lend', size })
         const w = b.think ? (['calendar', 'towel', 'card'] as const).filter((x) => E.canMake(s, x))[0] : (['card', 'towel'] as const)[seed % 2]; if (w) s = E.step(s, { type: 'ware', what: w })
         if (E.siteLevel(s) === E.topOf(s) && s.coins - E.aidCost(s) > E.nextPrep(s)) s = E.step(s, { type: 'aid' })
-        const save = b.save ? E.castOf(s).filter((c) => s.cats[c]?.at === 'home').length / 6 * E.nextPrep(s) : 0, ok = (n: number) => s.coins - n >= save
+        const save = b.save ? E.castOf(s).filter((c) => s.cats[c]?.at === 'home').length / 6 * E.needNext(s) : 0, ok = (n: number) => s.coins - n >= save
         const b2 = BUILD_IDS.find((x) => E.canBuild(s, x) && ok(E.buildPrice(s, x)!)); if (b2) s = E.step(s, { type: 'build', what: b2 })
         const p = PLAN_IDS.find((x) => E.canPlan(s, x) && ok(E.planPrice(s, x)!)); if (p) s = E.step(s, { type: 'plan', what: p, way: (seed % 2) as 0 | 1 })
         const g = E.onSale(s).filter((x) => x !== 'town' && E.canBuy(s, x) && ok(E.priceOf(s, x)!)).sort((x, y) => E.priceOf(s, x)! - E.priceOf(s, y)!)[0]; if (g) s = E.step(s, { type: 'buy', what: g })

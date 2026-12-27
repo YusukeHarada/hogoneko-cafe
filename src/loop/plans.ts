@@ -5,7 +5,7 @@ export type Plan = 'garden' | 'annex' | 'desk'
 export const PLAN_FROM = 8
 export const PLAN_SEEN = 4
 /** 三つの段階の値段と、工事の日数。二つ目の段階で、二つの形から一つを選び、三つ目で、それを仕上げる */
-export const PLAN_COST = [240, 320, 400]
+export const PLAN_COST = [180, 240, 300]
 export const PLAN_DAYS = 6
 /** 仕上がった後の知らせが届く、季節の何日目か */
 export const PLAN_NEWSDAY: Record<Plan, number> = { garden: 3, annex: 6, desk: 9 }
