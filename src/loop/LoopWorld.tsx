@@ -42,7 +42,7 @@ const DOOR: [number, number][] = [[112, 92], [112, 108]]
 const HOUSE_CATS: Record<string, [number, number, number, Shape]> = { shy: [27, 24, 0, 'wary'], play: [50, 74, 0, 'reach'], pet: [56, 68, .4, 'relaxed'], sleep: [16, 66, 1.5, 'asleep'], calm: [46, 70, .4, 'normal'] }
 const FAIR_AT: [number, number] = [1400, 0]
 /** 駅前の部屋の、猫の寝床と、客の座る所と、担当の立つ所 */
-const ROOM_CATS: [number, number, number][] = [[18, 41, 1.5], [18, 67, 1.5]], ROOM_NEAR: [number, number][] = [[52, 66], [62, 84]], ROOM_WHO: [number, number] = [82, 56], ROOM_STAFF: [number, number] = [38, 24]
+const ROOM_CATS: [number, number, number][] = [[18, 41, 1.5], [18, 67, 1.5]], ROOM_NEAR: [number, number][] = [[52, 66], [62, 84]], ROOM_WHO: [number, number] = [82, 56], ROOM_NEXT: [number, number] = [84, 78], ROOM_STAFF: [number, number] = [38, 24]
 /** 手術を済ませた、町の猫の居場所。使った回数だけ増える */
 const TOWN_CATS: [string, number, number][] = [['town-1', 153, 327], ['town-2', 157, -87], ['town-2', -34, 176], ['town-3', 94, 336], ['town-1', 218, 306], ['town-3', 114, -98]]
 /** 買い足した物の置き場所。絵、場所、大きさ */
@@ -52,7 +52,7 @@ const HALL_AT: { of: 'stock' | 'den' | 'fund'; n: number; name: string; x: numbe
   { of: 'stock', n: 1, name: 'boxback', x: 34, y: 196, k: .4 }, { of: 'stock', n: 2, name: 'boxback', x: 48, y: 197, k: .4 }, { of: 'stock', n: 3, name: 'g-bowl', x: 100, y: 190, k: .5 }, { of: 'stock', n: 4, name: 'boxback', x: 62, y: 198, k: .4 },
   { of: 'fund', n: 1, name: 'carrier', x: 150, y: 190, k: .4 },
 ]
-const EXAM: [number, number] = [174, 125], MEET = { cat: [173, 190] as [number, number], who: [186, 170] as [number, number], staff: [153, 172] as [number, number] }
+const EXAM: [number, number] = [174, 125], MEET = { one: [179, 168] as [number, number], next: [208, 170] as [number, number], cat: [173, 190] as [number, number], who: [186, 170] as [number, number], staff: [153, 172] as [number, number] }
 
 export function LoopCat({ cat, shape, move = 'still' }: { cat: Cat; shape: Shape; move?: Move }) {
   if (shape === 'normal' || shape === 'relaxed' || shape === 'asleep' || shape === 'wary') return <g className={`mv mv-${move}`}><CatFigure cat={cat} mood={shape} /></g>
@@ -254,6 +254,7 @@ export function LoopWorld({ s, free, ready, room, focus, onSpot, step, beat, swe
     ...roomCats.filter((c) => !sent.includes(c)).map((c, i) => { const [x, y, z] = ROOM_CATS[(i + sent.length) % 2], state = stateOf({ ...s, cats: { ...s.cats, [c]: { ...s.cats[c]!, rest: 1 } } }, c); return { depth: x + y, node: <At key={c} x={x} y={y} z={z}><Puss cat={c} shape={state === 'sleep' ? 'asleep' : state === 'play' ? 'normal' : 'relaxed'} /></At> } }),
     ...sent.map((c, i) => { const [x, y] = ROOM_NEAR[i]; return { depth: x + y, node: <At key={c} x={x} y={y}><Puss cat={c} shape={meet!.said === 'go' ? 'rub' : CATS[c].shy ? 'relaxed' : 'normal'} move={meet!.said === 'go' ? 'nuzzle' : 'still'} /></At> } }),
     ...(meet ? [{ depth: ROOM_WHO[0] + ROOM_WHO[1], node: <g key="who" className="arrive"><Group family={meet.letter.family} x={ROOM_WHO[0]} y={ROOM_WHO[1]} glad={meet.said === 'go'} /></g> }] : []),
+    ...(meet?.rival ? [{ depth: ROOM_NEXT[0] + ROOM_NEXT[1], node: <g key="next" className="arrive"><Group family={meet.rival.letter.family} x={ROOM_NEXT[0]} y={ROOM_NEXT[1]} /></g> }] : []),
     ...(meet || host ? [{ depth: ROOM_STAFF[0] + ROOM_STAFF[1], node: <Folk key="host" look={meet ? 'p-staff' : `p-${host}`} x={ROOM_STAFF[0]} y={ROOM_STAFF[1]} /> }] : []),
   ].sort((a, b) => a.depth - b.depth)
   // トライアル中の家。二匹で行った時は、二匹とも
@@ -314,7 +315,7 @@ export function LoopWorld({ s, free, ready, room, focus, onSpot, step, beat, swe
             {driver && <Folk look={`p-${driver}`} x={150} y={228} />}
             {helper && helper[0] >= 144 && helper[0] < 205 && helper[1] < 144 && <Folk look="p-staff" x={helper[0]} y={helper[1]} />}
             <g opacity={sc?.k === 'vet' ? .25 : 1}><Art name="loop-meet" /></g>
-            {meet && <><Folk look="p-staff" x={MEET.staff[0]} y={MEET.staff[1]} /><g className="arrive"><Group family={meet.letter.family} x={MEET.who[0]} y={MEET.who[1]} glad={meet.said === 'go'} /></g><At x={MEET.cat[0]} y={MEET.cat[1]}><Puss cat={meet.letter.cat} shape={meet.said === 'go' ? 'rub' : CATS[meet.letter.cat].shy ? 'wary' : 'normal'} move={meet.said === 'go' ? 'nuzzle' : 'still'} /></At>{duo && <At x={MEET.cat[0] + 13} y={MEET.cat[1] + 5}><Puss cat={duo} shape={meet.said === 'go' ? 'relaxed' : 'normal'} /></At>}</>}
+            {meet && <><Folk look="p-staff" x={MEET.staff[0]} y={MEET.staff[1]} /><g className="arrive"><Group family={meet.letter.family} x={(meet.rival ? MEET.one : MEET.who)[0]} y={(meet.rival ? MEET.one : MEET.who)[1]} glad={meet.said === 'go'} /></g>{meet.rival && <g className="arrive"><Group family={meet.rival.letter.family} x={MEET.next[0]} y={MEET.next[1]} /></g>}<At x={MEET.cat[0]} y={MEET.cat[1]}><Puss cat={meet.letter.cat} shape={meet.said === 'go' ? 'rub' : CATS[meet.letter.cat].shy ? 'wary' : 'normal'} move={meet.said === 'go' ? 'nuzzle' : 'still'} /></At>{duo && <At x={MEET.cat[0] + 13} y={MEET.cat[1] + 5}><Puss cat={duo} shape={meet.said === 'go' ? 'relaxed' : 'normal'} /></At>}</>}
           </g>
           {/* 向かいの空き地に建った物 */}
           <g pointerEvents="none">{yard('cells')}</g>
