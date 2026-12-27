@@ -8,7 +8,7 @@ import { Icon, type IconName } from '../ui/Icon.tsx'
 import type { Free } from '../ui/World.tsx'
 import { AimCard, AimEnd, AimNews, AimPick, Flags } from './Aims.tsx'
 import { CAME, CATS, COINS, FAMILIES, FINALE, LAST, LAST_DAY, OUT, PREP, SEASONS, STAGE_SHORT, TEXT, TURNS, WAY_IDS, WAYS, yen, type Cat, type FamilyId } from './data.ts'
-import { duesOf, readyCoins, farReady, guestsOf, nearDone, nearMax, nearNext, fee, needNext, ahead, answerOf, billOf, grantOf, sick, asksLeft, asksOf, away, byPhoto, cafeCats, canBuild, canBuy, canPlan, madeOf, castOf, catsAt, nightOf, canAim, finished, fromBefore, formalOf, handed, hasCafe, headline, introCats, isFair, kindOf, known, lentDays, lentPay, lively, mateOf, mySkill, namesOf, newFaces, onDuty, dutyOf, partner, civicCost, civics, onSale, onTrial, pairOf, postCats, readyCats, rounds, replyOf, siteLevel, sites, skillOf, spare, stayCats, tired, toFair, vetCats, vetCost, waiting, type Action, type Loop } from './engine.ts'
+import { duesOf, readyCoins, farReady, guestsOf, nearDone, nearMax, nearNext, fee, needNext, ahead, answerOf, billOf, grantOf, sick, asksLeft, asksOf, away, byPhoto, cafeCats, canBuild, canBuy, canPlan, madeOf, castOf, catsAt, firstDay, hiring, nightOf, canAim, finished, fromBefore, formalOf, handed, hasCafe, headline, introCats, isFair, kindOf, known, lentDays, lentPay, lively, mateOf, mySkill, namesOf, newFaces, onDuty, dutyOf, partner, civicCost, civics, onSale, onTrial, pairOf, postCats, readyCats, rounds, replyOf, siteLevel, sites, skillOf, spare, stayCats, tired, toFair, vetCats, vetCost, waiting, type Action, type Loop } from './engine.ts'
 import { Facility, Gain, Ledger, Season } from './Site.tsx'
 import { JOB, MINE, MINE_NOTE, SAID, STAFF, type Job } from './staff.ts'
 import { ASKS } from './visit.ts'
@@ -71,11 +71,11 @@ export function LoopApp({ s, act: send, leave, openBook, toTitle, failed }: Prop
   }, [playing, index, fast])
   const onSpot = (x: Spot) => { if (x.k === 'cat') { setMenu(null); setCat(x.cat) } else { setCat(null); setMenu(x.k) } }
 
-  const page = !s.team.picked ? 'start' : s.scene ? `${s.scene.k}${s.scene.k === 'fair' ? s.scene.said.length : ''}` : `${s.phase}${s.used}${menu}${cat}`
+  const page = hiring(s) ? 'start' : s.scene ? `${s.scene.k}${s.scene.k === 'fair' ? s.scene.said.length : ''}` : `${s.phase}${s.used}${menu}${cat}`
   useEffect(() => { panel.current?.querySelector('.sheet-body')?.scrollTo(0, 0) }, [page])
   return (
     <div className="game loop">
-      {free && <LoopWorld s={s} free={free} ready={ready} room={menu === 'branch' && !s.scene && s.phase === 'day'} focus={cat} onSpot={s.phase === 'day' && !s.scene && menu !== 'branch' && (s.team.picked || s.day > 1) ? onSpot : null} step={playing ? cafe.steps[index] : null} beat={index} sweeping={sweeping} swept={swept} setSwept={setSwept} />}
+      {free && <LoopWorld s={s} free={free} ready={ready} room={menu === 'branch' && !s.scene && s.phase === 'day'} focus={cat} onSpot={s.phase === 'day' && !s.scene && menu !== 'branch' && !hiring(s) ? onSpot : null} step={playing ? cafe.steps[index] : null} beat={index} sweeping={sweeping} swept={swept} setSwept={setSwept} />}
       <header className="hud">
         <div className="chip"><Dated s={s} /></div>
         <button className="chip" aria-label={`お金、${yen(s.coins)}${s.debt ? `。あとで返すお金が、${yen(s.debt)}` : ''}。施設を見る`} disabled={s.phase !== 'day' || !!s.scene || !s.team.picked} onClick={() => { setCat(null); setMenu('site') }}><Icon name="coin" /><div><small>{s.debt ? '返す分あり ›' : '施設 ›'}</small><strong>{yen(s.coins)}</strong></div></button>
@@ -91,7 +91,7 @@ export function LoopApp({ s, act: send, leave, openBook, toTitle, failed }: Prop
             : s.scene ? <SceneView key={page} s={s} act={act} close={close} />
               : s.phase === 'evening' ? <Evening s={s} act={send} />
                 : s.phase === 'end' ? <Ending s={s} go={() => act({ type: 'season' })} leave={leave} book={() => setDialog('book')} />
-                  : !s.team.picked && s.day === 1 ? <Start s={s} act={act} />
+                  : hiring(s) ? <Start s={s} act={act} />
                   : cat && s.cats[cat] ? <About s={s} cat={cat} act={act} back={() => setCat(null)} />
                     : menu === 'team' || menu === 'me' ? <Team key={menu} own={menu === 'me'} s={s} act={send} back={() => setMenu(null)} />
                     : menu === 'out' ? <Outing s={s} act={act} back={() => setMenu(null)} />
@@ -112,7 +112,7 @@ function Morning({ s, act, setMenu }: { s: Loop; act: (a: Action) => void; setMe
   const waits = waiting(s), vets = vetCats(s), stays = stayCats(s), cafes = cafeCats(s), left = toFair(s)
   const shyest = stays.filter((c) => s.cats[c]!.stage < 3).length
   const nothing = !waits.length && !vets.length && !stays.length && !s.letters.length && (s.opened || !cafes.length)
-  const team = onDuty(s)
+  const team = onDuty(s), first = firstDay(s)
   // 任せてある仕事は、その人の名前を先に出す。自分ですることもできる
   const by = (job: Job, own: string) => { const w = handed(s, job); return !w ? own : job !== 'cafe' && s.coins < STAFF[w].wage ? `お給料が、あと${yen(STAFF[w].wage - s.coins)}足りない。今日は、${STAFF[w].name}に頼めない` : `${STAFF[w].name}に任せてある。はかどり${skillOf(s, w, job).pace}%` }
   return (
@@ -123,6 +123,7 @@ function Morning({ s, act, setMenu }: { s: Loop; act: (a: Action) => void; setMe
       {s.used === 0 && s.site.fresh && <p className="learn"><strong>{madeOf(s, s.site.fresh).name}が、できた。</strong>{madeOf(s, s.site.fresh).done}</p>}
       {s.used === 0 && !!s.today.grant && <p className="learn"><strong>＋{yen(s.today.grant)}　</strong>{GRANT.got}</p>}
       {s.used === 0 && s.civic.news && <p className="learn"><small>町から</small>{s.civic.news}</p>}
+      {first && s.used === 0 && catsAt(s, 'hall').length > 0 && <ul className="mail" aria-label="施設にいる猫">{catsAt(s, 'hall').map((c) => <li key={c}><Face cat={c} /><p><strong>{CATS[c].name}　</strong>{CAME[c].came}</p></li>)}</ul>}
       {s.used === 0 && s.mail.length > 0 && <ul className="mail" aria-label="朝の知らせ">{s.mail.map((m, i) => <li key={i}><Face cat={m.cat} /><p><strong>{m.text.startsWith('相談') ? '' : `${CATS[m.cat].name}　`}</strong>{m.text}</p></li>)}</ul>}
       {s.used === 0 && <AimNews s={s} />}
       {canAim(s) && s.day === s.starts[s.season] && <AimAsk s={s} go={() => setMenu('aim')} />}
@@ -141,16 +142,16 @@ function Morning({ s, act, setMenu }: { s: Loop; act: (a: Action) => void; setMe
         {onTrial(s).length > 0 && <Tile icon="home" title="家を訪ねる" note={onTrial(s).length > 1 ? `トライアル中の家が、${onTrial(s).length}軒` : `トライアル中の、${namesOf(pairOf(s, onTrial(s)[0]))}`} onClick={() => (onTrial(s).length > 1 ? setMenu('homes') : act({ type: 'visit', cat: onTrial(s)[0] }))} />}
         {nothing && <Tile icon="home" title="施設の仕事" note="洗濯と見回りをして、夜まで過ごす" onClick={() => act({ type: 'rest', all: true })} />}
       </div>
-      {<button className="card row team" onClick={() => setMenu('team')}><strong>今日の人</strong>{team.length ? team.map((w) => <span key={w} className="mate" aria-label={`${STAFF[w].name}は、${JOB[dutyOf(s, w) as Job].name}`}><Who who={w} /><small>{JOB[dutyOf(s, w) as Job].name}</small><small>Lv{skillOf(s, w, dutyOf(s, w) as Job).lv}</small></span>) : <small>{newFaces(s).length ? '来てもらえる人がいる' : '今日は、だれも来ない'}</small>}</button>}
+      {!first && <button className="card row team" onClick={() => setMenu('team')}><strong>今日の人</strong>{team.length ? team.map((w) => <span key={w} className="mate" aria-label={`${STAFF[w].name}は、${JOB[dutyOf(s, w) as Job].name}`}><Who who={w} /><small>{JOB[dutyOf(s, w) as Job].name}</small><small>Lv{skillOf(s, w, dutyOf(s, w) as Job).lv}</small></span>) : <small>{newFaces(s).length ? '来てもらえる人がいる' : '今日は、だれも来ない'}</small>}</button>}
       {canAim(s) && s.day !== s.starts[s.season] && <AimAsk s={s} go={() => setMenu('aim')} />}
       <AimCard s={s} />
-      <div className="tiles grow">
+      {!first && <div className="tiles grow">
         <Tile icon="home" title={`施設　Lv${siteLevel(s)}`} note={siteNote(s, canGrow(s))} onClick={() => setMenu('site')} />
         <Tile icon="hand" title="自分の腕前" note={MINE.map((m) => `${MINE_NOTE[m][0]}Lv${mySkill(s, m).lv}`).join('　')} onClick={() => setMenu('me')} />
-      </div>
+      </div>}
       {s.site.built.branch > 0 && <button className="card row" onClick={() => setMenu('branch')}><Icon name="door" /><span><strong>{BRANCH.name}</strong><small>{catsAt(s, 'branch').length ? `${namesOf(catsAt(s, 'branch'))}がいる` : postCats(s).length ? '今は空いている。行ける猫がいる' : '今は、空いている'}</small></span></button>}
       {!!s.grant?.coins && <p className="soon">助成金は、審査の途中。あと{s.grant.day - s.day}日で、{yen(s.grant.coins)}が届く。</p>}
-      <p className="soon">{isFair(s) ? '今日は、町の集会所で譲渡会がある。' : `譲渡会まで、あと${left}日。`}{catsAt(s, 'trial').length > 0 && `　トライアル中、${namesOf(catsAt(s, 'trial'))}。`}{catsAt(s, 'foster').length > 0 && `　預かりさんの家に、${namesOf(catsAt(s, 'foster'))}。`}{s.over && `　しばらく預かっている、${CATS[s.over.cat].name}。`}</p>
+      {!first && <p className="soon">{isFair(s) ? '今日は、町の集会所で譲渡会がある。' : `譲渡会まで、あと${left}日。`}{catsAt(s, 'trial').length > 0 && `　トライアル中、${namesOf(catsAt(s, 'trial'))}。`}{catsAt(s, 'foster').length > 0 && `　預かりさんの家に、${namesOf(catsAt(s, 'foster'))}。`}{s.over && `　しばらく預かっている、${CATS[s.over.cat].name}。`}</p>}
       {!nothing && s.day > 1 && <button className="link" onClick={() => act({ type: 'rest' })}>仲間と、施設の仕事をして過ごす</button>}
       {!nothing && s.used === 0 && team.length > 0 && <button className="link" onClick={() => act({ type: 'rest', all: true })}>夜まで、みんなに任せる</button>}
     </>
@@ -476,11 +477,10 @@ function Evening({ s, act }: { s: Loop; act: (a: Action) => void }) {
       {top ? <div className="top"><Face cat={top.cat} /><div><h1>{CATS[top.cat].name}</h1><p>{top.text}</p></div></div> : <h1>みんな、いつもの場所で寝ている</h1>}
       {more.length > 0 && <ul className="mail">{more.map((n) => <li key={n.text}><Face cat={n.cat} /><p>{n.text}</p></li>)}</ul>}
       {s.team.report.length > 0 && <div className="ahead"><small className="aside">任せた仕事{s.team.paid > 0 && `。お給料、${yen(s.team.paid)}`}</small><ul>{s.team.report.map((x) => <li key={x.who}><Who who={x.who} /><p className="tell">{x.text}{x.up && <strong className="up">{x.up}</strong>}</p></li>)}</ul></div>}
-      {(soon.length > 0 || off.length > 0) && <div className="ahead"><small className="aside">明日</small><ul>{soon.map((x) => <li key={x.text}>{x.cat && <Face cat={x.cat} />}<p>{x.cat && <strong>{CATS[x.cat].name}　</strong>}{x.text}</p></li>)}{off.map((w) => <li key={w}><Who who={w} /><p>{SAID.away.replace('{name}', STAFF[w].name)}</p></li>)}</ul></div>}
+      {(soon.length > 0 || off.length > 0 || firstDay(s)) && <div className="ahead"><small className="aside">明日</small><ul>{soon.map((x) => <li key={x.text}>{x.cat && <Face cat={x.cat} />}<p>{x.cat && <strong>{CATS[x.cat].name}　</strong>}{x.text}</p></li>)}{off.map((w) => <li key={w}><Who who={w} /><p>{SAID.away.replace('{name}', STAFF[w].name)}</p></li>)}{firstDay(s) && <li><Icon name="people" /><p>{TEXT.hands}</p></li>}</ul></div>}
       {!finished(s) && face && <div className="card"><div className="caption"><Who who={face} /><p><strong>{STAFF[face].name}</strong>　{STAFF[face].hello}<small className="aside">{STAFF[face].was}。ボランティア。来る日だけ</small></p></div><div className="two"><button onClick={() => act({ type: 'hire', who: face, yes: true })}>来てもらう</button><button onClick={() => act({ type: 'hire', who: face, yes: false })}>また今度</button></div></div>}
-      <small className="aside">今日のお金</small>
-      <Ledger book={s.today} />
-      {!finished(s) && <button className="card row" onClick={() => setPlan(true)}><Icon name="home" /><span className="person"><span className="tagline"><strong>施設　Lv{siteLevel(s)}</strong><small>{yen(s.coins)}</small></span><small>{siteNote(s, ready)}</small></span></button>}
+      {!firstDay(s) && <><small className="aside">今日のお金</small><Ledger book={s.today} /></>}
+      {!finished(s) && !firstDay(s) && <button className="card row" onClick={() => setPlan(true)}><Icon name="home" /><span className="person"><span className="tagline"><strong>施設　Lv{siteLevel(s)}</strong><small>{yen(s.coins)}</small></span><small>{siteNote(s, ready)}</small></span></button>}
       <div className="foot"><button className="primary" onClick={() => act({ type: 'next' })}>{finished(s) ? 'みんなの、その後へ' : '次の朝へ'}</button></div>
     </>
   )

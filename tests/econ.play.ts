@@ -65,8 +65,9 @@ function scene(s: L, b: Bot, r: (n: number) => number): L {
 export interface Row { days: number; coins: number; site: number; debt: number; care: number; staff: number; cafe: number; near: number; gift: number; thanks: number; lent: number; adopt: number; ware: number; make: number; grant: number; aid: number; folk: number; suits: number; backers: number; won: number; food: number; rent: number; wage: number; vet: number; made: number }
 export function play(seed: number, b: Bot, seasons: number, watch?: (s: L) => void): { s: L; rows: Row[] } {
   const r = E.dice(seed, 7, 77), rows: Row[] = []
-  let s = E.step(E.newLoop(seed), { type: 'begin', who: b.hire })
+  let s = E.newLoop(seed)
   for (let i = 0; i < 40000; i++) {
+    if (E.hiring(s)) s = E.step(s, { type: 'begin', who: b.hire })
     if (s.phase === 'end') {
       watch?.(s)
       rows.push({ days: s.day - s.starts[s.season] + 1, coins: s.coins, site: E.siteLevel(s), debt: s.debt, care: E.mySkill(s, 'care').lv, staff: Math.max(0, ...b.hire.map((w) => E.skillOf(s, w, 'fetch').lv)), folk: s.folk.all, suits: s.folk.suit, backers: E.backers(s), near: E.nearDone(s), won: s.wins.find((x) => x.season === s.season)?.n ?? 0, ...Object.fromEntries((['cafe', 'gift', 'thanks', 'lent', 'adopt', 'ware', 'make', 'grant', 'aid', 'food', 'rent', 'wage', 'vet', 'made'] as const).map((k) => [k, s.book[k] ?? 0])) } as Row )

@@ -159,6 +159,22 @@ describe('手伝ってくれる人', () => {
     // ボランティアは、人数に数えない
     expect(E.crew(E.step({ ...t, day: 3 }, { type: 'hire', who: 'kinoshita', yes: true }))).toHaveLength(3)
   })
+  it('はじめの一日は、自分だけで猫と過ごす。二日目の朝に、来てもらう人を選ぶ', () => {
+    for (const from of [undefined, { elders: [], gone: [] }]) {
+      const s = E.newLoop(3, from)
+      expect([E.firstDay(s), E.hiring(s)]).toEqual([true, false])
+      // 猫のそばにいるか、迎えに行ける
+      expect(E.stayCats(s).length + E.waiting(s).length).toBeGreaterThan(0)
+      const night = rest(s), two = E.step(night, { type: 'next' })
+      expect([night.team.paid, night.coins, E.hiring(night)]).toEqual([0, s.coins, false])
+      expect([two.day, E.firstDay(two), E.hiring(two)]).toEqual([2, false, true])
+      const t = E.step(two, { type: 'begin', who: ['ishii', 'hara'] })
+      expect([E.hiring(t), E.onDuty(t)]).toEqual([false, ['ishii', 'hara']])
+    }
+    // 前の版で、一日目に選んだ記録は、もう一度選ばない
+    const old = E.step(E.newLoop(3), { type: 'begin', who: [] })
+    expect([E.firstDay(old), E.hiring(E.step(rest(old), { type: 'next' }))]).toEqual([false, false])
+  })
   it('お給料は、してきた仕事の数だけで決まる。案内を作れる人は、出身によらない', () => {
     for (const w of STAFF_IDS) if (STAFF[w].wage) expect(STAFF[w].wage).toBe(STAFF[w].can.length + 1)
     const speaks = STAFF_IDS.filter((w) => STAFF[w].speaks)
