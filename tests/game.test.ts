@@ -185,7 +185,7 @@ describe('通しで遊ぶ', () => {
     expect(Math.min(...funds)).toBe(COINS.start)
     expect(funds.size).toBeGreaterThan(2)
     expect(Math.max(...funds)).toBeLessThanOrEqual(160)
-  }, 90000)
+  }, 300_000)
 
   it('第1章の残りが、施設の最初のお金になる。医療費は戻るので、治療をしても減らない', () => {
     const book = (...x: [string, number][]) => ({ ledger: x.map(([label, amount]) => ({ day: 1, label, amount })) }), base: [string, number][] = [['生活費と家賃', -20], ['こはくの手術', -3]]

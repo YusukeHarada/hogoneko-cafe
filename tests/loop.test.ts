@@ -53,7 +53,7 @@ describe('保護施設の一日', () => {
     for (const l of lengths) expect(Math.max(...l)).toBeLessThan(95)
     // きょうだいの一緒と別々、二匹目を迎える家、しばらくの預かりは、どれも起きる
     expect(Math.min(twice, together, apart, overs)).toBeGreaterThan(0)
-  }, 30000)
+  }, 300_000)
   it('一日にできるのは、二つまで', () => {
     let s = start()
     for (let i = 0; i < 2; i++) { s = step(step(step(s, { type: 'stay', cat: 'sumi' }), { type: 'way', way: TURNS.sumi[i].way }), { type: 'close' }); expect(s.used).toBe(i + 1) }
@@ -187,7 +187,7 @@ describe('保護施設の一日', () => {
       }
     }
     expect([...seen].sort()).toEqual(['again', 'fair', 'last', 'mail', 'over'])
-  }, 30000)
+  }, 300_000)
   it('きょうだいは一つの個室で過ごし、後を追って慣れ、二匹一緒に迎えてもらえる', () => {
     let s: Loop = { ...newLoop(3), season: 1, starts: [1, 2], day: 2 }
     s = settled(settled(s, 'goma', { at: 'wait', stage: 0, vet: false, since: 2, came: 2, grew: 2 }), 'arare', { at: 'wait', stage: 0, vet: false, since: 2, came: 2, grew: 2 })

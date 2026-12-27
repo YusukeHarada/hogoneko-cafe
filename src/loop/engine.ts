@@ -6,6 +6,7 @@ import { FOLLOW, HAVE, HOMES, LATER, NEEDS, NEW, OVER, SIBLINGS, TOGETHER, type 
 import { BUILD, BUILD_IDS, CARE, FROM, JOB, JOBS, MINE, MY_NEED, NEED, PACE, PERK, SAID, SEATS_PAID, STAFF, STAFF_IDS, type Build, type Job, type Mine, type StaffId } from './staff.ts'
 import { ACT_IDS, BRANCH, CIVIC, CIVIC_FROM, ECHO, NEWSDAY, QUIET, ROUNDS, STAYS, VISITS, type Act } from './civic.ts'
 import { PLAN, PLAN_COST, PLAN_DAYS, PLAN_FROM, PLAN_IDS, PLAN_NEWSDAY, type Plan, type Planned } from './plans.ts'
+import { AIMS, CHEER, NIGHTS, type Aim } from './aims.ts'
 import { AID, BACKERS, GRANT, KEEP, LEND, WARE, type Ware, LATE } from './funds.ts'
 import { ACTS, FLOOR, LIVELY, MEET, MIX, REGULAR } from './parts.ts'
 import { farHomes, isExtra, NEAR, NEAR_TEXT, type ExtraCat, type Far } from './near.ts'
@@ -158,6 +159,12 @@ export interface Loop {
   met?: number
   /** 隣の町の家族へ、送り出した猫 */
   far: Far[]
+  /** 一度で合う過ごし方を選んだ数と、撮った写真の数 */
+  tally: { care: number; photo: number }
+  /** 選んだ目当て。base は、選んだ時の数。won は、付いた印の数。fresh は、昨日付いた */
+  aim: { season: number; k: Aim; base: number; won: number; fresh?: boolean } | null
+  /** 届いた目当て。n は、印の数 */
+  wins: { season: number; k: Aim; n: number }[]
 }
 export type Action =
   | { type: 'stay'; cat: Cat } | { type: 'way'; way: Way } | { type: 'fetch'; cat: Cat } | { type: 'vet' }
@@ -168,7 +175,7 @@ export type Action =
   | { type: 'close' } | { type: 'formal'; yes: boolean; back?: boolean } | { type: 'buy'; what: Goods } | { type: 'rest'; all?: boolean } | { type: 'next' } | { type: 'season' }
   | { type: 'hire'; who: StaffId; yes: boolean } | { type: 'duty'; who: StaffId; job: Job | 'off'; once?: boolean }
   | { type: 'ware'; what: Ware } | { type: 'grant' } | { type: 'aid' } | { type: 'lend'; size: number }
-  | { type: 'repay' } | { type: 'begin'; who: StaffId[] } | { type: 'leave'; who: StaffId } | { type: 'build'; what: Build } | { type: 'plan'; what: Plan; way?: 0 | 1 } | { type: 'warm'; yes: boolean }
+  | { type: 'repay' } | { type: 'begin'; who: StaffId[] } | { type: 'leave'; who: StaffId } | { type: 'build'; what: Build } | { type: 'plan'; what: Plan; way?: 0 | 1 } | { type: 'warm'; yes: boolean } | { type: 'aim'; k: Aim }
   | { type: 'visit'; cat: Cat } | { type: 'civic'; act: Act } | { type: 'say'; pick: 0 | 1 } | { type: 'post'; cat: Cat; to: 'branch' | 'hall' }
 
 /** 日替わりだけに使う数列。選んだ後の結果には使わない */
@@ -283,7 +290,7 @@ export function effectOf(was: Loop, g: Goods, n: number): string {
   return g === 'cell' ? `${roomOf(s).cell}部屋` : g === 'hall' ? `寝床${roomOf(s).hall}` : g === 'foster' ? `${roomOf(s).foster}匹まで` : g === 'fund' ? `一匹${yen(fee(s))}、治療は${yen(treatOf(s))}` : g === 'seat' ? `合う組から${yen(teaOf(s, mySkill(s, 'cafe').pace, true))}` : SHOP[g].effect[n]
 }
 /** 寄付を続けてくれる人の数。この一年に暮らしの合う家へ送り出した猫と、町への活動と、隣の町の手伝いで増える */
-export const backers = (s: Loop): number => { const from = s.starts[Math.max(0, s.season - BACKERS.seasons + 1)]; return catsAt(s, 'home').filter((c) => s.cats[c]!.fit !== false && s.cats[c]!.since >= from).length + ACT_IDS.reduce((n, a) => n + rounds(s, a), 0) + s.aid.filter((x) => x > s.season - BACKERS.seasons).length * BACKERS.aid + s.far.filter((x) => x.day >= from && farHomes(x.cat)[x.pick].ok).length }
+export const backers = (s: Loop): number => { const from = s.starts[Math.max(0, s.season - BACKERS.seasons + 1)]; return catsAt(s, 'home').filter((c) => s.cats[c]!.fit !== false && s.cats[c]!.since >= from).length + ACT_IDS.reduce((n, a) => n + rounds(s, a), 0) + s.aid.filter((x) => x > s.season - BACKERS.seasons).length * BACKERS.aid + s.wins.filter((x) => x.season > s.season - BACKERS.seasons).reduce((n, x) => n + x.n * CHEER.backers, 0) + s.far.filter((x) => x.day >= from && farHomes(x.cat)[x.pick].ok).length }
 /** 毎朝の寄付 */
 export const giftOf = (s: Loop): number => (hasCafe(s) ? COINS.gift : COINS.spring) + Math.floor(backers(s) / BACKERS.per)
 /** グッズを作れるか。前に作った分が、売り切れてから */
@@ -495,7 +502,7 @@ export interface Origin { coins?: number; elders: Elder[]; gone: { cat: Elder; f
 /** 第1章の猫が来た時の様子。すみは、場所が変わって、また少し隠れている */
 const ARRIVE: Record<Elder, number> = { mugi: 3, sumi: 1, kohaku: 3, kiji: 2 }
 /** 腕前と帳面の、はじめ */
-export const noFunds = (): Pick<Loop, 'ware' | 'grant' | 'aid' | 'bank' | 'folk' | 'far'> => ({ ware: null, grant: null, aid: [], bank: null, folk: { all: 0, suit: 0, was: null }, far: [] })
+export const noFunds = (): Pick<Loop, 'ware' | 'grant' | 'aid' | 'bank' | 'folk' | 'far' | 'tally' | 'aim' | 'wins'> => ({ ware: null, grant: null, aid: [], bank: null, folk: { all: 0, suit: 0, was: null }, far: [], tally: { care: 0, photo: 0 }, aim: null, wins: [] })
 export const noBooks = (): Pick<Loop, 'me' | 'debt' | 'today' | 'book'> => ({ me: Object.fromEntries(MINE.map((m) => [m, 0])) as Loop['me'], debt: 0, today: {}, book: {} })
 export const noTeam = (): Team => ({ staff: {}, asked: [], report: [], paid: 0, mine: [], picked: false })
 export const noSite = (): Site => ({ built: { cells: 0, clinic: 0, staff: 0, branch: 0 }, plan: { garden: { n: 0, way: null }, annex: { n: 0, way: null }, desk: { n: 0, way: null } }, now: null, fresh: null })
@@ -612,8 +619,32 @@ const prepared = (s: Loop): Pick<Loop, 'coins' | 'debt' | 'book' | 'today' | 'ba
   return { given: 0, coins: s.coins + got + short - prep - dues, debt: s.debt + lend + giftFor(lend), bank: s.bank && s.bank.left > 1 ? { ...s.bank, coins: 0, left: s.bank.left - 1 } : null,
     book: { prep: -prep, ...(dues ? { dues: -dues } : {}), ...(got ? { bank: got } : {}), ...(lend ? { loan: lend } : {}), ...(help ? { help } : {}) }, today: {} }
 }
-/** 冬に一度の、寒い夜。何もしなくても、悪いことは起きない */
-export const coldNight = (s: Loop): boolean => s.phase === 'evening' && s.season > FINALE && kindOf(s.season) === 3 && s.chill < s.season && dayOf(s).n >= COLD.day && unsure(s).length > 0
+/** 季節に一度の夜の、助けになる猫。春は手紙のない猫、夏は大部屋の猫、秋はトライアル中の猫、冬は慣れていない猫 */
+const nightCats = (s: Loop): Cat[] => [() => readyCats(s).filter((c) => !s.cats[c]!.photo && !s.letters.some((l) => l.cat === c)), () => catsAt(s, 'hall').filter((c) => s.cats[c]!.stage === 3), () => catsAt(s, 'trial'), () => unsure(s)][kindOf(s.season)]()
+/** 季節に一度の夜。何もしなくても、悪いことは起きない */
+export const nightOf = (s: Loop): typeof NIGHTS[number] | null => (s.phase === 'evening' && s.season > FINALE && s.chill < s.season && dayOf(s).n >= COLD.day && nightCats(s).length ? NIGHTS[kindOf(s.season)] ?? { ...TEXT.cold, coins: COLD.coins } : null)
+
+/** この季節の、三つの目当て。結びの後から */
+export const aimsOf = (season: number) => (season > FINALE ? AIMS[kindOf(season)] : [])
+/** 目当ての、今の数。季節の途中で選んだ時は、そこから数える */
+const countOf = (s: Loop, k: Aim): number => ({
+  care: () => s.tally.care, photo: () => s.tally.photo, visit: () => s.did.visit, ware: () => s.book.ware ?? 0, tea: () => s.folk.suit,
+  grow: () => siteLevel(s) + Number(!!s.site.now), near: () => s.far.filter((x) => x.season === s.season).length,
+  fit: () => catsAt(s, 'home').filter((c) => s.cats[c]!.fit === true && !fromBefore(s, c) && seasonIn(s, c) === s.season).length + s.far.filter((x) => x.season === s.season && farHomes(x.cat)[x.pick].ok).length,
+})[k]()
+/** 選べない目当ての、わけ */
+export const aimShut = (s: Loop, k: Aim): string | null => (k === 'near' && nearMax(s) < 2 ? '個室と大部屋を、合わせて二段階増やすと選べる' : k === 'grow' && topOf(s) - siteLevel(s) - Number(!!s.site.now) < 1 ? '施設は、もう仕上がっている' : null)
+/** この季節に選んだ目当てと、進み具合 */
+export const aimNow = (s: Loop) => { const x = s.aim?.season === s.season ? s.aim : null, a = x && aimsOf(s.season).find((y) => y.k === x.k); return x && a ? { ...a, won: x.won, fresh: !!x.fresh, n: Math.max(0, countOf(s, x.k) - x.base) } : null }
+export const canAim = (s: Loop): boolean => s.season > FINALE && s.phase === 'day' && !s.scene && s.aim?.season !== s.season
+/** 目当てに届いた夜の次の朝、お祝いが届く */
+function cheered(s: Loop): Loop {
+  const x = aimNow(s)
+  if (!x) return s
+  const won = x.to.filter((n) => x.n >= n).length
+  if (won <= x.won) return s.aim!.fresh ? { ...s, aim: { ...s.aim!, fresh: false } } : s
+  return { ...coin(s, 'gift', CHEER.coins.slice(x.won, won).reduce((a, b) => a + b, 0)), aim: { ...s.aim!, won, fresh: true }, wins: [...s.wins.filter((w) => w.season !== s.season), { season: s.season, k: x.k, n: won }] }
+}
 /** 結びの後も、続けられるか */
 export const canGoOn = (s: Loop): boolean => s.phase === 'end' && s.season >= FINALE && s.season < LAST
 /** これから建てられる物。夏から、一度に一つ */
@@ -783,7 +814,7 @@ export function step(s: Loop, a: Action): Loop {
       if (a.cat === s.over?.cat) { const text = OVER.stay.replace('{family}', FAMILIES[s.cats[a.cat]!.family!].name); return go({ k: 'stay', cat: a.cat, way: 'still', ok: true, text }, note(change(s, a.cat, { rest: 9 }), a.cat, text, 4)) }
       if (s.cats[a.cat]!.stage < 3) return go({ k: 'stay', cat: a.cat, way: null, ok: false, text: '' })
       // 慣れた猫とは、ゆっくり過ごして、紹介の写真を撮る。9 は、明日元気いっぱいの印
-      return go({ k: 'stay', cat: a.cat, way: 'still', ok: true, text: NIGHT[a.cat] }, note(change(s, a.cat, { photo: s.cats[a.cat]!.vet, rest: tired(s, a.cat) ? 1 : 9 }), a.cat, NIGHT[a.cat], 2, `${a.cat}:night`))
+      return go({ k: 'stay', cat: a.cat, way: 'still', ok: true, text: NIGHT[a.cat] }, note(change({ ...s, tally: { ...s.tally, photo: s.tally.photo + Number(s.cats[a.cat]!.vet && !s.cats[a.cat]!.photo) } }, a.cat, { photo: s.cats[a.cat]!.vet, rest: tired(s, a.cat) ? 1 : 9 }), a.cat, NIGHT[a.cat], 2, `${a.cat}:night`))
     }
     case 'way': {
       if (sc?.k !== 'stay' || sc.way) return s
@@ -794,7 +825,8 @@ export function step(s: Loop, a: Action): Loop {
       const near = soothe(note(grow(s, sc.cat), sc.cat, t.ok, 5 + l.stage * .1), sc.cat, mySkill(s, 'care').pace)
       // 見守りの窓から、もう一匹が見ている。いちばん慣れていない猫から
       const glass = planOf(s, 'annex', 1), other = glass ? unsure(near).filter((c) => c !== sc.cat).sort((a, b) => near.cats[a]!.stage - near.cats[b]!.stage)[0] : undefined
-      return { ...learnt(other ? soothe(near, other, glass * 50) : near, 'care', l.tried.length ? 1 : 2), scene: { ...sc, way: a.way, ok: true, near: true, text: t.ok } }
+      const t0 = learnt(other ? soothe(near, other, glass * 50) : near, 'care', l.tried.length ? 1 : 2)
+      return { ...t0, tally: { ...t0.tally, care: t0.tally.care + Number(!l.tried.length) }, scene: { ...sc, way: a.way, ok: true, near: true, text: t.ok } }
     }
     case 'fetch': {
       const room = spare(s), to = room.cell > 0 ? 'cell' : room.foster > 0 ? 'foster' : null
@@ -903,7 +935,14 @@ export function step(s: Loop, a: Action): Loop {
     case 'lend': { const p = LEND.plans[a.size]; return canLend(s, a.size) ? { ...s, bank: { day: s.day + LEND.days, coins: p.coins, per: p.per, left: LEND.times } } : s }
     case 'aid': return canAid(s) ? { ...coin(s, 'aid', -aidCost(s)), aid: [...s.aid, s.season] } : s
     case 'repay': { const n = backNow(s); return n > 0 && s.phase !== 'end' && !s.scene ? { ...coin(s, 'back', -n), debt: s.debt - n } : s }
-    case 'warm': return !coldNight(s) || (a.yes && s.coins < COLD.coins) ? s : !a.yes ? { ...s, chill: s.season } : unsure(s).reduce((t, c, i) => note(change(t, c, { grew: t.cats[c]!.grew - COLD.days }), c, TEXT.cold.done, i ? 2 : 6), { ...coin(s, 'other', -COLD.coins), chill: s.season })
+    case 'warm': {
+      const x = nightOf(s)
+      if (!x || (a.yes && s.coins < x.coins)) return s
+      const to = (c: Cat): Partial<Life> => [{ photo: true }, { rest: 9 }, { gap: undefined }, { grew: s.cats[c]!.grew - COLD.days }][kindOf(s.season)]
+      return !a.yes ? { ...s, chill: s.season } : nightCats(s).reduce((t, c, i) => note(change(t, c, to(c)), c, x.done, i ? 2 : 6), { ...coin(s, 'other', -x.coins), chill: s.season })
+    }
+    // 目当ては、季節に一つ。いつ選んでもいい
+    case 'aim': return canAim(s) && aimsOf(s.season).some((x) => x.k === a.k) && !aimShut(s, a.k) ? { ...s, aim: { season: s.season, k: a.k, base: countOf(s, a.k), won: 0 } } : s
     case 'duty': {
       const h = s.team.staff[a.who]
       if (!h || h.out || s.scene || s.phase === 'end' || (a.job === 'branch' && !canHost(s)) || (a.job === 'cafe' && !hasCafe(s)) || (a.once && (s.phase !== 'day' || !comes(s, a.who)))) return s
@@ -935,6 +974,6 @@ export function step(s: Loop, a: Action): Loop {
       const host = s.season === 0 ? crew(s).find((w) => STAFF[w].can.includes('cafe')) : undefined, staff = host ? { ...s.team.staff, [host]: { ...s.team.staff[host]!, duty: 'cafe' as const } } : s.team.staff
       return morning({ ...s, team: { ...s.team, staff }, season: s.season + 1, starts: [...s.starts, day], calls: 0, called: day, letters: [], later: [], overs: 0, folk: { all: 0, suit: 0, was: hasCafe(s) ? [s.folk.all, s.folk.suit] : null }, ware: s.ware && madeNow({ ...s, season: s.season + 1 }, s.ware.k) ? s.ware : null, ...prepared(s) }, day)
     }
-    case 'next': return s.phase !== 'evening' || formalOf(s) ? s : finished(s) ? { ...arrived(coin(s, 'lent', lentPay(s))), phase: 'end' } : morning(s, s.day + 1)
+    case 'next': return s.phase !== 'evening' || formalOf(s) ? s : finished(s) ? { ...arrived(coin(cheered(s), 'lent', lentPay(s))), phase: 'end' } : cheered(morning(s, s.day + 1))
   }
 }

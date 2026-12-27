@@ -14,6 +14,7 @@ const PATHS = {
   clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 7v5l4 2',
   door: 'M6 21V3h12v18M3 21h18M14 12h.01',
   people: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3 20c0-8 12-8 12 0M16 11a2.5 2.5 0 1 0 0-5M17 14c3 0 4 3 4 6',
+  house: 'M4 20V10l8-6 8 6v10ZM9.500 20v-6h5v6',
   umbrella: 'M3 12a9 9 0 0 1 18 0ZM12 12v7a2 2 0 0 0 4 0M12 3V1.5',
 }
 export type IconName = keyof typeof PATHS

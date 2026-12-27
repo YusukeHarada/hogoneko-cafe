@@ -6,8 +6,9 @@ import { preloadArt } from '../ui/Art.tsx'
 import { lookOf } from '../ui/CatArt.tsx'
 import { Icon, type IconName } from '../ui/Icon.tsx'
 import type { Free } from '../ui/World.tsx'
-import { CAME, CATS, COINS, COLD, FAMILIES, FINALE, LAST, LAST_DAY, OUT, PREP, SEASONS, STAGE_SHORT, TEXT, TURNS, WAY_IDS, WAYS, yen, type Cat, type FamilyId } from './data.ts'
-import { duesOf, readyCoins, farReady, guestsOf, nearDone, nearMax, nearNext, fee, needNext, ahead, answerOf, billOf, grantOf, sick, asksLeft, asksOf, away, byPhoto, cafeCats, canBuild, canBuy, canPlan, madeOf, castOf, catsAt, coldNight, finished, fromBefore, formalOf, handed, hasCafe, headline, introCats, isFair, kindOf, known, lentDays, lentPay, lively, mateOf, mySkill, namesOf, newFaces, onDuty, dutyOf, partner, civicCost, civics, onSale, onTrial, pairOf, postCats, readyCats, rounds, replyOf, siteLevel, sites, skillOf, spare, stayCats, tired, toFair, vetCats, vetCost, waiting, type Action, type Loop } from './engine.ts'
+import { AimCard, AimEnd, AimNews, AimPick, Flags } from './Aims.tsx'
+import { CAME, CATS, COINS, FAMILIES, FINALE, LAST, LAST_DAY, OUT, PREP, SEASONS, STAGE_SHORT, TEXT, TURNS, WAY_IDS, WAYS, yen, type Cat, type FamilyId } from './data.ts'
+import { duesOf, readyCoins, farReady, guestsOf, nearDone, nearMax, nearNext, fee, needNext, ahead, answerOf, billOf, grantOf, sick, asksLeft, asksOf, away, byPhoto, cafeCats, canBuild, canBuy, canPlan, madeOf, castOf, catsAt, nightOf, canAim, finished, fromBefore, formalOf, handed, hasCafe, headline, introCats, isFair, kindOf, known, lentDays, lentPay, lively, mateOf, mySkill, namesOf, newFaces, onDuty, dutyOf, partner, civicCost, civics, onSale, onTrial, pairOf, postCats, readyCats, rounds, replyOf, siteLevel, sites, skillOf, spare, stayCats, tired, toFair, vetCats, vetCost, waiting, type Action, type Loop } from './engine.ts'
 import { Facility, Gain, Ledger, Season } from './Site.tsx'
 import { JOB, MINE, MINE_NOTE, SAID, STAFF, type Job } from './staff.ts'
 import { ASKS } from './visit.ts'
@@ -18,7 +19,7 @@ import { dated, Dated, Face, Who, nameOf, Records } from './Records.tsx'
 import { fluffs, LoopWorld, type Spot } from './LoopWorld.tsx'
 
 const SPEED = { open: 1000, cat: 1600, come: 1600, glad: 1300, idle: 1200 }
-type Menu = 'stay' | 'letters' | 'calls' | 'cafe' | 'team' | 'out' | 'branch' | 'homes' | 'site' | 'me' | 'near' | 'far' | null
+type Menu = 'stay' | 'letters' | 'calls' | 'cafe' | 'team' | 'out' | 'branch' | 'homes' | 'site' | 'me' | 'near' | 'aim' | 'far' | null
 /** 同じ家へ行く、きょうだい */
 
 /** 施設の絵を、先に読んでおく */
@@ -95,12 +96,13 @@ export function LoopApp({ s, act: send, leave, openBook, toTitle, failed }: Prop
                     : menu === 'team' || menu === 'me' ? <Team key={menu} own={menu === 'me'} s={s} act={send} back={() => setMenu(null)} />
                     : menu === 'out' ? <Outing s={s} act={act} back={() => setMenu(null)} />
                     : menu === 'branch' ? <Room s={s} act={send} back={() => setMenu(null)} team={() => setMenu('team')} />
+                    : menu === 'aim' ? <AimPick s={s} act={(a) => { act(a); setMenu(null) }} back={() => setMenu(null)} />
                     : menu === 'site' ? <Facility s={s} act={send} back={() => setMenu(null)} />
                     : menu ? <Pick s={s} menu={menu} act={act} back={() => setMenu(null)} look={setCat} />
                       : <Morning s={s} act={act} setMenu={setMenu} />}
         </div></div>
       </main>
-      {dialog && <Pop close={() => setDialog(null)}>{dialog === 'book' ? <><h2 tabIndex={-1}>猫の記録</h2><Records s={s} /><button onClick={() => { setDialog(null); openBook() }}>手がかり帳を読む<small>第1章のことと、決まりのメモ</small></button></> : <Help cafe={hasCafe(s)} toTitle={toTitle} />}</Pop>}
+      {dialog && <Pop close={() => setDialog(null)}>{dialog === 'book' ? <><h2 tabIndex={-1}>猫の記録</h2><Flags s={s} /><Records s={s} /><button onClick={() => { setDialog(null); openBook() }}>手がかり帳を読む<small>第1章のことと、決まりのメモ</small></button></> : <Help cafe={hasCafe(s)} toTitle={toTitle} />}</Pop>}
     </div>
   )
 }
@@ -122,6 +124,8 @@ function Morning({ s, act, setMenu }: { s: Loop; act: (a: Action) => void; setMe
       {s.used === 0 && !!s.today.grant && <p className="learn"><strong>＋{yen(s.today.grant)}　</strong>{GRANT.got}</p>}
       {s.used === 0 && s.civic.news && <p className="learn"><small>町から</small>{s.civic.news}</p>}
       {s.used === 0 && s.mail.length > 0 && <ul className="mail" aria-label="朝の知らせ">{s.mail.map((m, i) => <li key={i}><Face cat={m.cat} /><p><strong>{m.text.startsWith('相談') ? '' : `${CATS[m.cat].name}　`}</strong>{m.text}</p></li>)}</ul>}
+      {s.used === 0 && <AimNews s={s} />}
+      {canAim(s) && s.day === s.starts[s.season] && <AimAsk s={s} go={() => setMenu('aim')} />}
       <h1 className="when">{s.used === 0 ? '午前、何をする？' : '午後、何をする？'}</h1>
       <div className="tiles">
         {stays.length > 0 && <Tile icon="hand" title="そばにいる" note={shyest ? `まだ慣れていない猫が、${shyest}匹` : '写真を撮って、紹介する'} onClick={() => setMenu('stay')} />}
@@ -138,6 +142,8 @@ function Morning({ s, act, setMenu }: { s: Loop; act: (a: Action) => void; setMe
         {nothing && <Tile icon="home" title="施設の仕事" note="洗濯と見回りをして、夜まで過ごす" onClick={() => act({ type: 'rest', all: true })} />}
       </div>
       {<button className="card row team" onClick={() => setMenu('team')}><strong>今日の人</strong>{team.length ? team.map((w) => <span key={w} className="mate" aria-label={`${STAFF[w].name}は、${JOB[dutyOf(s, w) as Job].name}`}><Who who={w} /><small>{JOB[dutyOf(s, w) as Job].name}</small><small>Lv{skillOf(s, w, dutyOf(s, w) as Job).lv}</small></span>) : <small>{newFaces(s).length ? '来てもらえる人がいる' : '今日は、だれも来ない'}</small>}</button>}
+      {canAim(s) && s.day !== s.starts[s.season] && <AimAsk s={s} go={() => setMenu('aim')} />}
+      <AimCard s={s} />
       <div className="tiles grow">
         <Tile icon="home" title={`施設　Lv${siteLevel(s)}`} note={siteNote(s, canGrow(s))} onClick={() => setMenu('site')} />
         <Tile icon="hand" title="自分の腕前" note={MINE.map((m) => `${MINE_NOTE[m][0]}Lv${mySkill(s, m).lv}`).join('　')} onClick={() => setMenu('me')} />
@@ -151,6 +157,7 @@ function Morning({ s, act, setMenu }: { s: Loop; act: (a: Action) => void; setMe
   )
 }
 
+const AimAsk = ({ s, go }: { s: Loop; go: () => void }) => <button className="card row" onClick={go}><Icon name="home" /><span><strong>{SEASONS[kindOf(s.season)]}の、目当てを選ぶ</strong><small>三つから一つ。届くと、カフェの壁に旗が増える</small></span></button>
 const stageNote = (s: Loop, c: Cat) => (s.cats[c]!.stage < 3 ? STAGE_SHORT[s.cats[c]!.stage] : lively(s, c) ? '元気' : tired(s, c) ? 'お休み' : '慣れた')
 const CatButton = ({ s, cat, on = false, note, onClick }: { s: Loop; cat: Cat; on?: boolean; note?: string; onClick: () => void }) => <button className={on ? 'out' : ''} aria-pressed={on} onClick={onClick}><Face cat={cat} /><small>{CATS[cat].name}</small><small className="how">{note ?? stageNote(s, cat)}</small></button>
 /** 町への活動を選ぶ。一つの活動は、一つの季節に一回 */
@@ -449,12 +456,13 @@ function Evening({ s, act }: { s: Loop; act: (a: Action) => void }) {
       </>
     )
   }
-  if (coldNight(s)) return (
+  const night = nightOf(s)
+  if (night) return (
     <>
-      <h1>{TEXT.cold.title}</h1>
-      <p className="lead">{TEXT.cold.text}</p>
-      <button className="primary" disabled={s.coins < COLD.coins} onClick={() => act({ type: 'warm', yes: true })}>{TEXT.cold.yes}<small>{yen(COLD.coins)}。今あるお金は、{yen(s.coins)}</small></button>
-      <button onClick={() => act({ type: 'warm', yes: false })}>{TEXT.cold.no}</button>
+      <h1>{night.title}</h1>
+      <p className="lead">{night.text}</p>
+      <button className="primary" disabled={s.coins < night.coins} onClick={() => act({ type: 'warm', yes: true })}>{night.yes}<small>{yen(night.coins)}。今あるお金は、{yen(s.coins)}</small></button>
+      <button onClick={() => act({ type: 'warm', yes: false })}>{night.no}</button>
     </>
   )
   if (plan) return <Facility s={s} act={act} back={() => setPlan(false)} />
@@ -484,6 +492,7 @@ function Ending({ s, go, leave, book }: { s: Loop; go: () => void; leave: () => 
     <>
       <h1>{more ? `${'六七八九十'[s.far.filter((x) => x.season === s.season).length]}匹とも、家が決まった` : TEXT.ends[s.season]}</h1>
       <ul className="mail">{castOf(s).filter((c) => !fromBefore(s, c)).map((c) => <li key={c}><Face cat={c} /><p>{CATS[c].name}は、{nameOf(s.cats[c]!.family!)}と暮らしている。</p></li>)}{s.far.filter((x) => x.season === s.season).map((x) => <li key={x.cat}><Face cat={x.cat} /><p>{CATS[x.cat].name}は、隣の町の{farHomes(x.cat)[x.pick].name}と暮らしている。</p></li>)}</ul>
+      <AimEnd s={s} />
       <Season s={s} days={lentDays(s)} pay={lentPay(s)} />
       <p className="lead">{last ? TEXT.close : more ? TEXT.then[kindOf(s.season)] : TEXT.next[s.season]}</p>
       <button onClick={book}>猫の記録を読む</button>
@@ -517,6 +526,7 @@ function Help({ cafe, toTitle }: { cafe: boolean; toTitle: () => void }) {
         <li>トライアルの最後に、家の人の気持ちと、猫の様子を見て、一緒に決める。続けても、一度戻ってもいい。</li>
         <li>七日ごとに、町で譲渡会がある。一度に、何組もの人に会える。</li>
         {cafe && <li>一つの家で暮らす猫は、二匹まで。秋の後は、季節ごとに、新しい人が越してくる。</li>}
+        {cafe && <li>秋の後は、季節ごとに一つ、目当てを選べる。届くと、カフェの壁に旗が増える。旗は、全部で十二枚。</li>}
       </ul></details>
       {cafe && <details><summary>カフェと、町</summary><ul>
         <li>カフェを開けると、家族になる人と出会える。出た猫は、次の日は休む。大勢が苦手な猫は、出ない。写真で紹介して、静かに会ってもらう。</li>

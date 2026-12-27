@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEven
 import type { FurnitureId } from '../data/furniture.ts'
 import { Art } from '../ui/Art.tsx'
 import { CatFigure, Head, lookOf, sizeOf } from '../ui/CatArt.tsx'
+import { Bunting } from './Aims.tsx'
 import { iso, LOTS } from '../ui/view.ts'
 import { At, Furniture, Ground, Hit, type Free } from '../ui/World.tsx'
 import { IconPath, type IconName } from '../ui/Icon.tsx'
@@ -296,6 +297,7 @@ export function LoopWorld({ s, free, ready, room, focus, onSpot, step, beat, swe
             <g transform="translate(0 20)" className={kindOf(s.season) === 3 ? 'winter' : ''}><Ground />{(['saeki', 'miura', 'noda'] as const).map((a) => <At key={a} x={LOTS[a].x} y={LOTS[a].y}><Art name={`${a}-lit`} /></At>)}{TOWN_CATS.slice(0, s.goods.town * 2).map(([look, x, y]) => <At key={`${x}${y}`} x={x} y={y}><g transform={`scale(${CAT}) translate(-120 -162)`}><Art name={look} /></g></At>)}</g>
             <Art name="loop-room" />
             {catsAt(s, 'home').sort((a, b) => s.cats[a]!.since - s.cats[b]!.since).slice(-20).map((c, i) => <At key={c} x={44 + (i % 10) * 6.5} y={1} z={42 + Math.floor(i / 10) * 8}><g transform="scale(.066)"><circle r="46" fill="#fff" /><Head cat={c} x={0} y={0} /></g></At>)}
+            <At x={6} y={1} z={48}><Bunting s={s} /></At>
             <Art name="loop-bar" />
           </g>
           <g pointerEvents="none">

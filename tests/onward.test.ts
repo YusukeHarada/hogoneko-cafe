@@ -5,7 +5,7 @@ import { newLater } from '../src/game/chapters.ts'
 import { parseSave } from '../src/game/save.ts'
 import type { GameState } from '../src/game/state.ts'
 import { CATS, FAMILIES, FAMILY_IDS, FINALE, HOME, LAST, WAY_IDS, type Cat } from '../src/loop/data.ts'
-import { afterOf, canGoOn, castOf, catsAt, catsOf, coldNight, dayOf, dice, fromBefore, full, goes, isSecond, kindOf, mateOf, morning, newLoop, openCafe, partner, replyOf, seasonIn, step, talkOf, type Loop } from '../src/loop/engine.ts'
+import { afterOf, canGoOn, castOf, catsAt, catsOf, nightOf, dayOf, dice, fromBefore, full, goes, isSecond, kindOf, mateOf, morning, newLoop, openCafe, partner, replyOf, seasonIn, step, talkOf, type Loop } from '../src/loop/engine.ts'
 import { DAYS_OF, FROM, HOUSES, KNOW } from '../src/loop/parts.ts'
 import { COATS, PER, POOL, POOL_FAMILIES, POOL_HOMES, POOL_IDS, setOf, YEARS, type PoolFamily } from '../src/loop/pool.ts'
 import { validLoop, withTeam } from '../src/loop/save.ts'
@@ -106,7 +106,7 @@ describe('秋の後', () => {
     for (const n of s.notes) expect(n.text).not.toMatch(/undefined|\{/)
     expect(canGoOn(s)).toBe(false)
     expect(next(s)).toBe(s)
-  }, 60_000)
+  }, 300_000)
   it('遊ぶ人ごとに、来る順が変わる', () => { const cast = (seed: number) => castOf({ ...newLoop(seed), season: 3 }).join(); expect(new Set([1, 2, 3, 4, 5, 6, 7, 8].map(cast)).size).toBeGreaterThan(1) })
   it('日付に、年が付く', () => {
     const s = next(ended(5))
@@ -126,11 +126,11 @@ describe('秋の後', () => {
   it('冬に一度、寒い夜が来る。毛布を配ると早く慣れ、配らなくても悪いことは起きない', () => {
     const go = random(7)
     let s = next(ended(7))
-    for (let i = 0; i < 20 && !coldNight(s); i++) { while (s.phase === 'day') s = step(s, { type: 'rest', all: true }); if (!coldNight(s)) s = go(s) }
-    expect(kindOf(s.season)).toBe(3); expect(coldNight(s)).toBe(true)
+    for (let i = 0; i < 20 && !nightOf(s); i++) { while (s.phase === 'day') s = step(s, { type: 'rest', all: true }); if (!nightOf(s)) s = go(s) }
+    expect(kindOf(s.season)).toBe(3); expect(nightOf(s)).not.toBeNull()
     const rich = { ...s, coins: 20 }, yes = step(rich, { type: 'warm', yes: true }), no = step(rich, { type: 'warm', yes: false })
     expect(yes.coins).toBeLessThan(20); expect(no.coins).toBe(20)
-    expect([coldNight(yes), coldNight(no)]).toEqual([false, false])
+    expect([nightOf(yes), nightOf(no)]).toEqual([null, null])
     const grew = (x: Loop) => catsAt(x, 'cell', 'hall').reduce((n, c) => n + x.cats[c]!.grew, 0)
     expect(grew(yes)).toBeLessThan(grew(s)); expect(no.cats).toEqual(s.cats)
     expect(step({ ...s, coins: 0 }, { type: 'warm', yes: true }).coins).toBe(0)

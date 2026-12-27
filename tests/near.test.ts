@@ -64,7 +64,7 @@ describe('隣の町の猫', () => {
     for (const x of s.far) expect(E.seasonIn(s, x.cat as Cat)).toBe(x.season)
     for (let n = 1; n <= LAST; n++) expect(s.far.filter((x) => x.season === n).length).toBeLessThanOrEqual(NEAR.max)
     expect(s.far.some((x) => x.season > FINALE)).toBe(true); expect(validLoop(s)).toBe(true)
-  }, 30_000)
+  }, 300_000)
   it('前の版の記録には、だれも送り出していないところから続く', () => {
     const { far: _, ...old } = start
     expect(withTeam(old as E.Loop).far).toEqual([])

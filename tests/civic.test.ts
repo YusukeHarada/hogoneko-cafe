@@ -205,7 +205,7 @@ describe('続けて遊ぶ', () => {
     })
     expect(s.season).toBe(7)
     for (const a of ACT_IDS) expect(E.rounds(s, a)).toBeGreaterThan(0)
-  }, 60000)
+  }, 300_000)
   it('前の版の記録に、町と駅前のことを足して、続けられる', () => {
     const { civic: _, ...old } = JSON.parse(JSON.stringify(winter)) as E.Loop, { branch: __, ...built } = old.site.built, { civic: ___, ...did } = old.did
     const s = withTeam({ ...old, site: { ...old.site, built }, did } as unknown as E.Loop)

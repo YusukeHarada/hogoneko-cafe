@@ -6,8 +6,10 @@ import { PLAN_IDS } from '../src/loop/plans.ts'
 import { BUILD_IDS, STAFF, type StaffId } from '../src/loop/staff.ts'
 
 type L = E.Loop
-type Bot = { think: boolean; spend: boolean; /** 次の季節の支度を、残しておく */ save?: boolean; /** 建物や計画のために、融資を頼む */ lend?: boolean; hire: StaffId[] }
+type Bot = { think: boolean; spend: boolean; /** 次の季節の支度を、残しておく */ save?: boolean; /** 建物や計画のために、融資を頼む */ lend?: boolean; /** 季節の目当てを選んで、そのために動く */ aim?: boolean; hire: StaffId[] }
 export const BOTS: Record<string, Bot> = {
+  目当てを追う: { think: true, spend: true, aim: true, hire: ['ishii', 'miyamoto'] },
+  目当てだけ選ぶ: { think: false, spend: true, aim: true, hire: ['ishii', 'hara'] },
   考えて残して使う: { think: true, spend: true, save: true, hire: ['ishii', 'hara'] },
   考えて使う: { think: true, spend: true, hire: ['ishii', 'miyamoto'] },
   考えて使わない: { think: true, spend: false, hire: [] },
@@ -30,6 +32,10 @@ function choose(s: L, b: Bot, r: (n: number) => number): E.Action {
   ]
   if (!all.length) return { type: 'rest', all: true }
   if (!b.think) return all[r(all.length)]
+  const aim = E.aimNow(s), goal = b.aim && aim && aim.n < aim.to[1] ? aim.k : null
+  if (goal === 'visit' && E.onTrial(s).length) return { type: 'visit', cat: E.onTrial(s)[0] }
+  if (goal === 'photo') { const c = E.stayCats(s).find((x) => s.cats[x]!.stage === 3 && s.cats[x]!.vet && !s.cats[x]!.photo); if (c) return { type: 'stay', cat: c } }
+  if (goal === 'care') { const c = E.stayCats(s).find((x) => s.cats[x]!.stage < 3 && !s.cats[x]!.tried.length); if (c) return { type: 'stay', cat: c } }
   const good = s.letters.findIndex((l) => E.goes(s, l, !!E.partner(s, l.cat, l.family)))
   // カフェには、来る人の暮らしに合う猫だけを出す。元気な猫は、二組に会える
   const suit: ReturnType<typeof E.cafeCats> = []
@@ -56,21 +62,23 @@ function scene(s: L, b: Bot, r: (n: number) => number): L {
   if ((sc?.k === 'civic' || sc?.k === 'visit') && sc.pick === null) return E.step(s, { type: 'say', pick: 0 })
   return E.step(s, { type: 'close' })
 }
-export interface Row { days: number; coins: number; site: number; debt: number; care: number; staff: number; cafe: number; near: number; gift: number; thanks: number; lent: number; adopt: number; ware: number; make: number; grant: number; aid: number; folk: number; suits: number; backers: number; food: number; rent: number; wage: number; vet: number; made: number }
+export interface Row { days: number; coins: number; site: number; debt: number; care: number; staff: number; cafe: number; near: number; gift: number; thanks: number; lent: number; adopt: number; ware: number; make: number; grant: number; aid: number; folk: number; suits: number; backers: number; won: number; food: number; rent: number; wage: number; vet: number; made: number }
 export function play(seed: number, b: Bot, seasons: number, watch?: (s: L) => void): { s: L; rows: Row[] } {
   const r = E.dice(seed, 7, 77), rows: Row[] = []
   let s = E.step(E.newLoop(seed), { type: 'begin', who: b.hire })
   for (let i = 0; i < 40000; i++) {
     if (s.phase === 'end') {
       watch?.(s)
-      rows.push({ days: s.day - s.starts[s.season] + 1, coins: s.coins, site: E.siteLevel(s), debt: s.debt, care: E.mySkill(s, 'care').lv, staff: Math.max(0, ...b.hire.map((w) => E.skillOf(s, w, 'fetch').lv)), folk: s.folk.all, suits: s.folk.suit, backers: E.backers(s), near: E.nearDone(s), ...Object.fromEntries((['cafe', 'gift', 'thanks', 'lent', 'adopt', 'ware', 'make', 'grant', 'aid', 'food', 'rent', 'wage', 'vet', 'made'] as const).map((k) => [k, s.book[k] ?? 0])) } as Row )
+      rows.push({ days: s.day - s.starts[s.season] + 1, coins: s.coins, site: E.siteLevel(s), debt: s.debt, care: E.mySkill(s, 'care').lv, staff: Math.max(0, ...b.hire.map((w) => E.skillOf(s, w, 'fetch').lv)), folk: s.folk.all, suits: s.folk.suit, backers: E.backers(s), near: E.nearDone(s), won: s.wins.find((x) => x.season === s.season)?.n ?? 0, ...Object.fromEntries((['cafe', 'gift', 'thanks', 'lent', 'adopt', 'ware', 'make', 'grant', 'aid', 'food', 'rent', 'wage', 'vet', 'made'] as const).map((k) => [k, s.book[k] ?? 0])) } as Row )
       if (rows.length === seasons) break
       s = s.season === 0 ? E.openCafe(s, []) : E.step(s, { type: 'season' })
     } else if (s.scene) s = scene(s, b, r)
+    else if (b.aim && E.canAim(s) && E.aimsOf(s.season).some((x) => !E.aimShut(s, x.k))) { const all = E.aimsOf(s.season).filter((x) => !E.aimShut(s, x.k)); s = E.step(s, { type: 'aim', k: (all.find((x) => !s.wins.some((w) => w.k === x.k && E.kindOf(w.season) === E.kindOf(s.season))) ?? all[r(all.length)]).k }) }
     else if (s.phase === 'day') { watch?.(s); s = E.step(s, choose(s, b, r)) }
     else if (E.formalOf(s)) s = E.step(s, { type: 'formal', yes: !s.cats[E.formalOf(s)!]!.gap })
     else {
       for (const w of E.newFaces(s)) if (!STAFF[w].wage) s = E.step(s, { type: 'hire', who: w, yes: true })
+      if (b.aim && E.nightOf(s)) s = E.step(s, { type: 'warm', yes: true })
       if (s.debt) s = E.step(s, { type: 'repay' })
       if (b.spend) {
         if (b.lend && [...BUILD_IDS.filter((x) => E.sites(s).includes(x)), ...PLAN_IDS.filter((x) => s.season >= 8 && E.planPrice(s, x) !== null)].length) for (const size of [2, 1, 0]) s = E.step(s, { type: 'lend', size })
@@ -89,5 +97,5 @@ export function play(seed: number, b: Bot, seasons: number, watch?: (s: L) => vo
 const [n = 60, seasons = 5] = process.argv.slice(2).map(Number)
 if (process.argv[1]?.endsWith('econ.play.ts')) for (const [name, b] of Object.entries(BOTS)) {
   const all = Array.from({ length: n }, (_, i) => play(i + 1, b, seasons)), mean = (k: keyof Row, j: number) => (all.reduce((a, x) => a + (x.rows[j]?.[k] ?? NaN), 0) / n).toFixed(1)
-  console.log(name, Array.from({ length: seasons }, (_, j) => `\n   ${j}: ${mean('days', j)}日 残り${mean('coins', j)}枚 借り${mean('debt', j)} 施設Lv${mean('site', j)} 支え手${mean('backers', j)} 隣の町${mean('near', j)} 来店${mean('folk', j)}/${mean('suits', j)} | ${(['cafe', 'gift', 'thanks', 'lent', 'adopt', 'ware', 'make', 'grant', 'aid', 'food', 'rent', 'wage', 'vet', 'made'] as const).map((k) => `${k} ${mean(k, j)}`).join(' ')}`).join(''))
+  console.log(name, Array.from({ length: seasons }, (_, j) => `\n   ${j}: ${mean('days', j)}日 残り${mean('coins', j)}枚 借り${mean('debt', j)} 施設Lv${mean('site', j)} 支え手${mean('backers', j)} 隣の町${mean('near', j)} 印${mean('won', j)} 来店${mean('folk', j)}/${mean('suits', j)} | ${(['cafe', 'gift', 'thanks', 'lent', 'adopt', 'ware', 'make', 'grant', 'aid', 'food', 'rent', 'wage', 'vet', 'made'] as const).map((k) => `${k} ${mean(k, j)}`).join(' ')}`).join(''))
 }
