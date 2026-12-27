@@ -77,8 +77,8 @@ describe('手伝ってくれる人', () => {
     let s = learned(base(['hara']), 'hara', 'fetch', TOP)
     const cat = E.waiting(s)[0], t = rest(s)
     expect(t.cats[cat]!.at).toBe('cell')
-    expect(t.cats[cat]!.tried).toHaveLength(1)
-    expect(t.cats[cat]!.tried).not.toContain(TURNS[cat][0].way)
+    expect(t.cats[cat]!.hint).toBeTruthy()
+    expect(t.cats[cat]!.hint).not.toBe(TURNS[cat][0].way)
     // お世話：早く慣れる
     const pace = [['miyamoto', 0], ['ishii', 0], ['ishii', TOP]].map(([w, n]) => {
       const x = life(duty(learned(base([w as StaffId]), w as StaffId, 'care', n as number), w as StaffId, 'care'), 'azuki', {}), y = rest(x)
@@ -89,22 +89,24 @@ describe('手伝ってくれる人', () => {
     s = base(['miyamoto'])
     expect(rest(learned(s, 'miyamoto', 'cafe', TOP)).coins).toBeGreaterThan(rest(s).coins)
   })
-  it('お給料は、働いた日だけ。足りない日は休みになり、検査の代金は残す', () => {
+  it('お給料は、働いた日だけ。足りない日は休みになる', () => {
     const s = life(duty(base(['ishii']), 'ishii', 'care'), 'azuki', {})
     expect(rest(s).coins).toBe(s.coins - 3)
     const none = rest({ ...base([]), coins: 60 })
     expect([none.coins, none.team.paid, none.team.report]).toEqual([60, 0, []])
-    const poor = rest({ ...s, coins: 9 })
-    expect([poor.coins, poor.team.paid, poor.cats.azuki!.grew]).toEqual([9, 0, s.cats.azuki!.grew])
+    const poor = rest({ ...s, coins: 2 })
+    expect([poor.coins, poor.team.paid, poor.cats.azuki!.grew]).toEqual([2, 0, s.cats.azuki!.grew])
     expect(poor.team.report[0].text).toContain('休んでもらった')
   })
-  it('自分でした仕事とは、重ならない', () => {
+  it('自分でした仕事とは重ならず、一緒にした日の分だけ、お給料を払う', () => {
     let s = base(['miyamoto'])
     s = E.step(s, { type: 'cafe', cats: E.cafeCats(s).slice(0, 1) })
     const coins = s.coins
     s = rest(E.step(s, { type: 'close' }))
     expect(s.phase).toBe('evening')
-    expect([s.coins, s.team.report]).toEqual([coins, []])
+    expect([s.coins, s.team.paid]).toEqual([coins - 2, 2])
+    expect(s.team.report).toHaveLength(1)
+    expect(s.team.report[0].text).toContain('一緒に')
   })
   it('ボランティアは来る日だけ働き、前の夜の知らせと必ず合う', () => {
     let off = 0

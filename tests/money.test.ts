@@ -23,6 +23,9 @@ describe('お金と、施設と、腕前', () => {
     expect(E.canBuild(s, 'cells')).toBe(false)
     const t = E.step(s, { type: 'repay' })
     expect([t.debt, t.coins]).toEqual([0, 300 - s.debt])
+    // お給料の分は、手元に残る
+    const few = E.step({ ...s, coins: LOAN.keep + 4 }, { type: 'repay' })
+    expect([few.debt, few.coins]).toEqual([s.debt - 4, LOAN.keep])
     expect(E.canBuy(t, 'cell')).toBe(true)
     expect(E.canBuild(t, 'cells')).toBe(true)
   })
@@ -31,7 +34,7 @@ describe('お金と、施設と、腕前', () => {
     for (let i = 0; i < 20; i++) { s = E.morning({ ...s, coins: 0 }, s.day + 1); expect(s.coins).toBeGreaterThanOrEqual(0) }
   })
   it('どの設備にも、段階の数だけ効き目の言葉があり、買うと施設のLvが上がる', () => {
-    for (const g of SHOP_IDS) if (g !== 'town') expect(SHOP[g].effect).toHaveLength(SHOP[g].prices.length + 1)
+    for (const g of SHOP_IDS) if (g !== 'town') { const all = SHOP[g].prices.concat(0).map((_, n) => E.effectOf(summer(0), g, n)); expect(all.every(Boolean)).toBe(true); expect(new Set(all).size).toBe(all.length) }
     let s: E.Loop = { ...summer(500), coins: 9999, debt: 0 }
     const was = { food: E.foodOf(s), fee: E.fee(s), gift: E.giftOf(s), tea: E.teaOf(s, 100, true) }
     for (const g of SHOP_IDS) while (g !== 'town' && E.canBuy(s, g)) { const lv = E.siteLevel(s); s = E.step(s, { type: 'buy', what: g }); expect(E.siteLevel(s)).toBe(lv + 1) }
@@ -59,6 +62,33 @@ describe('お金と、施設と、腕前', () => {
     const { me: _, debt: __, today: ___, book: ____, ...old } = summer(100), { stock: _____, seat: ______, ...goods } = old.goods, s = withTeam({ ...old, goods } as unknown as E.Loop)
     expect(validLoop(s)).toBe(true)
     expect([s.debt, s.goods.stock, s.me.care]).toEqual([0, 0, 0])
+  })
+  it('お金がなくても検査は止まらず、足りない分は、町の人が持ち寄る', () => {
+    const s0 = E.step(E.newLoop(5), { type: 'begin', who: [] }), cat = E.stayCats(s0)[0], s: E.Loop = { ...s0, coins: 3, cats: { ...s0.cats, [cat]: { ...s0.cats[cat]!, at: 'cell', vet: false } } }
+    const t = E.step(s, { type: 'vet' })
+    expect([t.scene?.k, t.cats[cat]!.vet, t.coins]).toEqual(['vet', true, 0])
+    expect(t.today).toMatchObject({ vet: -E.fee(s), help: E.fee(s) - 3 })
+  })
+  it('開店のお祝いで、買ってある寝床が元に戻らない', () => {
+    for (const [den, to] of [[0, 1], [1, 2], [2, 2]]) expect(E.openCafe({ ...end(100), goods: { ...end(100).goods, den } }, ['many']).goods.den).toBe(to)
+  })
+  it('腕前が上がっても、一歩近づいたことが、画面に出る', () => {
+    const s0 = E.step(E.newLoop(5), { type: 'begin', who: [] }), s = { ...s0, me: { ...s0.me, care: 70 } }, cat = E.stayCats(s).find((c) => s.cats[c]!.stage < 3)!
+    const t = E.step(E.step(s, { type: 'stay', cat }), { type: 'way', way: TURNS[cat][s.cats[cat]!.stage].way })
+    expect(t.scene).toMatchObject({ k: 'stay', near: true })
+    expect(t.cats[cat]!.step).toBe(t.day)
+  })
+  it('支度に足りる時は借りず、借りた分は帳面に出る', () => {
+    const cost = E.nextPrep(end(0))
+    expect(summer(cost).debt).toBe(0)
+    expect(summer(cost - 1).book.loan).toBe(1 + LOAN.keep)
+  })
+  it('前の版で終えた季節のお礼と、次の支度のお金が、一度だけ入る', () => {
+    const { me: _, debt: __, today: ___, book: ____, ...old } = end(10), s = withTeam(old as unknown as E.Loop)
+    expect(s.coins).toBe(10 + E.lentPay(end(10)) + E.nextPrep(end(10)))
+    expect(withTeam(s).coins).toBe(s.coins)
+    expect(validLoop({ ...s, me: { ...s.me, care: -1 } })).toBe(false)
+    expect(validLoop({ ...s, goods: { ...s.goods, seat: 99 } })).toBe(false)
   })
   it('お金を使って考えて遊ぶと、施設も手元のお金も、適当に遊ぶ時より育つ', () => {
     const sum = (name: string) => { const all = Array.from({ length: 24 }, (_, i) => play(i + 1, BOTS[name], 5).rows[4]); return { days: all.reduce((a, r) => a + r.days, 0), site: all.reduce((a, r) => a + r.site, 0), worth: all.reduce((a, r) => a + r.coins + r.site * 40, 0) } }

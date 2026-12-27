@@ -41,11 +41,11 @@ export const STAFF: Record<StaffId, Worker> = {
 export const STAFF_IDS = Object.keys(STAFF) as StaffId[]
 
 export const JOB: Record<Job, { name: string; note: string; alone: string; best: string; perk: string; /** はかどりが変えること */ what: string }> = {
-  cafe: { name: 'カフェ', note: '元気な猫と、店を開ける', alone: '{name}は、猫の休みたい時が、分かるようになった。店を、任せられる。', best: '{name}に会いに来る人も増えた。店は、もう安心。', perk: '来る人が、一組多い', what: 'お茶代' },
-  vet: { name: '検査', note: '往診に付き添う', alone: '{name}は、往診の段取りを覚えた。検査を、任せられる。', best: '{name}がいると、診察台の猫が、じっとしている。検査は、もう安心。', perk: '一度に、一部屋多く診てもらえる', what: '付き添いの進み' },
-  fetch: { name: '迎え', note: '相談の猫を、迎えに行く', alone: '{name}は、キャリーに布をかける順番を覚えた。迎えを、任せられる。', best: '{name}の車では、猫が鳴きやむという。迎えは、もう安心。', perk: '車での様子から、猫のことが一つ分かる', what: '迎えの進み' },
-  care: { name: 'お世話', note: 'まだ慣れない猫の、そばにいる', alone: '{name}は、猫の隣に、静かに座れるようになった。お世話を、任せられる。', best: '{name}の足音に、猫が隠れなくなった。お世話は、もう安心。', perk: '同じ日に、もう一匹のそばにもいる', what: '猫の慣れる早さ' },
-  branch: { name: '駅前', note: '予約の人と、猫を会わせる', alone: '{name}は、駅前の部屋も、任せられる。', best: '{name}に会いに来る人も増えた。店は、もう安心。', perk: '一日に、二組会える', what: '予約の進み' },
+  cafe: { name: 'カフェ', note: '元気な猫と、店を開ける', alone: '{name}は、猫の休みたい時が、分かるようになった。店の仕事に、慣れてきた。', best: '{name}に会いに来る人も増えた。店は、もう安心。', perk: '来る人が、一組多い', what: 'お茶代' },
+  vet: { name: '検査', note: '往診に付き添う', alone: '{name}は、往診の段取りを覚えた。付き添いに、慣れてきた。', best: '{name}がいると、診察台の猫が、じっとしている。検査は、もう安心。', perk: '一度に、一部屋多く診てもらえる', what: '付き添いの進み' },
+  fetch: { name: '迎え', note: '相談の猫を、迎えに行く', alone: '{name}は、キャリーに布をかける順番を覚えた。迎えに、慣れてきた。', best: '{name}の車では、猫が鳴きやむという。迎えは、もう安心。', perk: '車での様子から、まだ早い過ごし方が、一つ分かる', what: '迎えの進み' },
+  care: { name: 'お世話', note: 'まだ慣れない猫の、そばにいる', alone: '{name}は、猫の隣に、静かに座れるようになった。お世話に、慣れてきた。', best: '{name}の足音に、猫が隠れなくなった。お世話は、もう安心。', perk: '同じ日に、もう一匹のそばにもいる', what: '猫の慣れる早さ' },
+  branch: { name: '駅前', note: '予約の人と、猫を会わせる', alone: '{name}は、駅前の部屋にも、慣れてきた。', best: '{name}に会いに来る人も増えた。店は、もう安心。', perk: '一日に、二組会える', what: '予約の進み' },
 }
 /** はじめに来てもらえる従業員の数。スタッフの部屋を建てると増える。ボランティアは数えない */
 export const SEATS_PAID = 2

@@ -36,7 +36,7 @@ export function Start({ s, act }: { s: Loop; act: (a: Action) => void }) {
       <Sort by={by} set={setBy} />
       <div role="group" aria-label="来てもらう人">{all.map((w) => { const on = picked.includes(w); return <button key={w} className={`card row pick${on ? ' mine' : ''}`} aria-pressed={on} disabled={!on && picked.length >= max} onClick={() => setPicked(on ? picked.filter((x) => x !== w) : [...picked, w])}><Who who={w} /><Sheet s={s} w={w} /></button> })}</div>
       <Guide who={picked} />
-      <dl className="purse"><dt>みんなが働いた日の、お給料</dt><dd>{sum}枚</dd><dt>施設に入るお金</dt><dd>一日{COINS.spring}枚</dd><dt>今あるお金</dt><dd>{s.coins}枚</dd><dt>家賃と光熱</dt><dd>一日{COINS.rent}枚</dd><dt>ごはんと砂</dt><dd>一匹、一日{COINS.food}枚</dd><dt>検査</dt><dd>一匹{COINS.vet}枚</dd></dl>
+      <dl className="purse"><dt>みんなが働いた日の、お給料</dt><dd>{sum}枚</dd><dt>施設に入るお金</dt><dd>一日{COINS.spring}枚</dd><dt>今あるお金</dt><dd>{s.coins}枚</dd><dt>家賃と光熱<small>{COINS.wait}日目までは、かからない</small></dt><dd>一日{COINS.rent}枚</dd><dt>ごはんと砂</dt><dd>一匹、一日{COINS.food}枚</dd><dt>検査</dt><dd>一匹{COINS.vet}枚</dd></dl>
       <p className="note">だれでも、どの仕事もできる。Lvが高いほど、一日に多くはかどる。働くほど、Lvは上がる。</p>
       <p className="note">お給料がかかるのは、仕事のあった日だけ。足りない日は、休んでもらう。カフェは夏から。</p>
       <p className="note">{PAPERS}</p>

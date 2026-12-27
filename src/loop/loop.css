@@ -119,3 +119,5 @@ summary small { margin-left: .5rem; }
 .pairs li { display: flex; align-items: flex-start; gap: .625rem; } .pairs li + li { margin-top: .5rem; } .pairs p { margin: 0; line-height: 1.45; } .pairs small { display: block; margin-top: .125rem; color: var(--main); font-size: .875rem; } .pairs .blank { border: 2px dashed var(--line); background: none; }
 .tiles.grow { margin-top: .5rem; } .gain { margin: .75rem 0 0; } .gain small strong { color: var(--main); }
 .topics { grid-template-columns: repeat(2, 1fr); } .heard dd { background: #fff3d6; } .loop .hud button.chip:disabled { opacity: 1; } .gauge { background: var(--soft); }
+.up-row:disabled { opacity: 1; background: transparent; } .up-row:disabled .tagline small { color: var(--sub); }
+.told { position: sticky; top: 0; z-index: 1; outline: none; box-shadow: 0 2px 8px #26332f33; }
