@@ -34,8 +34,8 @@ describe('お金の集め方', () => {
   })
   it('グッズの売り上げは、売れた数と合い、売り切れると次を作れる', () => {
     let sold = 0, out = 0
-    play(5, BOTS['考えて使う'], 8, (() => { let was: E.Loop | undefined; return (s: E.Loop) => {
-      if (was?.ware && s.season === was.season && s.book.ware !== was.book.ware) { const n = was.ware.left - (s.ware?.left ?? 0); if (s.ware?.k === was.ware.k || !s.ware) { expect((s.book.ware ?? 0) - (was.book.ware ?? 0)).toBe(n * WARE[was.ware.k].price); sold += n; if (!s.ware) out++ } }
+    for (const seed of [5, 6]) play(seed, BOTS['考えて使う'], 8, (() => { let was: E.Loop | undefined; return (s: E.Loop) => {
+      if (was?.ware && s.season === was.season && s.book.ware !== was.book.ware) { const again = s.book.make !== was.book.make /* 見ていない間に売り切れて、次を作った */, n = was.ware.left - (s.ware?.left ?? 0) + (again && s.ware ? WARE[s.ware.k].stock : 0); if (s.ware?.k === was.ware.k || !s.ware) { expect((s.book.ware ?? 0) - (was.book.ware ?? 0)).toBe(n * WARE[was.ware.k].price); sold += n; if (!s.ware) out++ } }
       was = s
     } })())
     expect(sold).toBeGreaterThan(20)

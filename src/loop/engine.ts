@@ -606,6 +606,10 @@ export const newFaces = (s: Loop): StaffId[] => STAFF_IDS.filter((w) => { const 
 export const crew = (s: Loop): StaffId[] => STAFF_IDS.filter((w) => s.team.staff[w] && !s.team.staff[w].out)
 /** 雇える従業員の数と、あと何人か */
 export const seats = (s: Loop): number => SEATS_PAID + s.site.built.staff
+/** 二日目の朝。施設に来てくれる人を選ぶ。はじめの一日は、自分だけで猫と過ごす */
+export const hiring = (s: Loop): boolean => !s.team.picked && s.day > 1 && s.phase === 'day' && !s.scene
+/** はじめの一日。お金や人のことは、まだ出さない */
+export const firstDay = (s: Loop): boolean => !s.team.picked && s.day === 1
 export const openSeats = (s: Loop): number => Math.max(0, seats(s) - crew(s).filter((w) => STAFF[w].wage).length)
 /** はじめの担当。カフェは夏から */
 const firstDuty = (s: Loop, w: StaffId): Job => [...STAFF[w].can, ...STAFF[w].learn].find((j) => j !== 'cafe' || hasCafe(s))!

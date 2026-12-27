@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Icon } from '../ui/Icon.tsx'
-import { canHost, comes, crew, dutyOf, hasCafe, mySkill, newFaces, nextVisit, openSeats, seats, skillOf, type Action, type Loop } from './engine.ts'
-import { Who } from './Records.tsx'
-import { COINS, yen } from './data.ts'
+import { canHost, catsAt, comes, crew, dutyOf, hasCafe, mySkill, newFaces, nextVisit, openSeats, seats, skillOf, stayCats, vetCats, type Action, type Loop } from './engine.ts'
+import { Face, Who } from './Records.tsx'
+import { COINS, yen, type Cat } from './data.ts'
 import { SkillBar } from './Site.tsx'
 import { JOB, JOBS, MINE, MINE_NOTE, PAPERS, PERK, STAFF, type Job, type StaffId } from './staff.ts'
 
@@ -24,15 +24,25 @@ const Sheet = ({ s, w }: { s: Loop; w: StaffId }) => (
 )
 const Guide = ({ who }: { who: StaffId[] }) => { const w = who.find((x) => STAFF[x].speaks); return w ? <p className="note">{STAFF[w].name}がいると、施設の案内を{STAFF[w].speaks}でも出せる。知り合える人が、増える。</p> : null }
 
-/** 施設を始める日。候補を見比べて、だれと始めるかを決める */
+/** 今日、手の要る仕事。だれに来てもらうかを考える材料 */
+function Needs({ s }: { s: Loop }) {
+  const all: [Job, Cat[]][] = [['fetch', catsAt(s, 'wait')], ['vet', vetCats(s)], ['care', stayCats(s).filter((c) => s.cats[c]!.stage < 3)]]
+  return <ul className="facts needs" aria-label="手の要る仕事">{all.map(([j, cats]) => <li key={j}><strong>{JOB[j].name}</strong><span>{cats.map((c) => <Face key={c} cat={c} />)}</span><small>{cats.length ? `${cats.length}匹` : '今日は、いない'}</small></li>)}</ul>
+}
+
+/** 二日目の朝。自分だけで一日過ごした後に、だれに来てもらうかを決める */
 export function Start({ s, act }: { s: Loop; act: (a: Action) => void }) {
   const [picked, setPicked] = useState<StaffId[]>([])
   const [by, setBy] = useState<Order>('can')
   const all = sorted(newFaces(s).filter((w) => STAFF[w].wage), by), max = openSeats(s), sum = picked.reduce((n, w) => n + STAFF[w].wage, 0)
   return (
     <>
-      <h1>だれと、始める？</h1>
-      <p className="lead">来てもらえるのは、{PEOPLE[max]}まで。後から、替わってもらうこともできる。</p>
+      <h1>だれに、来てもらう？</h1>
+      <p className="lead">ひとりだと、一日に二つまで。手伝いたい人が、会いに来てくれた。</p>
+      <h2 className="ask">今、手の要る仕事</h2>
+      <Needs s={s} />
+      <h2 className="ask">会いに来てくれた人</h2>
+      <p className="note">来てもらえるのは、{PEOPLE[max]}まで。後から、替わってもらうこともできる。</p>
       <Sort by={by} set={setBy} />
       <div role="group" aria-label="来てもらう人">{all.map((w) => { const on = picked.includes(w); return <button key={w} className={`card row pick${on ? ' mine' : ''}`} aria-pressed={on} disabled={!on && picked.length >= max} onClick={() => setPicked(on ? picked.filter((x) => x !== w) : [...picked, w])}><Who who={w} /><Sheet s={s} w={w} /></button> })}</div>
       <Guide who={picked} />
@@ -40,7 +50,7 @@ export function Start({ s, act }: { s: Loop; act: (a: Action) => void }) {
       <p className="note">だれでも、どの仕事もできる。Lvが高いほど、一日に多くはかどる。働くほど、Lvは上がる。</p>
       <p className="note">お給料がかかるのは、仕事のあった日だけ。足りない日は、休んでもらう。カフェは夏から。</p>
       <p className="note">{PAPERS}</p>
-      <div className="foot"><button className={picked.length ? 'primary' : ''} onClick={() => act({ type: 'begin', who: picked })}>{picked.length ? `${picked.map((w) => STAFF[w].name).join('と')}と、始める` : '仲間とだけで、始める'}<small>{sum ? `みんなが働いた日のお給料は、${yen(sum)}` : 'お給料は、かからない'}</small></button></div>
+      <div className="foot"><button className={picked.length ? 'primary' : ''} onClick={() => act({ type: 'begin', who: picked })}>{picked.length ? `${picked.map((w) => STAFF[w].name).join('と')}と、始める` : '仲間とだけで、続ける'}<small>{sum ? `みんなが働いた日のお給料は、${yen(sum)}` : 'お給料は、かからない'}</small></button></div>
     </>
   )
 }
