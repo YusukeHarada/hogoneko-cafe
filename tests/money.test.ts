@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { COINS, LOAN, SHOP, SHOP_IDS, TURNS, WAY_IDS } from '../src/loop/data.ts'
+import { BUILD } from '../src/loop/staff.ts'
+import { HANDY } from '../src/loop/funds.ts'
 import * as E from '../src/loop/engine.ts'
 import { validLoop, withTeam } from '../src/loop/save.ts'
 import { BOTS, play } from './econ.play.ts'
@@ -17,17 +19,35 @@ describe('お金と、施設と、腕前', () => {
     expect(poor.debt).toBe(cost + LOAN.keep + E.giftFor(cost + LOAN.keep) - LOAN.back)
     expect(poor.coins).toBeGreaterThan(0)
   })
-  it('借りている間は、設備も建物も増やせない。返すと、増やせる', () => {
-    const s = { ...summer(0), coins: 300 }
-    expect(E.canBuy(s, 'cell')).toBe(false)
-    expect(E.canBuild(s, 'cells')).toBe(false)
-    const t = E.step(s, { type: 'repay' })
-    expect([t.debt, t.coins]).toEqual([0, 300 - s.debt])
+  it('借りている間に増やせるのは、町の人が手伝ってくれる一つだけ。返すと、また増やせる', () => {
+    const s = { ...summer(0), coins: 300 }, one = E.step(s, { type: 'buy', what: 'cell' }), site = E.step(s, { type: 'build', what: 'cells' })
+    // 借りがあっても、一つは三割引きで頼める
+    expect([one.goods.cell, 300 - one.coins, one.debt]).toEqual([1, Math.round(SHOP.cell.prices[0] * (1 - HANDY.off)), s.debt])
+    expect([site.site.now?.what, 300 - site.coins]).toEqual(['cells', Math.round(BUILD.cells.prices[0] * (1 - HANDY.off))])
+    // 設備と建物を合わせて、季節に一つ
+    for (const x of [one, site]) { expect(E.handy(x)).toBe(false); for (const g of SHOP_IDS) if (g !== 'town') expect(E.step(x, { type: 'buy', what: g })).toBe(x); expect(E.canBuild(x, 'cells')).toBe(false) }
+    // 返すと、もとの値段で増やせる
+    const t = E.step(one, { type: 'repay' })
+    expect([t.debt, t.coins]).toEqual([0, one.coins - s.debt])
+    expect([E.canBuy(t, 'cell'), E.priceOf(t, 'cell'), E.canBuild(t, 'cells')]).toEqual([true, SHOP.cell.prices[1], true])
+    // 次の季節には、また手伝ってもらえる
+    expect(E.handy(E.step({ ...one, phase: 'end' }, { type: 'season' }))).toBe(true)
     // お給料の分は、手元に残る
     const few = E.step({ ...s, coins: LOAN.keep + 4 }, { type: 'repay' })
     expect([few.debt, few.coins]).toEqual([s.debt - 4, LOAN.keep])
-    expect(E.canBuy(t, 'cell')).toBe(true)
-    expect(E.canBuild(t, 'cells')).toBe(true)
+  })
+  it('春と、町の猫の手術には、手伝いの割引きがない', () => {
+    const spring = E.newLoop(1), fall = { ...summer(500), season: 3 }
+    expect([E.handy(spring), E.priceOf(spring, 'cell')]).toEqual([false, SHOP.cell.prices[0]])
+    const t = E.step(fall, { type: 'buy', what: 'town' })
+    expect([E.priceOf(fall, 'town'), t.goods.town, E.handy(t)]).toEqual([SHOP.town.prices[0], 1, true])
+  })
+  it('お金を使う遊び方なら、夏からのどの季節にも、施設が一つは大きくなる', () => {
+    for (const bot of ['考えて使う', '適当に使う'] as const) for (let i = 1; i <= 4; i++) { const { rows } = play(i, BOTS[bot], 5); rows.slice(1).forEach((r, j) => expect(r.site).toBeGreaterThan(rows[j].site)) }
+  })
+  it('手伝いのことが書いていない前の記録も、壊れた記録も、見分けられる', () => {
+    const s = summer(0)
+    expect([validLoop(s), validLoop({ ...s, hand: 1 }), validLoop({ ...s, hand: 'x' as unknown as number })]).toEqual([true, true, false])
   })
   it('お金がなくても、毎朝が来て、猫は困らず、お金は 0 より下がらない', () => {
     let s: E.Loop = { ...summer(0), coins: 0, debt: 500 }

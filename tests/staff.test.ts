@@ -194,7 +194,7 @@ describe('手伝ってくれる人', () => {
     expect(E.sites(E.newLoop(1))).toEqual([])
     let s = at(base([]), 400)
     const before = { cell: E.roomOf(s).cell, seats: E.seats(s) }
-    expect(E.step({ ...s, coins: BUILD.cells.prices[0] - 1 }, { type: 'build', what: 'cells' }).site.now).toBeNull()
+    expect(E.step({ ...s, coins: E.buildPrice(s, 'cells')! - 1 }, { type: 'build', what: 'cells' }).site.now).toBeNull()
     // 駅前の部屋は、夏にはまだ始められない
     expect(E.sites(s)).not.toContain('branch')
     expect(E.step(s, { type: 'build', what: 'branch' })).toBe(s)

@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { GRANT, LATE } from './funds.ts'
+import { HANDY, GRANT, LATE } from './funds.ts'
 import { farHomes, NEAR_TEXT } from './near.ts'
 import { PLAN, PLAN_FROM, PLAN_IDS } from './plans.ts'
 import { preloadArt } from '../ui/Art.tsx'
@@ -8,7 +8,7 @@ import { Icon, type IconName } from '../ui/Icon.tsx'
 import type { Free } from '../ui/World.tsx'
 import { AimCard, AimEnd, AimNews, AimPick, Flags } from './Aims.tsx'
 import { CAME, CATS, COINS, FAMILIES, FINALE, LAST, LAST_DAY, LAST_SAY, OUT, PREP, SEASONS, STAGE_SHORT, TEXT, TURNS, WAY_IDS, WAYS, yen, type Cat, type FamilyId } from './data.ts'
-import { treatOf, uneasy, duesOf, readyCoins, farReady, guestsOf, nearDone, nearMax, nearNext, fee, needNext, ahead, answerOf, askedOf, feels, unsettled, billOf, grantOf, sick, asksLeft, away, byPhoto, cafeCats, canBuild, canBuy, canPlan, madeOf, castOf, catsAt, firstDay, hiring, nightOf, canAim, finished, fromBefore, formalOf, handed, hasCafe, headline, introCats, isFair, kindOf, known, lentDays, lentPay, lively, mateOf, mySkill, namesOf, newFaces, onDuty, dutyOf, partner, civicCost, civics, onSale, onTrial, pairOf, postCats, readyCats, rounds, replyOf, siteLevel, sites, skillOf, spare, stayCats, tired, toFair, vetCats, vetCost, waiting, type Action, type Loop } from './engine.ts'
+import { handy, treatOf, uneasy, duesOf, readyCoins, farReady, guestsOf, nearDone, nearMax, nearNext, fee, needNext, ahead, answerOf, askedOf, feels, unsettled, billOf, grantOf, sick, asksLeft, away, byPhoto, cafeCats, canBuild, canBuy, canPlan, madeOf, castOf, catsAt, firstDay, hiring, nightOf, canAim, finished, fromBefore, formalOf, handed, hasCafe, headline, introCats, isFair, kindOf, known, lentDays, lentPay, lively, mateOf, mySkill, namesOf, newFaces, onDuty, dutyOf, partner, civicCost, civics, onSale, onTrial, pairOf, postCats, readyCats, rounds, replyOf, siteLevel, sites, skillOf, spare, stayCats, tired, toFair, vetCats, vetCost, waiting, type Action, type Loop } from './engine.ts'
 import { Facility, Gain, Ledger, Season } from './Site.tsx'
 import { JOB, MINE, MINE_NOTE, SAID, STAFF, type Job } from './staff.ts'
 import { ASKS } from './visit.ts'
@@ -475,7 +475,7 @@ function Sweep({ s, done, all, close }: { s: Loop; done: boolean; all: () => voi
 
 /** 今、頼める設備か建物の数 */
 const canGrow = (s: Loop): number => onSale(s).filter((g) => g !== 'town' && canBuy(s, g)).length + sites(s).filter((b) => canBuild(s, b)).length + PLAN_IDS.filter((p) => canPlan(s, p)).length
-const siteNote = (s: Loop, ready: number): string => { const need = needNext(s), kind = kindOf(s.season + 1); return `${s.debt ? `あとで返すお金が、${yen(s.debt)}` : ready ? `頼める物が、${ready}種類ある` : '設備と、これから増やせる物を見る'}${need ? `。${PREP.name[kind]}${duesOf(s) ? 'と返済' : ''}に、${need > readyCoins(s) ? `あと${yen(need - readyCoins(s))}` : `${yen(need)}は残す`}` : ''}` }
+const siteNote = (s: Loop, ready: number): string => { const need = needNext(s), kind = kindOf(s.season + 1); return `${ready && handy(s) ? '町の人が、一つ手伝ってくれる' : s.debt ? `あとで返すお金が、${yen(s.debt)}` : ready ? `頼める物が、${ready}種類ある` : '設備と、これから増やせる物を見る'}${need ? `。${PREP.name[kind]}${duesOf(s) ? 'と返済' : ''}に、${need > readyCoins(s) ? `あと${yen(need - readyCoins(s))}` : `${yen(need)}は残す`}` : ''}` }
 
 function Evening({ s, act }: { s: Loop; act: (a: Action) => void }) {
   const [plan, setPlan] = useState(false)
@@ -590,7 +590,8 @@ function Help({ cafe, toTitle }: { cafe: boolean; toTitle: () => void }) {
         <li>猫のごはんと医療は、お金が足りない日も、町の人が助けてくれる。</li>
         <li>寄付を続けてくれる人が、支え手。暮らしの合う家へ送り出したり、町へ出たりすると増えて、毎朝の寄付が増える。</li>
         <li>家族が決まると、かかった医療費の一部を、譲渡費用として出してもらう。家族からの寄付は、こちらからは頼まない。便りと一緒に、届く。</li>
-        <li>季節が変わる時に、次の季節の支度のお金がいる。足りない分は、町の人から借りられる。お礼に、一割を足して返す。{cafe && `医療費が足りない時は、病院が、${yen(LATE.max)}まで支払いを待ってくれる。`}返し終わるまで、設備と建物は増やせない。</li>
+        <li>季節が変わる時に、次の季節の支度のお金がいる。足りない分は、町の人から借りられる。お礼に、一割を足して返す。{cafe && `医療費が足りない時は、病院が、${yen(LATE.max)}まで支払いを待ってくれる。`}返し終わるまで、増やせるのは、町の人が手伝ってくれる一つだけ。</li>
+        {cafe && <li>夏からは、季節に一つ、町の人が設備か建物を手伝ってくれる。{HANDY.off * 10}割引きで、借りがあっても頼める。</li>}
         {cafe && <li>助成金は、払った医療費の半分、{yen(GRANT.max)}までが、後から届く。申し込むには、書類を書く時間がいる。</li>}
         {cafe && <li>秋からは、施設の画面から、信用金庫の融資を頼める。季節ごとに、少しずつ返す。返している間も、設備と建物を増やせる。</li>}
         {cafe && <li>個室と大部屋を増やすと、季節の猫のほかに、隣の町の猫も、四匹まで迎えられる。迎えるかどうかは、毎回選べる。慣れたら、二通の手紙を見比べて、家族を決める。</li>}

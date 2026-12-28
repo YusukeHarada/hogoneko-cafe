@@ -81,7 +81,8 @@ export function play(seed: number, b: Bot, seasons: number, watch?: (s: L) => vo
     else {
       for (const w of E.newFaces(s)) if (!STAFF[w].wage) s = E.step(s, { type: 'hire', who: w, yes: true })
       if (b.aim && E.nightOf(s)) s = E.step(s, { type: 'warm', yes: true })
-      if (s.debt) s = E.step(s, { type: 'repay' })
+      // 借りがある季節は、町の人の手伝いを使ってから、早めに返す
+      if (s.debt && !(b.spend && E.handy(s))) s = E.step(s, { type: 'repay' })
       if (b.spend) {
         if (b.lend && [...BUILD_IDS.filter((x) => E.sites(s).includes(x)), ...PLAN_IDS.filter((x) => s.season >= 8 && E.planPrice(s, x) !== null)].length) for (const size of [2, 1, 0]) s = E.step(s, { type: 'lend', size })
         const w = b.think ? (['calendar', 'towel', 'card'] as const).filter((x) => E.canMake(s, x))[0] : (['card', 'towel'] as const)[seed % 2]; if (w) s = E.step(s, { type: 'ware', what: w })

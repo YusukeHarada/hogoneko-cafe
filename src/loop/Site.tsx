@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { Icon } from '../ui/Icon.tsx'
 import { BRANCH } from './civic.ts'
-import { AID, BACKERS, KEEP, LATE, LEND, SHARES, WARE, WARE_IDS } from './funds.ts'
+import { HANDY, AID, BACKERS, KEEP, LATE, LEND, SHARES, WARE, WARE_IDS } from './funds.ts'
 import { COINS, LOAN, PREP, SEASONS, SHOP, TEXT, yen, type Goods } from './data.ts'
 import { MINE_NOTE } from './staff.ts'
-import { canLend, duesOf, giftFor, nearMax, lentNow, readyCoins, unvetted, keepOf, lendOpen, needNext, aidCost, backers, canAid, canMake, fee, hasCafe, madeNow, treatOf, mySkill, backNow, buildPrice, canBuild, canBuy, effectOf, foodOf, giftOf, kindOf, nextPrep, onSale, priceOf, rentOf, shortOf, siteLevel, sites, thanksOf, topOf, canPlan, madeOf, planPrice, type Action, type Book, type Flow, type Loop, type Skill } from './engine.ts'
+import { handy, mayGrow, canLend, duesOf, giftFor, nearMax, lentNow, readyCoins, unvetted, keepOf, lendOpen, needNext, aidCost, backers, canAid, canMake, fee, hasCafe, madeNow, treatOf, mySkill, backNow, buildPrice, canBuild, canBuy, effectOf, foodOf, giftOf, kindOf, nextPrep, onSale, priceOf, rentOf, shortOf, siteLevel, sites, thanksOf, topOf, canPlan, madeOf, planPrice, type Action, type Book, type Flow, type Loop, type Skill } from './engine.ts'
 import { BUILD, BUILD_IDS, type Build } from './staff.ts'
 import { PLAN, PLAN_COST, PLAN_DAYS, PLAN_FROM, PLAN_IDS, PLAN_SEEN, type Plan } from './plans.ts'
 
@@ -30,8 +30,8 @@ export function Prep({ s }: { s: Loop }) {
   const cost = needNext(s), dues = duesOf(s), kind = kindOf(s.season + 1), left = cost - readyCoins(s), cats = unvetted(s)
   return cost ? <div className="card prep"><span className="tagline"><strong>{PREP.name[kind]}{dues > 0 && 'と、融資の返済'}</strong><small>{yen(cost)}</small></span><Gauge now={readyCoins(s)} of={cost} /><small>{PREP.note[kind]}。{dues > 0 && `支度が${yen(nextPrep(s))}、返済が${yen(dues)}。`}{left > 0 ? `${SEASONS[kind]}になるまでに、あと${yen(left)}。足りない分は、町の人から借りる。` : `もう、用意できている。その分を残すと、${yen(-left)}ある。`}{s.phase !== 'end' && cats > 0 && `検査がまだの猫が、${cats}匹。一匹に、${yen(fee(s))}から。`}</small></div> : null
 }
-const Row = ({ name, n, of, price, short, text, can, busy, why, onClick }: { /** 工事中 */ busy?: boolean; /** お金があっても、今は頼めない訳 */ why?: string; name: string; n: number; of: number; price: number | null; /** 足りないお金 */ short: number; text: string; can: boolean; onClick: () => void }) => (
-  <button className={`card row up-row${price === null ? ' full' : ''}`} disabled={!can} onClick={onClick}><span className="person"><span className="tagline"><strong>{name}<Steps n={n} of={of} /></strong><small>{busy ? '工事中' : price === null ? '済み' : `${yen(price)}${short > 0 ? `　あと${yen(short)}` : ''}`}</small></span><small>{text}</small>{!can && !busy && price !== null && short === 0 && why && <small className="why">{why}</small>}</span></button>
+const Row = ({ name, n, of, price, short, text, can, busy, why, was, onClick }: { /** 町の人が手伝ってくれる前の値段 */ was?: number; /** 工事中 */ busy?: boolean; /** お金があっても、今は頼めない訳 */ why?: string; name: string; n: number; of: number; price: number | null; /** 足りないお金 */ short: number; text: string; can: boolean; onClick: () => void }) => (
+  <button className={`card row up-row${price === null ? ' full' : ''}`} disabled={!can} onClick={onClick}><span className="person"><span className="tagline"><strong>{name}<Steps n={n} of={of} /></strong><small>{busy ? '工事中' : price === null ? '済み' : <>{was !== undefined && <s>{yen(was)}</s>}{`${yen(price)}${short > 0 ? `　あと${yen(short)}` : ''}`}</>}</small></span><small>{text}</small>{!can && !busy && price !== null && why && <small className="why">{why}</small>}</span></button>
 )
 /** お金の集め方と、隣の町の手伝い */
 function Funds({ s, lack, why, act }: { s: Loop; why?: string; lack: (price: number | null) => number; act: (a: Action, text: string) => void }) {
@@ -50,7 +50,7 @@ function Funds({ s, lack, why, act }: { s: Loop; why?: string; lack: (price: num
 /** 融資。大きくするために、自分から頼むお金 */
 function Lend({ s, act }: { s: Loop; act: (a: Action, text: string) => void }) {
   if (s.season < LEND.from || (!s.bank && !lendOpen(s))) return null
-  const kinds = <ul className="kinds"><li><strong>信用金庫の融資</strong>自分から頼む。大きくするために使う。返している間も、設備と建物を増やせる。</li><li><strong>町の人から借りる</strong>季節の支度と返済が、足りない時だけ。お礼に、一割を足して返す。返し終わるまで、設備と建物は増やせない。</li><li><strong>支払いを待ってもらう</strong>医療費（{yen(LATE.max)}まで）と、家賃や建物の維持が、足りない時だけ。返し終わるまで、設備と建物は増やせない。</li></ul>
+  const kinds = <ul className="kinds"><li><strong>信用金庫の融資</strong>自分から頼む。大きくするために使う。返している間も、設備と建物を増やせる。</li><li><strong>町の人から借りる</strong>季節の支度と返済が、足りない時だけ。お礼に、一割を足して返す。返し終わるまで、増やせるのは、季節に一つ。</li><li><strong>支払いを待ってもらう</strong>医療費（{yen(LATE.max)}まで）と、家賃や建物の維持が、足りない時だけ。返し終わるまで、増やせるのは、季節に一つ。</li></ul>
   if (s.bank) return <div className="card"><span className="tagline"><strong>融資は、{s.bank.coins ? `あと${s.bank.day - s.day}日で、${yen(s.bank.coins)}が届く` : `あと${s.bank.left}回で、返し終わる`}</strong><Steps n={LEND.times - s.bank.left} of={LEND.times} /></span><small className="aside">季節が変わるたびに、{yen(s.bank.per)}を返す。返している間も、設備と建物を増やせる</small><details><summary>三つの借り方の、違い</summary>{kinds}</details></div>
   return (
     <details className="card lend"><summary>信用金庫に、融資を頼む</summary>
@@ -97,7 +97,7 @@ export function Facility({ s, act: send, back }: { s: Loop; act: (a: Action) => 
     return () => clearTimeout(t)
   }, [turn])
   const lack = (price: number | null) => (price === null ? 0 : Math.max(0, price - s.coins))
-  const owes = s.debt ? '町の人と病院に返し終わると、頼める' : undefined, blocked = owes ?? (s.site.now ? '今の工事が終わると、頼める' : undefined)
+  const owes = s.debt ? '町の人と病院に返し終わると、頼める' : undefined, held = mayGrow(s) ? undefined : owes, wait = (why?: string) => why ?? (s.site.now ? '今の工事が終わると、頼める' : undefined), blocked = wait(held), hand = handy(s)
   const lv = siteLevel(s), goods = (Object.keys(SHOP) as Goods[]).filter((g) => g !== 'town' && (SHOP[g].season ?? 0) <= s.season), builds = BUILD_IDS.filter((b) => s.season >= BUILD[b].season), food = foodOf(s), gift = giftOf(s)
   const site = s.site.now, days = site ? site.until - s.day : 0, working = site && `${site.what === 'branch' ? '支度中' : '工事中'}の${(PLAN_IDS as string[]).includes(site.what) ? PLAN[site.what as Plan].name : madeOf(s, site.what).name}は、${days === 1 ? '明日の朝' : `あと${days}日で`}、できる。`
   const day = gift - food - rentOf(s) - keepOf(s)
@@ -105,16 +105,16 @@ export function Facility({ s, act: send, back }: { s: Loop; act: (a: Action) => 
   const plans = s.season >= PLAN_SEEN && <><h2 className="ask">大きな計画</h2>
       {s.season < PLAN_FROM ? <p className="note">三年目の春から、{PLAN_IDS.map((p) => PLAN[p].name).join('、')}に、取りかかれる。はじめは、一つ{yen(PLAN_COST[0])}。</p> : <>
         <p className="note">{s.site.now ? working : `どれからでも始められる。二つ目の段階で、形を一つ選ぶ。工事は${PLAN_DAYS}日で、建物と合わせて一度に一つ。一段階ごとに、建物の維持が、毎朝${yen(KEEP.plan)}増える。`}</p>
-        {PLAN_IDS.map((p) => <Scheme key={p} s={s} p={p} lack={lack} why={blocked} act={act} />)}</>}</>
-  const goodsRow = (g: Goods) => { const n = s.goods[g], { name, note, prices } = SHOP[g], price = priceOf(s, g); return <Row key={g} name={name} n={n} of={prices.length} price={price} short={lack(price)} can={canBuy(s, g)} why={owes} text={price === null ? `${note}。今は、${effectOf(s, g, n)}` : `${note}。${effectOf(s, g, n)} → ${effectOf(s, g, n + 1)}${more(g === 'cell' || g === 'hall' ? KEEP[g] : 0)}`} onClick={() => act({ type: 'buy', what: g }, `${name}。${effectOf(s, g, n + 1)}になった。`)} /> }
-  const buildRow = (b: Build) => <Row key={b} name={BUILD[b].name} n={s.site.built[b]} of={BUILD[b].prices.length} price={buildPrice(s, b)} short={lack(buildPrice(s, b))} can={canBuild(s, b)} why={blocked} text={`${BUILD[b].note}。${buildPrice(s, b) === null ? '' : `${BUILD[b].days}日でできる${more(KEEP[b])}`}`} onClick={() => act({ type: 'build', what: b }, `${BUILD[b].name}を、頼んだ。`)} />
+        {PLAN_IDS.map((p) => <Scheme key={p} s={s} p={p} lack={lack} why={wait(owes)} act={act} />)}</>}</>
+  const goodsRow = (g: Goods) => { const n = s.goods[g], { name, note, prices } = SHOP[g], price = priceOf(s, g); return <Row key={g} name={name} n={n} of={prices.length} price={price} was={hand ? prices[n] : undefined} short={lack(price)} can={canBuy(s, g)} why={held} text={price === null ? `${note}。今は、${effectOf(s, g, n)}` : `${note}。${effectOf(s, g, n)} → ${effectOf(s, g, n + 1)}${more(g === 'cell' || g === 'hall' ? KEEP[g] : 0)}`} onClick={() => act({ type: 'buy', what: g }, `${name}。${effectOf(s, g, n + 1)}になった。`)} /> }
+  const buildRow = (b: Build) => <Row key={b} name={BUILD[b].name} n={s.site.built[b]} of={BUILD[b].prices.length} price={buildPrice(s, b)} was={hand ? BUILD[b].prices[s.site.built[b]] : undefined} short={lack(buildPrice(s, b))} can={canBuild(s, b)} why={blocked} text={`${BUILD[b].note}。${buildPrice(s, b) === null ? '' : `${BUILD[b].days}日でできる${more(KEEP[b])}`}`} onClick={() => act({ type: 'build', what: b }, `${BUILD[b].name}を、頼んだ。`)} />
   const full = [...goods.filter((g) => priceOf(s, g) === null).map(goodsRow), ...builds.filter((b) => buildPrice(s, b) === null).map(buildRow)]
   return (
     <>
       <div className="toast" role="status">{said && <p className="learn told" key={turn}>{said}</p>}</div>
       <h1 tabIndex={-1} ref={head}>施設　Lv{lv}<small className="count">いちばん上は、Lv{topOf(s)}</small></h1>
       <p className="sum"><Icon name="coin" />今あるお金<strong>{yen(s.coins)}</strong></p>
-      {s.debt > 0 && <div className="card"><p className="tight">町の人から借りた分と、支払いを待ってもらっている分が、合わせて<strong>{yen(s.debt)}</strong>。毎朝{yen(LOAN.back)}ずつ返す。返し終わるまで、設備と建物は増やせない。</p><button className="primary" disabled={!backNow(s)} onClick={() => act({ type: 'repay' }, `${yen(backNow(s))}、返した。`)}>{backNow(s) ? `${yen(backNow(s))}、今返す` : '今は、返せるお金がない'}{backNow(s) < s.debt && <small>手元に{yen(LOAN.keep)}は残す</small>}</button></div>}
+      {s.debt > 0 && <div className="card"><p className="tight">町の人から借りた分と、支払いを待ってもらっている分が、合わせて<strong>{yen(s.debt)}</strong>。毎朝{yen(LOAN.back)}ずつ返す。{handy(s) ? '町の人が手伝ってくれる一つは、借りがあっても増やせる。' : 'この季節の手伝いは、済んだ。返し終わると、また増やせる。'}</p><button className="primary" disabled={!backNow(s)} onClick={() => act({ type: 'repay' }, `${yen(backNow(s))}、返した。`)}>{backNow(s) ? `${yen(backNow(s))}、今返す` : '今は、返せるお金がない'}{backNow(s) < s.debt && <small>手元に{yen(LOAN.keep)}は残す</small>}</button></div>}
       {nearMax(s) > 0 && <p className="note">この広さなら、季節の猫のほかに、隣の町の猫を{nearMax(s)}匹まで迎えられる。</p>}
       <Prep s={s} />
       <Lend s={s} act={act} />
@@ -124,6 +124,7 @@ export function Facility({ s, act: send, back }: { s: Loop; act: (a: Action) => 
       <p className="note">ほかに、働いた日のお給料がかかる。</p>
       </details>
       <Funds s={s} lack={lack} why={owes} act={act} />
+      {hand && s.phase !== 'end' && <p className="learn hand"><strong>この季節の、町の人の手伝い</strong>設備か建物を一つ、{HANDY.off * 10}割引きで増やせる。{s.debt > 0 ? '借りがあっても、頼める。' : ''}使えるのは、季節に一度。残しても、次の季節へは持ち越せない。</p>}
       {/* 三年目からは、新しく始められる計画を先に出す */}
       {s.season >= PLAN_FROM && plans}
       <h2 className="ask">設備</h2>
@@ -151,7 +152,7 @@ export function Season({ s, days, pay }: { s: Loop; days: number; pay: number })
       <Share title="かかったお金の、内訳" book={s.book} of={SHARES.out} />
       <p className="sum">この季節の、差し引き<strong>{sum ? signed(sum) : yen(0)}</strong></p>
       <details className="card"><summary>すべての出入りを見る</summary><Ledger book={s.book} /></details>
-      {cost > 0 && <p className="note">{PREP.name[kindOf(s.season + 1)]}{duesOf(s) > 0 && 'と、融資の返済'}に、{yen(cost)}を使う。{short ? `足りない${yen(cost - has)}と、手元に残す${yen(LOAN.keep)}${lent === short ? 'を、町の人から借りる' : lent ? `のうち、${yen(lent)}を町の人から借り、残りは持ち寄ってもらう` : 'は、町の人が持ち寄ってくれる'}。${s.debt + lent ? '返し終わるまで、設備と建物は増やせない。' : ''}${lent ? `お礼を足して、返すのは${yen(lent + giftFor(lent))}。` : ''}` : `${yen(has - cost)}を、次の季節へ持っていける。`}</p>}
+      {cost > 0 && <p className="note">{PREP.name[kindOf(s.season + 1)]}{duesOf(s) > 0 && 'と、融資の返済'}に、{yen(cost)}を使う。{short ? `足りない${yen(cost - has)}と、手元に残す${yen(LOAN.keep)}${lent === short ? 'を、町の人から借りる' : lent ? `のうち、${yen(lent)}を町の人から借り、残りは持ち寄ってもらう` : 'は、町の人が持ち寄ってくれる'}。${s.debt + lent ? '返し終わるまで、増やせるのは、季節に一つ。' : ''}${lent ? `お礼を足して、返すのは${yen(lent + giftFor(lent))}。` : ''}` : `${yen(has - cost)}を、次の季節へ持っていける。`}</p>}
     </>
   )
 }
