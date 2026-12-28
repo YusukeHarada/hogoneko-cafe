@@ -12,7 +12,7 @@ import { NEW, NEW_IDS } from './more.ts'
 import { BUILD_IDS, type Build } from './staff.ts'
 import { rowOf } from './civic.ts'
 import { PLAN_IDS, type Plan } from './plans.ts'
-import { byPhoto, catsAt, cellSpots, COLS, goodAt, hasCafe, inHall as hallCats, introCats, kindOf, waiting, LAID, lively, mateOf, pairOf, partner, readyCats, SEATS, WING, dutyOf, onDuty, spots, stateOf, tired, type CafeStep, type Loop } from './engine.ts'
+import { byPhoto, cafeCats, catsAt, civics, vetCats, cellSpots, COLS, goodAt, hasCafe, inHall as hallCats, introCats, kindOf, waiting, LAID, lively, mateOf, pairOf, partner, readyCats, SEATS, WING, dutyOf, onDuty, spots, stateOf, tired, type CafeStep, type Loop } from './engine.ts'
 
 // 1m = 20。戸は 2m、人は約 1.55m。人・猫・家具をこの縮尺にそろえる（猫だけは、表情が見えるように少し大きい）
 const PERSON = .36, CAT = .128
@@ -104,12 +104,13 @@ export function fluffs(s: Loop): Fluff[] {
 const BIN = iso(151, 90)
 const REACH = 17
 const Bin = () => <g transform={`translate(${BIN[0]} ${BIN[1]})`}><ellipse cy="1" rx="7" ry="3" fill="#26332f" opacity=".25" /><path d="M-5-11L-4.500 0Q0 2 4.500 0L5-11Z" fill="#7fa79a" /><ellipse cy="-11" rx="5.500" ry="2.600" fill="#3f7565" /></g>
-const Mark = ({ at, icon, text, label, onSelect }: { at: [number, number]; icon: IconName; text: string; label: string; onSelect: () => void }) => (
-  <g transform={`translate(${at[0].toFixed(1)} ${at[1].toFixed(1)})`}><Hit label={label} selected={false} onSelect={onSelect}><g className="bob"><rect x={-(text.length * 4 + 13)} y="-11" width={text.length * 8 + 26} height="19" rx="9.500" className="bubble" /><g transform={`translate(${-(text.length * 4 + 7)} -7.500) scale(.5)`} color="#245447"><IconPath name={icon} /></g><text className="word" x="7" y="1.500">{text}</text></g></Hit></g>
+/** 触れると始まる札。絵が小さい時も、指で押せる大きさにする */
+const Mark = ({ at, big, icon, text, label, onSelect }: { at: [number, number]; big: number; icon: IconName; text: string; label: string; onSelect: () => void }) => (
+  <g transform={`translate(${at[0].toFixed(1)} ${at[1].toFixed(1)}) scale(${big.toFixed(2)})`}><Hit label={label} selected={false} onSelect={onSelect}><g className="bob"><rect x={-(text.length * 4 + 13)} y="-11" width={text.length * 8 + 26} height="19" rx="9.500" className="bubble" /><g transform={`translate(${-(text.length * 4 + 7)} -7.500) scale(.5)`} color="#245447"><IconPath name={icon} /></g><text className="word" x="7" y="1.500">{text}</text></g></Hit></g>
 )
 
-export type Spot = { k: 'cat'; cat: Cat } | { k: 'calls' } | { k: 'letters' }
-export function LoopWorld({ s, free, ready, room, focus, onSpot, step, beat, sweeping, swept, setSwept }: { s: Loop; free: Free; ready: boolean; /** 駅前の部屋を見ている */ room: boolean; focus: Cat | null; onSpot: ((x: Spot) => void) | null; step: CafeStep | null; beat: number; sweeping: boolean; swept: ReadonlySet<number>; setSwept: (f: (s: ReadonlySet<number>) => ReadonlySet<number>) => void }) {
+export type Spot = { k: 'cat'; cat: Cat } | { k: 'calls' | 'letters' | 'vet' | 'cafe' | 'out' }
+export function LoopWorld({ s, free, ready, room, focus, onSpot, step, beat, sweeping, swept, setSwept, dusk }: { s: Loop; /** 夜は、部屋の明かりだけになる */ dusk: boolean; free: Free; ready: boolean; /** 駅前の部屋を見ている */ room: boolean; focus: Cat | null; onSpot: ((x: Spot) => void) | null; step: CafeStep | null; beat: number; sweeping: boolean; swept: ReadonlySet<number>; setSwept: (f: (s: ReadonlySet<number>) => ReadonlySet<number>) => void }) {
   const svg = useRef<SVGSVGElement>(null)
   const camera = useRef<SVGGElement>(null)
   const door = useRef<SVGGElement>(null)
@@ -129,6 +130,7 @@ export function LoopWorld({ s, free, ready, room, focus, onSpot, step, beat, swe
   const [cx, cy, w, h] = visit ? [FAIR_AT[0] + 8, FAIR_AT[1] + 36, 204, 156] : inRoom ? [FAIR_AT[0] + 11, FAIR_AT[1] + 38, 212, 158] : civic?.act === 'school' ? [FAIR_AT[0] + 12, FAIR_AT[1] + 44, 226, 166] : fair || civic ? [FAIR_AT[0] + 19, FAIR_AT[1] + 52, 262, 190] : cafe ? (guest && !sweeping ? eye(cellAt(SEATS[s.guests.indexOf(guest)]), 176, 124) : [38, 62, 250, 176])
     : meet ? eye([170, 168], 150, 110) : sc?.k === 'vet' ? eye(clinic ? [YARD.clinic[0] + 26, YARD.clinic[1] + 24] : [172, 122], 160, 110) : near && (['cell', 'hall'].includes(s.cats[near]!.at) || s.over?.cat === near) ? eye(homeOf(near), 112, 88) : whole
   const zoom = Math.min(Math.max(Math.min((free.right - free.left) / w, (free.bottom - free.top) / h), .6), 3.4)
+  const big = Math.max(1, 1.6 / zoom)
   const tx = (free.left + free.right) / 2 - cx * zoom, ty = (free.top + free.bottom) / 2 - cy * zoom
 
   // 閉店後の掃除
@@ -331,9 +333,13 @@ export function LoopWorld({ s, free, ready, room, focus, onSpot, step, beat, swe
             {yard('garden')}
           </g>
           {onSpot && <>
-            {waits > 0 && <Mark at={iso(131, 106, 30)} icon="phone" text={`相談${waits}`} label={`相談の電話。${waits}件`} onSelect={() => onSpot({ k: 'calls' })} />}
-            {s.letters.length > 0 && <Mark at={iso(176, 172, 24)} icon="letter" text={`手紙${s.letters.length}`} label={`会いたいという手紙。${s.letters.length}通`} onSelect={() => onSpot({ k: 'letters' })} />}
+            {waits > 0 && <Mark big={big} at={iso(131, 106, 30)} icon="phone" text={`相談${waits}`} label={`相談の電話。${waits}件`} onSelect={() => onSpot({ k: 'calls' })} />}
+            {vetCats(s).length > 0 && <Mark big={big} at={iso(exam[0] + 14, exam[1], 34)} icon="umbrella" text={`検査${vetCats(s).length}`} label={`検査を待つ猫。${vetCats(s).length}匹`} onSelect={() => onSpot({ k: 'vet' })} />}
+            {!s.opened && cafeCats(s).length > 0 && <Mark big={big} at={iso(80, 40, 26)} icon="door" text="カフェ" label="カフェを開く" onSelect={() => onSpot({ k: 'cafe' })} />}
+            {civics(s).length > 0 && <Mark big={big} at={iso(150, 236, 16)} icon="people" text="町へ" label="町へ出る" onSelect={() => onSpot({ k: 'out' })} />}
+            {s.letters.length > 0 && <Mark big={big} at={iso(176, 172, 24)} icon="letter" text={`手紙${s.letters.length}`} label={`会いたいという手紙。${s.letters.length}通`} onSelect={() => onSpot({ k: 'letters' })} />}
           </>}
+          <g className={`dusk${dusk ? ' on' : ''}`} pointerEvents="none" aria-hidden="true"><rect x="-3000" y="-3000" width="6000" height="6000" className="dim" />{([[70, 50, 110], [90, 150, 130], [178, 180, 80]] as const).map(([x, y, r]) => { const [a, b] = iso(x, y); return <ellipse key={x} cx={a} cy={b} rx={r} ry={r * .58} fill="url(#lamp)" className="lamp" /> })}<defs><radialGradient id="lamp"><stop offset="0" stopColor="#ffc56e" stopOpacity=".95" /><stop offset="1" stopColor="#ffb45a" stopOpacity="0" /></radialGradient></defs></g>
           {sweeping && brush && <circle className="brush" pointerEvents="none" cx={brush[0]} cy={brush[1]} r={REACH} />}
         </>}
       </g>
