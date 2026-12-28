@@ -1,8 +1,9 @@
 import { useEffect } from 'react'
 import { APPLICANTS } from '../data/applicants.ts'
 import { CATS } from '../data/cats.ts'
-import { ARRANGE, CARRY, GOODS, GOODS_IDS, REDO, ROOMS_OF, SPOT_IDS, type GoodsId } from '../data/rooms.ts'
+import { ARRANGE, CARRY, GOODS, GOODS_IDS, REDO, SPOT_IDS, type GoodsId } from '../data/rooms.ts'
 import { dayOf, goodsAt } from '../game/arrange.ts'
+import { fateOf, spotsOf } from '../game/fate.ts'
 import { foundFixes, trialById, trialRemaining } from '../game/engine.ts'
 import type { Action, GameState, Scene } from '../game/state.ts'
 import { toTop } from './Sheet.tsx'
@@ -13,12 +14,12 @@ export function ArrangeView({ s, scene, act, held, setHeld }: { s: GameState; sc
   const cat = t.cats[0]
   const name = t.cats.map((c) => CATS[c].name).join('と')
   const fill = (x: string) => x.replace('{name}', name)
-  const { spots } = ROOMS_OF[t.applicant]
+  const spots = spotsOf(t.applicant, fateOf(s))
   const asked = s.interviews[t.applicant].asked
   useEffect(toTop, [held === null])
 
   if (scene.step === 'day') {
-    const m = dayOf(t.applicant, cat, scene.layout)[scene.part]
+    const m = dayOf(t.applicant, cat, scene.layout, fateOf(s))[scene.part]
     const last = scene.part === 2
     const again = last && scene.tries < REDO
     return (

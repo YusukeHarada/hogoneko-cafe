@@ -1,4 +1,3 @@
-import { APPLICANTS } from '../data/applicants.ts'
 import { CAT_IDS } from '../data/cats.ts'
 import { arrived, cellAt, CELLS, FURNITURE, type FurnitureId } from '../data/furniture.ts'
 import { MUTTERS, SHOP_STAGES } from '../data/texts.ts'
@@ -11,6 +10,7 @@ import type { ApplicantId, CatId } from '../data/types.ts'
 import { currentMoment, reportView, trialById, trialRemaining, type CatScene } from '../game/engine.ts'
 import { letterFor, letterTargets } from '../game/letters.ts'
 import { goodsAt, dayOf, nestOf } from '../game/arrange.ts'
+import { fateOf } from '../game/fate.ts'
 import { type GoodsId, type Layout, type SpotId } from '../data/rooms.ts'
 import type { Look } from './CatArt.tsx'
 import type { GameState, Trial } from '../game/state.ts'
@@ -180,7 +180,7 @@ export function viewOf(s: GameState, ui: { title?: boolean; spot?: Spot | null }
 
     case 'interview': {
       const a = scene.applicant
-      const wish = APPLICANTS[a].wish
+      const wish = fateOf(s).wish[a]
       const here = s.places[wish] === 'home'
       return {
         ...base, people: visitors(a, s.interviews[a].asked.length > 0), says: [s.interviews[a].asked.length ? { text: MUTTERS.answered, at: iso(98, 30, 61) } : { cat: wish, at: iso(98, 30, 61) }],
@@ -199,7 +199,7 @@ export function viewOf(s: GameState, ui: { title?: boolean; spot?: Spot | null }
         // 置く間、猫はキャリーのそばで見ている
         return { ...v, cats: [...idle(false), ...t.cats.map((c, i) => put(c, still('wary'), [x + 52 + i * 12, y + 60 - i * 26, i ? 0 : z], '', 0.24))] }
       }
-      const m = dayOf(a, t.cats[0], scene.layout)[scene.part]
+      const m = dayOf(a, t.cats[0], scene.layout, fateOf(s))[scene.part]
       const mood: Reaction['mood'] = !m.calm ? 'wary' : m.part === 'night' && m.goods ? 'asleep' : m.part === 'morning' ? 'normal' : 'relaxed'
       return { ...v, time: m.part === 'night' ? 'night' : 'day', cats: [...idle(false), ...inside(a, t.cats, still(mood), m.spot ? { spot: m.spot, goods: m.goods } : { spot: (['rug', 'path', 'window'] as const).find((q) => !goodsAt(scene.layout, q)) ?? 'rug', goods: null })] }
     }

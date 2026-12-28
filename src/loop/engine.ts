@@ -3,7 +3,7 @@ import { COOL, feelOf, likeOf, mannerOf, REACTS, RETURN, SIGN, TEACH, type Feel 
 import { FURNITURE_IDS, type FurnitureId } from '../data/furniture.ts'
 import { ELDER_IDS, NEWCOMER_IDS, TALKS, type Elder } from '../data/chapters.ts'
 import type { CaseId } from '../data/town.ts'
-import { FOLLOW, HAVE, HOMES, LATER, NEEDS, NEW, OVER, SIBLINGS, TOGETHER, type Need, type NewCat } from './more.ts'
+import { FOLLOW, HAND, HAVE, HOMES, LATER, NEEDS, NEW, OVER, SIBLINGS, TOGETHER, type Need, type NewCat } from './more.ts'
 import { BUILD, BUILD_IDS, CARE, FROM, JOB, JOBS, MINE, MY_NEED, NEED, PACE, PERK, SAID, SEATS_PAID, STAFF, STAFF_IDS, type Build, type Job, type Mine, type StaffId } from './staff.ts'
 import { ACT_IDS, BRANCH, CIVIC, CIVIC_FROM, ECHO, NEWSDAY, QUIET, ROUNDS, STAYS, VISITS, type Act } from './civic.ts'
 import { PLAN, PLAN_COST, PLAN_DAYS, PLAN_FROM, PLAN_IDS, PLAN_NEWSDAY, type Plan, type Planned } from './plans.ts'
@@ -104,6 +104,8 @@ export type Book = Partial<Record<Flow, number>>
 export interface Loop {
   v: 2
   seed: number
+  /** 春、夏、秋に来る猫。前からの記録には、ない */
+  cast?: Cat[][]
   day: number
   coins: number
   /** 今日、もう使った枠 */
@@ -190,7 +192,7 @@ export function dice(seed: number, day: number, salt: number): (n: number) => nu
   let a = (Math.imul(seed ^ 0x9e3779b9, 2654435761) ^ Math.imul(day + 1, 40503) ^ Math.imul(salt + 1, 7919)) >>> 0
   return (n) => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) % n }
 }
-const shuffle = <T,>(list: readonly T[], roll: (n: number) => number): T[] => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = roll(i + 1); [a[i], a[j]] = [a[j], a[i]] } return a }
+export const shuffle = <T,>(list: readonly T[], roll: (n: number) => number): T[] => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = roll(i + 1); [a[i], a[j]] = [a[j], a[i]] } return a }
 
 export const catsAt = (s: Loop, ...at: Where[]): Cat[] => CAT_IDS.filter((c) => s.cats[c] && at.includes(s.cats[c].at))
 /** 使える個室の番号。四つ目までは建物の中、その先は個室の棟 */
@@ -217,9 +219,9 @@ export const kindOf = (season: number): number => season % 4
 /** 結びの後の猫は、遊ぶ人ごとに、来る年が変わる。その並び */
 const yearsOf = (seed: number, kind: number): number[] => shuffle(Array.from({ length: YEARS }, (_, i) => i), dice(seed, kind, 98))
 /** その猫が来る季節の番号。冬は結びのすぐ後、春から秋は二年目から */
-export const seasonIn = (s: Loop, c: Cat): number => { if (!(c in POOL)) return seasonOf(c); const block = isExtra(c) ? Math.floor(Number(c.slice(1)) / EXTRA_PER) - 2 : 0; if (block < 0) return block + 3; const { kind, set } = isExtra(c) ? { kind: Math.floor(block / YEARS), set: block % YEARS } : setOf(c as PoolCat); return kind + yearsOf(s.seed, kind).indexOf(set) * 4 + (kind === 3 ? 0 : 4) }
+export const seasonIn = (s: Loop, c: Cat): number => { if (!(c in POOL)) return s.cast ? Math.max(0, s.cast.findIndex((x) => x.includes(c))) : seasonOf(c); const block = isExtra(c) ? Math.floor(Number(c.slice(1)) / EXTRA_PER) - 2 : 0; if (block < 0) return block + 3; const { kind, set } = isExtra(c) ? { kind: Math.floor(block / YEARS), set: block % YEARS } : setOf(c as PoolCat); return kind + yearsOf(s.seed, kind).indexOf(set) * 4 + (kind === 3 ? 0 : 4) }
 /** その季節に、行き先を探す猫 */
-export const castOf = (s: Loop, season = s.season): Cat[] => season > FINALE ? (() => { const kind = kindOf(season), set = yearsOf(s.seed, kind)[Math.floor((season - FINALE - 1) / 4)], from = (kind * YEARS + set) * PER; return POOL_IDS.slice(from, from + PER) })() : CAT_IDS.filter((c) => !(c in POOL) && seasonOf(c) === season && (season > 0 || !!s.cats[c] || (NEWCOMER_IDS as Cat[]).includes(c)))
+export const castOf = (s: Loop, season = s.season): Cat[] => season > FINALE ? (() => { const kind = kindOf(season), set = yearsOf(s.seed, kind)[Math.floor((season - FINALE - 1) / 4)], from = (kind * YEARS + set) * PER; return POOL_IDS.slice(from, from + PER) })() : s.cast ? [...(season ? [] : ELDER_IDS.filter((c) => s.cats[c])), ...s.cast[season]] : CAT_IDS.filter((c) => !(c in POOL) && seasonOf(c) === season && (season > 0 || !!s.cats[c] || (NEWCOMER_IDS as Cat[]).includes(c)))
 /** 隣の町の猫を、この季節に何匹まで迎えられるか。個室と大部屋を増やすほど、多くなる */
 export const nearMax = (s: Loop): number => (s.season < NEAR.from ? 0 : Math.min(NEAR.max, s.goods.cell + s.goods.hall + s.site.built.cells * 2))
 /** 今、施設にいる、隣の町の猫 */
@@ -452,7 +454,7 @@ export function morning(was: Loop, day: number): Loop {
   for (const c of catsAt(s, 'cell', 'foster', 'hall')) { const l = s.cats[c]!; if (l.stage < 3 && day - l.grew >= Math.max(1, SETTLE - s.goods.den - (l.at === 'foster' ? s.goods.foster + Number(rounds(s, 'foster') > 1) : 0))) s = mail(grow(s, c), c, ALONE[l.stage], 4) }
   // 新しい相談
   const today = day - s.starts[s.season] + 1, plan = s.season ? CALLS_NEXT : ELDER_IDS.some((c) => s.cats[c]?.came === 1) ? CALLS : CALLS_EMPTY
-  const order: Cat[] = shuffle(s.season ? castOf(s).filter((c) => !isSecond(c)) : NEWCOMER_IDS, dice(s.seed, s.season, 2))
+  const order: Cat[] = shuffle(s.season ? castOf(s).filter((c) => !isSecond(c)) : s.cast?.[0] ?? NEWCOMER_IDS, dice(s.seed, s.season, 2))
   // 手伝う人が増えると、受けられる相談も早まる
   const hands = crew(s).filter((w) => s.team.staff[w]!.duty !== 'off').length > 1
   // 一日に一件。季節の初めの日だけ、二件
@@ -525,9 +527,21 @@ export const noBooks = (): Pick<Loop, 'me' | 'debt' | 'today' | 'book'> => ({ me
 export const noTeam = (): Team => ({ staff: {}, asked: [], report: [], paid: 0, mine: [], picked: false })
 export const noSite = (): Site => ({ built: { cells: 0, clinic: 0, staff: 0, branch: 0 }, plan: { garden: { n: 0, way: null }, annex: { n: 0, way: null }, desk: { n: 0, way: null } }, now: null, fresh: null })
 export const noCivic = (): Civic => ({ chose: { foster: [], spay: [], school: [] }, last: { foster: -1, spay: -1, school: -1 }, echo: null, news: null })
-export function newLoop(seed: number, { elders, gone, coins }: Origin = { elders: ['mugi', 'sumi'], gone: [] }): Loop {
+/** 結びまでの三つの季節に来る猫を、番号ごとに入れ替える。春は四匹、夏と秋は六匹。季節の話を持つ猫は、その季節のまま。
+ *  春は、町で会える家がまだ少なく、お金も少ないので、合う家が二組以上ある猫だけで、薬の要る猫は一匹まで */
+export function castFor(seed: number): Cat[][] {
+  const roll = dice(seed, 3, 61), rest = (Object.keys(HAND) as Cat[]).filter((c) => !['goma', 'arare', 'konbu', 'warabi'].includes(c)), singles: Cat[] = [...NEWCOMER_IDS, ...rest]
+  const early = FAMILY_IDS.filter((f) => !FAMILIES[f].season), homes = (c: Cat) => early.filter((f) => needsOf(c).every((n) => HOMES[f][n][0] === '+')).length
+  const spring: Cat[] = []
+  for (const c of shuffle(singles, roll)) if (spring.length < 4 && homes(c) > 1 && !(sick(c) && spring.some(sick)) && !(CATS[c].shy && spring.some((x) => CATS[x].shy))) spring.push(c)
+  const left = shuffle(singles.filter((c) => !spring.includes(c)), roll), twins = roll(2)
+  const summer: Cat[] = ['konbu', ...(twins ? [] : ['goma', 'arare'] as Cat[])], autumn: Cat[] = ['warabi', ...(twins ? ['goma', 'arare'] as Cat[] : [])]
+  while (summer.length < 6) summer.push(left.pop()!)
+  return [spring, summer, [...autumn, ...left]]
+}
+export function newLoop(seed: number, { elders, gone, coins }: Origin = { elders: ['mugi', 'sumi'], gone: [] }, cast?: Cat[][]): Loop {
   const life = (to: Partial<Life>): Life => ({ at: 'hall', spot: 0, since: 1, came: 1, stage: 3, grew: 1, vet: true, tried: [], rest: 0, ...to })
-  const s: Loop = { v: 2, seed, day: 0, coins: Math.max(COINS.start, coins ?? 0), used: 0, phase: 'day', scene: null,
+  const s: Loop = { v: 2, seed, ...(cast ? { cast } : {}), day: 0, coins: Math.max(COINS.start, coins ?? 0), used: 0, phase: 'day', scene: null,
     cats: { ...Object.fromEntries(elders.map((c, spot) => [c, life({ spot, stage: ARRIVE[c] })])), ...Object.fromEntries(gone.map(({ cat, family, lent }) => [cat, life({ at: 'home', since: BEFORE, came: BEFORE, grew: BEFORE, family, ...(lent ? { lent } : {}) })])) },
     calls: 0, called: 0, letters: [], later: [], season: 0, starts: [1], over: null, overs: 0, chill: -1, friends: [],
     goods: { cell: 0, hall: 0, foster: 0, den: 0, tower: 0, board: 0, fund: 0, stock: 0, seat: 0, town: 0 }, bought: false, mail: [], guests: [], opened: false, fairs: 0, did: { stay: 0, fetch: 0, vet: 0, meet: 0, cafe: 0, fair: 0, civic: 0, visit: 0 }, team: noTeam(), site: noSite(), civic: noCivic(), ...noBooks(), ...noFunds(),

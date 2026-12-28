@@ -91,13 +91,13 @@ export function App() {
     const to = freeSlot()
     // 残せない環境では、いま手元にある記録が消えるので、先に確かめる
     if (saveFailed && (game ?? saved) && !confirming) { setSaved(game ?? saved); setGame(null); setConfirming(true) }
-    else if (to) begin(to, newGame())
+    else if (to) begin(to, newGame(Math.floor(Math.random() * 1e9)))
     else { if (game) toTitle(); setDialog('saves') }
   }
   const act = (a: Action) => setGame((g) => (g ? step(g, a) : g))
   const toTitle = () => { setKept(listGames()); setSaved(game); setSpot(null); setGame(null) }
 
-  const blank = useMemo(newGame, [])
+  const blank = useMemo(() => newGame(), [])
   const shown = game ?? saved ?? blank
   const atHome = game !== null && !game.scene
   const inside = game?.later && sc?.type === 'later' && INSIDE.includes(sc.step) ? game.later.shelter : null

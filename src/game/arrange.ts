@@ -1,12 +1,15 @@
 import { CARRY, FIXES, GOODS_IDS, MEAL, NOON, ROOMS_OF, SLEEP, SPOT_IDS, type Fix, type GoodsId, type Layout, type Part, type SpotId } from '../data/rooms.ts'
 import type { ApplicantId, CatId, TopicId } from '../data/types.ts'
+import { FIXED, matchOf, otherOf, type Fate } from './fate.ts'
 
 /** 物の置き方で整う心配ごとか */
-export const fixOf = (a: ApplicantId, cat: CatId, topic: TopicId): Fix | null => FIXES[a]?.[cat]?.[topic] ?? null
+export const fixOf = (a: ApplicantId, cat: CatId, topic: TopicId, f: Fate = FIXED): Fix | null => (otherOf(a, f)?.drop.includes(topic) ? null : FIXES[a]?.[cat]?.[topic] ?? null)
+/** その家と猫で、物で整う心配ごとの全部 */
+const fixesOf = (a: ApplicantId, cat: CatId, f: Fate): [TopicId, Fix][] => matchOf(a, cat, f).concerns.flatMap((c): [TopicId, Fix][] => { const x = fixOf(a, cat, c.topic, f); return x ? [[c.topic, x]] : [] })
 export const isFixed = (f: Fix, l: Layout): boolean => l[f.goods] !== undefined && f.at.includes(l[f.goods]!)
 /** その置き方で整った話題 */
-export const settledBy = (a: ApplicantId, cat: CatId, l: Layout): TopicId[] =>
-  Object.entries(FIXES[a]?.[cat] ?? {}).filter(([, f]) => isFixed(f, l)).map(([t]) => t as TopicId)
+export const settledBy = (a: ApplicantId, cat: CatId, l: Layout, f: Fate = FIXED): TopicId[] =>
+  fixesOf(a, cat, f).filter(([, x]) => isFixed(x, l)).map(([t]) => t)
 
 export const goodsAt = (l: Layout, spot: SpotId): GoodsId | null => GOODS_IDS.find((g) => l[g] === spot) ?? null
 /** 荷物を置く。先に物があれば場所を入れ替え、行き場がなければ片づける。置けなければ null */
@@ -33,8 +36,8 @@ export function nestOf(a: ApplicantId, cat: CatId, l: Layout): Nest | null {
 
 export interface Moment { part: Part; text: string; spot: SpotId | null; goods: GoodsId | null; calm: boolean }
 /** 朝、昼、夜の様子。同じ置き方なら、いつも同じ */
-export function dayOf(a: ApplicantId, cat: CatId, l: Layout): Moment[] {
-  const fixes = Object.values(FIXES[a]?.[cat] ?? {})
+export function dayOf(a: ApplicantId, cat: CatId, l: Layout, fate: Fate = FIXED): Moment[] {
+  const fixes = fixesOf(a, cat, fate).map(([, x]) => x)
   const seen = (part: Part): Moment | null => {
     const f = fixes.find((x) => x.part === part)
     if (!f) return null
@@ -46,7 +49,7 @@ export function dayOf(a: ApplicantId, cat: CatId, l: Layout): Moment[] {
   const nest = nestOf(a, cat, l)
   return [
     { part: 'morning', text: quiet ? MEAL[cat].calm : MEAL[cat].busy, spot: dish, goods: l.bowl ? 'bowl' : null, calm: quiet || cat !== 'sumi' },
-    seen('noon') ?? { part: 'noon', text: NOON[a][cat] ?? '', spot: null, goods: null, calm: true },
+    seen('noon') ?? { part: 'noon', text: otherOf(a, fate)?.noon?.[cat] ?? NOON[a][cat] ?? '', spot: null, goods: null, calm: true },
     seen('night') ?? { part: 'night', text: nest ? SLEEP[cat].lines[nest.goods]!.replace('{where}', ROOMS_OF[a].spots[nest.spot].name) : SLEEP[cat].none, spot: nest?.spot ?? null, goods: nest?.goods ?? null, calm: nest !== null },
   ]
 }

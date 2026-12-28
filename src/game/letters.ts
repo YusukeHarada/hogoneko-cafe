@@ -1,10 +1,9 @@
-import { APPLICANTS } from '../data/applicants.ts'
 import { CAT_IDS } from '../data/cats.ts'
-import { MATCHES } from '../data/matches.ts'
 import { COMPANION_LETTER, ENDING, FOSTER_REFLECTION, TABBY } from '../data/texts.ts'
 import type { CatId } from '../data/types.ts'
-import { NEST, ROOMS_OF } from '../data/rooms.ts'
+import { NEST } from '../data/rooms.ts'
 import { nestOf } from './arrange.ts'
+import { fateOf, matchOf, personOf, spotsOf } from './fate.ts'
 import { remainingConcerns } from './rules.ts'
 import type { GameState, Trial } from './state.ts'
 
@@ -25,11 +24,11 @@ export const letterTargets = (s: GameState): CatId[] => CAT_IDS.filter((c) => pl
 
 export function letterFor(s: GameState, cat: CatId): Letter {
   const trial = placedTrial(s, cat)!
-  const person = APPLICANTS[trial.applicant]
-  const main = MATCHES[trial.applicant][trial.cats[0]]
-  const own = MATCHES[trial.applicant][cat]
+  const f = fateOf(s), person = personOf(trial.applicant, f)
+  const main = matchOf(trial.applicant, trial.cats[0], f)
+  const own = matchOf(trial.applicant, cat, f)
   // お便りは受診後のことなので、病状の心配はここでは見ない
-  const left = remainingConcerns(trial.applicant, trial.cats[0], trial.conditions, true).concerns
+  const left = remainingConcerns(trial.applicant, trial.cats[0], trial.conditions, true, f).concerns
   const companion = cat !== trial.cats[0]
 
   const nest = trial.layout && nestOf(trial.applicant, cat, trial.layout)
@@ -38,13 +37,13 @@ export function letterFor(s: GameState, cat: CatId): Letter {
   if (companion) opening = COMPANION_LETTER[cat]
   else if (trial.status === 'foster') opening = person.fosterLetter + (left[0]?.ongoing ?? '')
   else opening = left[0]?.ongoing ?? main.settled ?? ''
-  return { cat, trial, body: opening + own.habit + person.items[trial.item], reflection: reflect(s, trial, companion), nest: nest && NEST[nest.goods].replace('{where}', ROOMS_OF[trial.applicant].spots[nest.spot].name) }
+  return { cat, trial, body: opening + own.habit + person.items[trial.item], reflection: reflect(s, trial, companion), nest: nest && NEST[nest.goods].replace('{where}', spotsOf(trial.applicant, f)[nest.spot].name) }
 }
 
 function reflect(s: GameState, trial: Trial, companion: boolean): string {
   const asked = s.interviews[trial.applicant].asked
-  const heard = APPLICANTS[trial.applicant].heard
-  const concerns = MATCHES[trial.applicant][trial.cats[0]].concerns
+  const heard = personOf(trial.applicant, fateOf(s)).heard
+  const concerns = matchOf(trial.applicant, trial.cats[0], fateOf(s)).concerns
   const isDone = (topic: string) => (trial.conditions as string[]).includes(topic)
   if (trial.status === 'foster') {
     const added = concerns.find((x) => x.topic === trial.addedLater)

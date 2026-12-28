@@ -14,6 +14,7 @@ import {
   cardText, clueText, conditionName, currentMoment, foundConcerns, money, reportView, rescueChoices, trialById, trialRemaining, type CatScene, type ReportScene,
 } from '../game/engine.ts'
 import { fixOf } from '../game/arrange.ts'
+import { fateOf, personOf } from '../game/fate.ts'
 import { Families } from '../loop/Records.tsx'
 import { COINS, SEASONS } from '../loop/data.ts'
 import { fundOf, fundShort, refundOf } from '../game/chapters.ts'
@@ -82,7 +83,7 @@ export function SceneView({ s, act, restart, held, setHeld }: Props) {
           <p>{APPLICANTS[t.applicant].returning}</p>
           <div className="box">
             <p>{REPORT.homeAgain}</p>
-            <ul>{rest.map((c) => <li key={c.topic}>{clueText(t.applicant, t.cats[0], c.topic)}</li>)}</ul>
+            <ul>{rest.map((c) => <li key={c.topic}>{clueText(s, t.applicant, t.cats[0], c.topic)}</li>)}</ul>
           </div>
           {next()}
         </>
@@ -122,7 +123,7 @@ export function SceneView({ s, act, restart, held, setHeld }: Props) {
           <p>{room ? RESCUE.room : RESCUE.full}</p>
           {choices.map((c) => <button key={c} onClick={() => act({ type: 'rescue', choice: c })}>{RESCUE.labels[c]}{c === 'accept' && <small>支度に{-MONEY.rescue}万円</small>}{(c === 'noda' || c === 'kataoka') && <small>返事を待ってもらっている。先に受診、{-MONEY.rescue}万円</small>}</button>)}
           {(['noda', 'kataoka'] as const).filter((a) => choices.includes(a) && s.interviews[a].asked.length > 0).map((a) => (
-            <details key={a}><summary>{APPLICANTS[a].name}に聞いた話</summary><dl className="talk">{s.interviews[a].asked.map((t) => <div key={t}><dt>{TOPICS[t].question}</dt><dd>「{APPLICANTS[a].answers[t]}」</dd></div>)}</dl></details>
+            <details key={a}><summary>{APPLICANTS[a].name}に聞いた話</summary><dl className="talk">{s.interviews[a].asked.map((t) => <div key={t}><dt>{TOPICS[t].question}</dt><dd>「{personOf(a, fateOf(s)).answers[t]}」</dd></div>)}</dl></details>
           ))}
         </>
       )
@@ -243,7 +244,7 @@ function ReportView({ s, scene, act }: { s: GameState; scene: ReportScene; act: 
   const { trial, concern, addable, canVisit, advice } = reportView(s, scene)
   const cat = CATS[trial.cats[0]]
   const settled = scene.n === 2 ? cat.day7 : cat.day3
-  const labels = { vet: '受診を勧める', watch: 'このまま見守る', condition: addable && fixOf(trial.applicant, trial.cats[0], addable.topic) ? '夜に訪ねて、置き直す' : '夜に訪ねて、条件を足す', pickup: '迎えに行く' }
+  const labels = { vet: '受診を勧める', watch: 'このまま見守る', condition: addable && fixOf(trial.applicant, trial.cats[0], addable.topic, fateOf(s)) ? '夜に訪ねて、置き直す' : '夜に訪ねて、条件を足す', pickup: '迎えに行く' }
   const known = scene.n === 2 && concern !== null && trial.revealed.includes(concern.topic)
   return (
     <>
@@ -264,7 +265,7 @@ function ReportView({ s, scene, act }: { s: GameState; scene: ReportScene; act: 
       {scene.n === 1 && addable && !canVisit && <p className="note">訪ねて整えたいけれど、使える夜の時間がもう残っていない。</p>}
       {scene.n === 2 ? <button className="primary" onClick={() => act({ type: 'next' })}>続ける</button> : advice.map((k) => (
         <button key={k} className={scene.notEating && k === 'vet' ? 'primary' : ''} onClick={() => act({ type: 'advice', kind: k })}>
-          {labels[k]}{k === 'condition' && <small>{!fixOf(trial.applicant, trial.cats[0], addable!.topic) && addable!.condition}（夜の時間を1回使う。あと{s.nightsLeft}回）</small>}
+          {labels[k]}{k === 'condition' && <small>{!fixOf(trial.applicant, trial.cats[0], addable!.topic, fateOf(s)) && addable!.condition}（夜の時間を1回使う。あと{s.nightsLeft}回）</small>}
         </button>
       ))}
     </>
@@ -285,7 +286,7 @@ function Album({ s, act, restart }: { s: GameState; act: (a: Action) => void; re
             <div className="cathead"><CatPortrait cat={c} mood="relaxed" /><h2>{CATS[c].name}</h2></div>
             <p>{t.startDay}日目、{APPLICANTS[t.applicant].name}の家へ{t.status === 'foster' && '（預かり）'}</p>
             <p>持たせた品：{ITEMS[t.item].name}</p>
-            {t.conditions.length > 0 && <p>整えたこと：{t.conditions.map((x) => conditionName(t, x)).join('、')}</p>}
+            {t.conditions.length > 0 && <p>整えたこと：{t.conditions.map((x) => conditionName(s, t, x)).join('、')}</p>}
             {foundConcerns(s, t.applicant, t.cats[0]).map((x) => <p key={x.topic}>気づいたこと：{x.insight}</p>)}
             <p>{letterFor(s, c).reflection}</p>
           </section>
@@ -294,7 +295,7 @@ function Album({ s, act, restart }: { s: GameState; act: (a: Action) => void; re
       {back.length > 0 && (
         <section>
           <h2>増えた手がかり</h2>
-          <ul>{s.clues.filter((c) => c.kind === 'home').map((c) => c.kind === 'home' && <li key={c.applicant + c.cat + c.topic}>{clueText(c.applicant, c.cat, c.topic)}</li>)}</ul>
+          <ul>{s.clues.filter((c) => c.kind === 'home').map((c) => c.kind === 'home' && <li key={c.applicant + c.cat + c.topic}>{clueText(s, c.applicant, c.cat, c.topic)}</li>)}</ul>
         </section>
       )}
       {s.later && <><h2>保護施設で出会った家族</h2><Families s={s.later.shelter} /></>}

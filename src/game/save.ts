@@ -38,7 +38,7 @@ export function parseSave(raw: string | null): GameState | null {
     // 施設の一日ができる前の第2章・第3章の記録は、第1章の結果を残して、第2章の初めから
     const old = !!was?.later && !was.later.shelter
     const s: GameState = !old ? (was?.later ? { ...was, later: { ...was.later, shelter: withTeam(was.later.shelter) } } : was) : was.scene?.type === 'later' ? { ...was, later: newLater(was, kinOf(was)), scene: { type: 'later', step: 'spring', index: 0 } } : { ...was, later: null }
-    const ok = s && s.version === 3 && Number.isInteger(s.day)
+    const ok = s && s.version === 3 && Number.isInteger(s.day) && (s.seed === undefined || Number.isInteger(s.seed))
       && (s.later == null || validLater(s.later))
       && (s.scene === null || isScene(s.scene, s.later))
       && [s.ledger, s.queue, s.clues, s.trials].every(Array.isArray)

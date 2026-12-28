@@ -38,7 +38,7 @@ export function ClueBook({ s, close }: { s: GameState; close: () => void }) {
                 {clues.map((c) => c.kind === 'habit' ? (
                   <li key={c.act}>{(c.withoutMugi && cat.habitWithoutMugi?.[c.act]) || cat.habits[c.act]}<small>（{CARE_LABELS[c.act]}）</small></li>
                 ) : (
-                  <li key={c.applicant + c.topic}>{clueText(c.applicant, c.cat, c.topic)}<small>（{APPLICANTS[c.applicant].name}の家で）</small></li>
+                  <li key={c.applicant + c.topic}>{clueText(s, c.applicant, c.cat, c.topic)}<small>（{APPLICANTS[c.applicant].name}の家で）</small></li>
                 ))}
               </ul>
             )}
