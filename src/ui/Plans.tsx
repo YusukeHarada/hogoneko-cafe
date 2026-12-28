@@ -25,7 +25,7 @@ export function Plans({ s, close }: { s: GameState; close: () => void }) {
   useEffect(() => { ref.current?.showModal(); title.current?.focus() }, [])
   const plans = plansOf(s)
   return (
-    <dialog ref={ref} onClose={close} aria-labelledby="plans-title">
+    <dialog ref={ref} onClose={close} onClick={(e) => { if (e.target === ref.current) ref.current?.close() }} aria-labelledby="plans-title"><div className="pop">
       <h2 id="plans-title" ref={title} tabIndex={-1}>予定</h2>
       <ol className="month" aria-hidden="true">
         {Array.from({ length: DAYS.payment }, (_, i) => i + 1).map((n) => <li key={n} className={`${n === s.day ? 'today' : n < s.day ? 'past' : ''}${plans.some((p) => p.day === n) ? ' has' : ''}`}>{n}</li>)}
@@ -35,7 +35,7 @@ export function Plans({ s, close }: { s: GameState; close: () => void }) {
       {s.ledger.length === 0 ? <p>まだ動きはない。</p> : (
         <ul className="plans">{s.ledger.map((l, i) => <li key={i}><strong>{l.day}日目</strong><span>{l.label}</span><b>{l.amount > 0 ? '+' : '−'}{Math.abs(l.amount)}万円</b></li>)}</ul>
       )}
-      <button className="primary" onClick={() => ref.current?.close()}>閉じる</button>
-    </dialog>
+      <div className="foot"><button className="primary" onClick={() => ref.current?.close()}>閉じる</button></div>
+    </div></dialog>
   )
 }

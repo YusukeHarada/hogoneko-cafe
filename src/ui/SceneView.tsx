@@ -216,6 +216,8 @@ function CatView({ s, scene, act }: { s: GameState; scene: CatScene; act: (a: Ac
   const place = `${scene.turns.length}${scene.showing}`
   useEffect(toTop, [place])
   const finished = left === 0 || (at === null && acted !== null)
+  // 同じ様子に、もう試した過ごし方
+  const tried = at === null ? [] : scene.turns.filter((t) => t.moment === at && !t.hit).map((t) => t.act)
 
   return (
     <>
@@ -232,7 +234,7 @@ function CatView({ s, scene, act }: { s: GameState; scene: CatScene; act: (a: Ac
       {result ? <button className="primary" onClick={() => act({ type: 'next' })}>{finished ? '続ける' : 'もう少し一緒にいる'}</button> : (
         <>
           <p className="note">どうする？（あと{left}回）</p>
-          <div className="acts">{(Object.keys(CARE_LABELS) as CareAct[]).map((a) => <button key={a} onClick={() => act({ type: 'care', act: a })}><Icon name={CARE_ICONS[a]} />{CARE_LABELS[a]}</button>)}</div>
+          <div className="acts">{(Object.keys(CARE_LABELS) as CareAct[]).map((a) => <button key={a} disabled={tried.includes(a)} onClick={() => act({ type: 'care', act: a })}><Icon name={CARE_ICONS[a]} />{CARE_LABELS[a]}</button>)}</div>
           {at === null && <button className="link" onClick={() => act({ type: 'next' })}>そっと部屋を出る</button>}
         </>
       )}

@@ -51,7 +51,7 @@ export const CATS: Record<CatId, Cat> = {
     id: 'sumi',
     name: 'すみ',
     look: '黒猫、メス、推定8歳',
-    papers: '手術済み。持病の疑いがあり再検査待ち',
+    papers: '検査、ワクチン、手術済み。持病の疑いがあり、再検査待ち',
     habits: {
       wait: '背を向けて座ると、いつの間にか隣にいる',
       reach: '手を伸ばすと棚の下へ隠れる',

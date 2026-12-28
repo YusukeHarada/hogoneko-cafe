@@ -50,12 +50,12 @@ export const JOB: Record<Job, { name: string; note: string; alone: string; best:
 /** はじめに来てもらえる従業員の数。スタッフの部屋を建てると増える。ボランティアは数えない */
 export const SEATS_PAID = 2
 /** 雇う時の手続き。だれを雇う時にも、同じように出す */
-export const PAPERS = '来てもらう時は、働く条件を書いた紙を、一緒に読む。外国籍の人には、来てもらうと決まった後に、在留カードを見せてもらい、ハローワークに届ける（特別永住者の人は、いらない）。'
+export const PAPERS = 'ここに出ているお給料は、施設が出す分。残りは、町の助成でまかなう。来てもらう時は、働く条件を書いた紙を、一緒に読む。外国籍の人には、来てもらうと決まった後に、在留カードを見せてもらい、ハローワークに届ける（特別永住者の人は、いらない）。'
 
 /** 敷地に建てる物。一度に一つだけ工事をする */
 export type Build = 'cells' | 'clinic' | 'staff' | 'branch'
 export const BUILD: Record<Build, { name: string; note: string; prices: number[]; done: string; /** 工事か、支度にかかる日数 */ days: number; season: number }> = {
-  cells: { name: '個室の棟', note: '個室が二つ増える。隣の町の猫も、季節に二匹多く助けられる', prices: [90], done: '新しい個室に、朝の光が入っている。', days: 5, season: 1 },
+  cells: { name: '個室の棟', note: '個室が二つ増える。隣の町の猫も、合わせて四匹まで、二匹多く助けられる', prices: [90], done: '新しい個室に、朝の光が入っている。', days: 5, season: 1 },
   clinic: { name: '診察室', note: '医療費が軽くなり、一度に診てもらえる部屋が、一つ増える', prices: [70], done: '往診の先生が、道具を置く棚を決めていった。', days: 5, season: 1 },
   staff: { name: 'スタッフの部屋', note: '雇える従業員が、一人増える', prices: [50, 90], done: '休む場所ができて、みんなの声が明るい。', days: 5, season: 1 },
   branch: { name: '駅前の部屋', note: '大勢が苦手な猫も、一組ずつ人に会える', prices: [80], done: '窓から、電車が見える。猫が二匹、泊まれる。', days: 7, season: 3 },

@@ -67,7 +67,8 @@ export function readGame(n: Slot = 1): { game: GameState | null; trouble: 'part'
   try {
     const raw = localStorage.getItem(keyOf(n)), game = parseSave(raw)
     if (game || !raw) return { game, trouble: null }
-    localStorage.setItem(keptOf(n), raw)
+    // 控えを書けない時も、読める所は続ける
+    try { localStorage.setItem(keptOf(n), raw) } catch { /* 元の記録は、まだ残っている */ }
     const part = salvage(raw)
     return { game: part, trouble: part ? 'part' : 'all' }
   } catch { return { game: null, trouble: null } }

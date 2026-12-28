@@ -70,7 +70,7 @@ export const RESCUE = {
   full: 'この家で守れるのは三匹まで。トライアル中の猫が戻る場所も、空けておきたい。今は、いっぱいだ。',
   labels: { accept: '受け入れる', wait: '待ってもらう', foster: '預かり先を一緒に探す', noda: '野田さん夫婦に声をかける', kataoka: '片岡さん夫婦に声をかける' } as Record<RescueChoice, string>,
   results: {
-    accept: '「今日、迎えに行きます」部屋の隅に、新しい寝床を用意した。',
+    accept: '「今日、迎えに行きます」病院で診てもらってから、戸を閉めた別の部屋に、寝床を用意した。',
     wait: '今いる猫を守るために、待ってもらうことにした。電話の人は、それまで毎日様子を見に行くと言ってくれた。',
     foster: '電話の人と一緒に、心当たりを順にあたった。三軒目で、預かれるという人が見つかった。',
     noda: '「空き家で鳴いている子ですか。……家の中に声がするのは、いいものです」病院で診てもらってから、まずは預かりとして送り届けた。',
@@ -95,7 +95,7 @@ export const SELF_QUESTIONS: { question: string; answers: { text: string; reply:
     { text: 'これから決める', reply: '「決めたら教えて。待ってるから」' },
   ] },
 ]
-export const SELF_START = 'いつも面談で聞く側だった。今日は友人が、机の向こうに座っている。'
+export const SELF_START = 'いつも面会で聞く側だった。今日は友人が、机の向こうに座っている。'
 export const SELF_DONE = '友人は、申込書のいちばん下に「確かに聞きました」と書いた。'
 
 export const FORMAL_NOTE = '正式譲渡の書類に、名前が並んだ。'
@@ -149,7 +149,7 @@ export const MUTTERS = {
 /** 猫の部屋の予定地の様子。day 日目から */
 export const SHOP_STAGES: { day: number; text: string }[] = [
   { day: 1, text: '猫の物だけ、先に運びこんだ。' },
-  { day: 8, text: '壁に棚が付いて、本棚と鉢植えが届いた。' },
+  { day: 8, text: '壁に棚が付いて、本棚と、猫草の鉢が届いた。' },
   { day: 15, text: 'カウンターが届いた。' },
   { day: 22, text: '机が届いた。あとは、部屋を開く日を待つだけだ。' },
 ]

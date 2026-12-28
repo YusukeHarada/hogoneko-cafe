@@ -279,7 +279,7 @@ describe('個別の場面', () => {
       const m = meeting(a, cat, []), all = MATCHES[a][cat].concerns
       expect(m.text).not.toContain('{cat}')
       if (m.feel === 'no') expect(all.some((c) => c.topic === 'contact' || c.topic === 'household')).toBe(true)
-      if (m.feel === 'like') expect(all.length).toBeLessThan(2)
+      if (m.feel === 'like') expect(all.filter((c) => c.topic !== 'future').length).toBeLessThan(2)
     }
     expect([meeting('miura', 'mugi', []).says, meeting('miura', 'mugi', ['contact']).says]).toEqual(['合わなそう', '約束があれば、合いそう'])
   })

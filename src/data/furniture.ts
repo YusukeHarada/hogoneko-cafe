@@ -8,7 +8,7 @@ export const FURNITURE: Record<FurnitureId, { name: string; day: number; cell: n
   box: { name: '空き箱', day: 1, cell: 8, fan: 'sumi', visit: 'すみが、いつの間にか箱に入っている。' },
   cushion: { name: '座布団', day: 1, cell: 9, fan: 'mugi', visit: 'むぎが、当たり前の顔で座った。' },
   tower: { name: '猫の塔', day: 1, cell: 5, fan: 'kohaku', visit: 'こはくが、もう登っている。' },
-  plant: { name: '鉢植え', day: 8, cell: 0 },
+  plant: { name: '猫草の鉢', day: 8, cell: 0 },
   books: { name: '本棚', day: 8, cell: 1 },
   counter: { name: 'カウンター', day: 15, cell: 6 },
   table1: { name: '丸い机', day: 22, cell: 3 },

@@ -33,6 +33,9 @@ function build(seed: number): Fate {
   while (!people.slice(3).some((a) => LATE.includes(a))) people = shuffle(APPLICANT_IDS, roll)
   // どの猫にも、会いたい人がいる
   const wished = shuffle([...CAT_IDS, CAT_IDS[roll(3)], CAT_IDS[roll(3)]], roll), cats = shuffle(CAT_IDS, roll), visits = VISITS[roll(VISITS.length)]
+  // はじめに会いに来る家族は、もう一緒に暮らしている猫に会いたい
+  const one = APPLICANT_IDS.indexOf(people[0]), was = wished.indexOf(cats[0]);
+  [wished[one], wished[was]] = [wished[was], wished[one]]
   const events = SCHEDULE.flatMap(({ day, events: list }) => list.map((e) => ({ day, e }))).filter(({ e }) => e.type !== 'interview')
   let n = 0
   const all = [...events.map(({ day, e }) => ({ day, e: e.type === 'cat' ? { ...e, cat: cats[n++] } : e })), ...people.map((applicant, i) => ({ day: visits[i], e: { type: 'interview', applicant } as FixedEvent }))]

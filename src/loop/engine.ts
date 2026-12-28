@@ -1,5 +1,5 @@
 import { ASKS, SEE } from './visit.ts'
-import { COOL, feelOf, likeOf, mannerOf, REACTS, RETURN, SIGN, TEACH, type Feel } from './heart.ts'
+import { COOL, feelOf, likeOf, mannerOf, reactOf, RETURN, SHY_AWAY, SIGN, TEACH, type Feel } from './heart.ts'
 import { FURNITURE_IDS, type FurnitureId } from '../data/furniture.ts'
 import { ELDER_IDS, NEWCOMER_IDS, TALKS, type Elder } from '../data/chapters.ts'
 import type { CaseId } from '../data/town.ts'
@@ -253,9 +253,13 @@ export const stateOf = (s: Loop, c: Cat): State => { if (tired(s, c)) return 'sl
 export const cafeCats = (s: Loop): Cat[] => !hasCafe(s) ? [] : catsAt(s, 'hall').filter((c) => !isExtra(c) && s.cats[c]!.vet && s.cats[c]!.stage === 3 && !CATS[c].shy && !tired(s, c))
 /** 駅前の部屋へ移れる猫。きょうだいは一緒に。大勢が苦手な猫も行ける */
 /** 訪ねられる、トライアル中の猫。始まった次の日から、一度だけ */
-export const onTrial = (s: Loop): Cat[] => catsAt(s, 'trial').filter((c, i, all) => all.indexOf(pairOf(s, c)[1] ?? c) >= i && !s.cats[c]!.told && !s.cats[c]!.taught && s.day > s.cats[c]!.since)
+/** トライアル中の家ごとに、一匹。きょうだいでも、別々の家へ行ったら、別々に数える */
+const homesOf = (s: Loop): Cat[] => catsAt(s, 'trial').filter((c, i, all) => all.indexOf(pairOf(s, c)[1] ?? c) >= i)
+export const onTrial = (s: Loop): Cat[] => homesOf(s).filter((c) => !s.cats[c]!.told && !s.cats[c]!.taught && s.day > s.cats[c]!.since)
 /** 同じ家へ行った、きょうだい。別々の家なら、その猫だけ */
 export const pairOf = (s: Loop, c: Cat): Cat[] => { const m = mateOf(s, c); return m && s.cats[m]!.family === s.cats[c]!.family ? [c, m] : [c] }
+/** 落ち着かない様子を見せる猫。きょうだいなら、その家の接し方が苦手なほう */
+export const uneasy = (s: Loop, c: Cat): Cat => pairOf(s, c).find((x) => feelOf(x, s.cats[x]!.family!) === 'no') ?? c
 export const postCats = (s: Loop): Cat[] => leads(s, catsAt(s, 'hall')).filter((c) => !isExtra(c) && withMate(s, c).every((x) => s.cats[x]!.vet && s.cats[x]!.stage === 3) && spare(s).branch >= withMate(s, c).length)
 /** 家族になる人を探せる猫。検査が済んで、大部屋か、駅前の部屋に移っている */
 export const readyCats = (s: Loop): Cat[] => catsAt(s, 'hall', 'branch').filter((c) => !isExtra(c) && s.cats[c]!.vet && s.cats[c]!.stage >= 2)
@@ -384,7 +388,7 @@ const settled = (s: Loop, f: FamilyId) => full(s, f) || catsOf(s, f).some((c) =>
 /** 施設の案内を、ほかの言葉でも出すと、知り合える人 */
 const GUIDED: FamilyId = 'yang'
 const people = (s: Loop) => FAMILY_IDS.filter((f) => (FAMILIES[f].season ?? 0) <= s.season && (!(f === GUIDED || Object.values(FRIENDS).includes(f)) || s.friends.includes(f)))
-const busy = (s: Loop, f: FamilyId) => settled(s, f) || s.letters.some((l) => l.family === f) || s.later.some((l) => l.family === f)
+const busy = (s: Loop, f: FamilyId) => settled(s, f) || s.letters.some((l) => l.family === f) || s.later.some((l) => l.family === f && !['trial', 'home'].includes(s.cats[l.cat]?.at ?? ''))
 const free = (s: Loop) => { const open = people(s).filter((f) => !settled(s, f)), calm = open.filter((f) => !busy(s, f)); return { open, calm } }
 
 const change = (s: Loop, c: Cat, to: Partial<Life>): Loop => ({ ...s, cats: { ...s.cats, [c]: { ...s.cats[c]!, ...to } } })
@@ -395,8 +399,8 @@ const move = (s: Loop, c: Cat, at: 'cell' | 'hall', to: Partial<Life> = {}): Loo
 const note = (s: Loop, cat: Cat, text: string, rank: number, pose?: string): Loop => (s.notes.some((n) => n.cat === cat && n.text === text) ? s : { ...s, notes: [...s.notes, { day: s.day, cat, text, rank, pose }] })
 const mail = (s: Loop, cat: Cat, text: string, rank: number, keep = true): Loop => { const n = keep ? note(s, cat, text, rank) : s; return { ...n, mail: [...n.mail, { day: s.day, cat, text, rank }] } }
 const grow = (s: Loop, c: Cat): Loop => change(s, c, { stage: s.cats[c]!.stage + 1, grew: s.day, step: s.day, tried: [], hint: undefined })
-/** 同じ猫への、ほかの人の手紙は、ここで終わる。その人は、別の猫に会いに来られる */
-const leave = (s: Loop, f: FamilyId, c: Cat): Loop => ({ ...s, letters: s.letters.filter((l) => l.cat !== c && l.family !== f), later: s.later.filter((l) => l.cat !== c && l.family !== f) })
+/** 同じ猫への、ほかの人の手紙は、ここで終わる。その人は、別の猫に会いに来られる。支度をしてくれた人との約束だけは、猫が戻った時のために残す */
+const leave = (s: Loop, f: FamilyId, c: Cat): Loop => { const kept = (l: Letter) => l.cat === c && l.family !== f && !!l.again, other = (l: Letter) => l.cat !== c && l.family !== f; return { ...s, letters: s.letters.filter(other), later: [...s.later.filter((l) => other(l) || kept(l)), ...s.letters.filter(kept)] } }
 /** トライアルを始める時と、終わる時に、消しておくこと */
 const CLEAR = { told: undefined, taught: undefined, gap: undefined, cool: undefined, love: undefined }
 const start = (s: Loop, f: FamilyId, c: Cat, fit: boolean, feel: Feel, gap?: Need): Loop => note(leave(change(s, c, { ...CLEAR, at: 'trial', since: s.day, family: f, fit, gap, ...(feel === 'no' ? { cool: true } : feel === 'like' ? { love: true } : {}) }), f, c), c, `${FAMILIES[f].name}の家で、トライアルが始まった。`, 8)
@@ -421,8 +425,8 @@ export function morning(was: Loop, day: number): Loop {
   for (const c of [...catsAt(s, 'cell', 'branch'), ...inHall(s)]) { const { rest } = s.cats[c]!; s = change(s, c, { rest: rest === -1 ? Number(s.site.plan.garden.n > 0) : Math.min(2, rest + 1 + s.goods.tower) }) }
   s = eased(s)
   // 前からの約束
-  for (const c of leads(s, catsAt(s, 'trial'))) {
-    const l = s.cats[c]!, n = day - l.since, f = l.family!, signs = [...(l.gap ? [SIGN[l.gap]] : []), ...(l.cool ? [COOL[mannerOf(f)].replace('{cat}', CATS[c].name)] : [])]
+  for (const c of homesOf(s)) {
+    const l = s.cats[c]!, n = day - l.since, f = l.family!, signs = [...(l.gap ? [SIGN[l.gap]] : []), ...(l.cool ? [COOL[mannerOf(f)].replace('{cat}', CATS[uneasy(s, c)].name)] : [])]
     if (n === 1 || (n === 2 && signs.length)) s = mail(s, c, `${FAMILIES[f].name}から。${signs.length ? signs[(n - 1) % signs.length] : NEWS[dice(s.seed, day, 8)(NEWS.length)]}`, signs.length ? 5 : 3)
   }
   for (const c of catsAt(s, 'home')) if (day - s.cats[c]!.since === 3) { s = mail(s, c, afterOf(s, s.cats[c]!.family!, c), 5); if (!fromBefore(s, c)) s = coin(s, 'thanks', thanksOf(s, !!s.cats[c]!.fit)) }
@@ -464,7 +468,7 @@ export function morning(was: Loop, day: number): Loop {
     s = mail(s, c, `相談の電話。${CAME[c].call}`, 6, false)
   }
   // 会いたいという手紙
-  for (const l of s.later) if (day >= backOn(s, l)) { s = { ...s, later: s.later.filter((x) => x !== l) }; if (readyCats(s).includes(l.cat) && !settled(s, l.family)) s = { ...s, letters: [...s.letters, { ...l, day }] } }
+  for (const l of s.later) if (day >= backOn(s, l) && !(l.again && s.cats[l.cat]?.at === 'trial')) { s = { ...s, later: s.later.filter((x) => x !== l) }; if (readyCats(s).includes(l.cat) && !settled(s, l.family)) s = { ...s, letters: [...s.letters, { ...l, day }] } }
   // 庭の渡り板で、手紙のない猫の写真を撮る
   const boards = planOf(s, 'garden', 0), posing = boards && (boards > 1 || day % 3 === 0) ? catsAt(s, 'hall').find((c) => readyCats(s).includes(c) && !s.cats[c]!.photo && !s.letters.some((l) => l.cat === c)) : undefined
   if (posing) s = change(s, posing, { photo: true })
@@ -582,13 +586,13 @@ const vary = (s: Loop, c: Cat, list: readonly string[], text: string, more = 0):
 function runCafe(s: Loop, cats: Cat[], pace: number): Extract<Scene, { k: 'cafe' }> {
   const steps: CafeStep[] = [], letters: Letter[] = [], at = spots(s, cats)
   let suits = 0
-  const slots = cats.flatMap((c) => (lively(s, c) ? [c, c] : [c]))
+  // 出した順に、来た人のそばへ行く。同じ猫に二度会うより、別の猫を先に
+  const turns = [...cats, ...cats.filter((c) => lively(s, c))]
   const acts = cats.map((cat): CafeStep => { if (lively(s, cat)) return { kind: 'cat', cat, text: vary(s, cat, LIVELY.a.includes(FRESH[cat]) ? LIVELY.a : LIVELY.q, FRESH[cat]), pose: `${cat}:fresh` }; const p = goodAt(at[cat]!) ?? 'floor', place = CATS[cat].acts[p] ? p : 'floor'; return { kind: 'cat', cat, text: vary(s, cat, place === 'floor' ? FLOOR[CATS[cat].usual] : ACTS[place]!, CATS[cat].acts[place]!), pose: `${cat}:${place}` } })
   s.guests.forEach((family, i) => {
     const own = s.season > FINALE && full(s, family) ? catsOf(s, family) : null
     if (own) { const roll = dice(s.seed, s.day, 90 + i); steps.push({ kind: 'open', family, text: `${FAMILIES[family].name}が、顔を出した。` }, { kind: 'idle', family, text: REGULAR[roll(REGULAR.length)].replace('{cat}', CATS[own[roll(own.length)]].name) }); return }
-    // 出した順に、来た人のそばへ行く。同じ猫に二度会うより、別の猫を先に
-    const cat = slots.filter((c, j) => slots.indexOf(c) === j)[i] ?? slots.filter((c, j) => slots.indexOf(c) !== j)[0], good = !!cat && goes(s, { family, cat })
+    const cat = turns[i], good = !!cat && goes(s, { family, cat })
     if (good) suits++
     steps.push({ kind: 'open', family, text: `${FAMILIES[family].name}が来た。` }, ...acts.splice(0, 1))
     if (!cat) { steps.push({ kind: 'idle', family, text: FAMILIES[family].idle }); return }
@@ -615,7 +619,7 @@ export const onSale = (s: Loop): Goods[] => SHOP_IDS.filter((g) => priceOf(s, g)
 export const headline = (s: Loop): Note | null => s.notes.filter((n) => n.day === s.day).sort((a, b) => b.rank - a.rank)[0] ?? null
 /** 明日、必ず起きること。夜に二つまで見せる */
 export function ahead(s: Loop): { cat?: Cat; text: string }[] {
-  const next = s.day + 1, trial = leads(s, catsAt(s, 'trial')), of = (c: Cat) => FAMILIES[s.cats[c]!.family!].name
+  const next = s.day + 1, trial = homesOf(s), of = (c: Cat) => FAMILIES[s.cats[c]!.family!].name
   return [
     ...trial.filter((c) => next - s.cats[c]!.since >= trialOf(s.cats[c]!)).map((cat) => ({ cat, text: `トライアルの、最後の日。${of(cat)}の家を訪ねる。` })),
     ...(next % FAIR === 0 && readyCats(s).length ? [{ text: '町の集会所で、譲渡会がある。' }] : []),
@@ -830,10 +834,10 @@ export const asksLeft = (s: Loop): number => (s.scene?.k === 'meet' ? asksOf(s) 
 const another = (s: Loop, f: FamilyId): Cat | undefined => (settled(s, f) ? undefined : readyCats(s).find((c) => ![...s.letters, ...s.later].some((l) => l.cat === c) && goes(s, { family: f, cat: c })))
 /** 二組と会った後。一組を選ぶか、二組とも、支度をして、また来てもらう */
 function choosing(s: Loop, sc: Extract<Scene, { k: 'meet' }>, rival: NonNullable<Extract<Scene, { k: 'meet' }>['rival']>, a: Extract<Action, { type: 'reply' }>): Loop {
-  const pair = [sc.letter, rival.letter], after = { ...sc, rival: undefined }
+  const pair = [sc.letter, rival.letter], after = { ...sc, rival: undefined }, same = (l: Letter) => pair.some((x) => x.family === l.family && x.cat === l.cat)
   if (!a.yes) {
     const not = pair.filter((l) => !goes(s, l, !!a.both && !!partner(s, l.cat, l.family))), t = not.reduce((x, l) => putOff(x, l), s)
-    const met = note({ ...t, letters: [...t.letters.filter((l) => !pair.includes(l)), ...t.letters.filter((l) => pair.includes(l)).map((l) => ({ ...l, day: s.day }))] }, sc.letter.cat, `${pair.map((l) => FAMILIES[l.family].name).join('と、')}に会った。`, 4)
+    const met = note({ ...t, letters: [...t.letters.filter((l) => !same(l)), ...t.letters.filter(same).map((l) => ({ ...l, day: s.day }))] }, sc.letter.cat, `${pair.map((l) => FAMILIES[l.family].name).join('と、')}に会った。`, 4)
     return { ...(not.length ? learnt(met, 'meet', 2) : met), scene: { ...after, rival, said: 'wait' } }
   }
   const l = pair[a.to ?? 0], other = pair[a.to ? 0 : 1].family, both = !!a.both && !!partner(s, l.cat, l.family), fits = goes(s, l, both)
@@ -852,7 +856,7 @@ export function step(s: Loop, a: Action): Loop {
       if (a.cat === s.over?.cat) { const text = OVER.stay.replace('{family}', FAMILIES[s.cats[a.cat]!.family!].name); return go({ k: 'stay', cat: a.cat, way: 'still', ok: true, text }, note(change(s, a.cat, { rest: 9 }), a.cat, text, 4)) }
       if (s.cats[a.cat]!.stage < 3) return go({ k: 'stay', cat: a.cat, way: null, ok: false, text: '' })
       // 慣れた猫とは、ゆっくり過ごして、紹介の写真を撮る。9 は、明日元気いっぱいの印
-      return go({ k: 'stay', cat: a.cat, way: 'still', ok: true, text: NIGHT[a.cat] }, note(change({ ...s, tally: { ...s.tally, photo: s.tally.photo + Number(s.cats[a.cat]!.vet && !s.cats[a.cat]!.photo) } }, a.cat, { photo: s.cats[a.cat]!.vet, rest: tired(s, a.cat) ? 1 : 9 }), a.cat, NIGHT[a.cat], 2, `${a.cat}:night`))
+      return go({ k: 'stay', cat: a.cat, way: 'still', ok: true, text: NIGHT[a.cat] }, note(change({ ...s, tally: { ...s.tally, photo: s.tally.photo + Number(s.cats[a.cat]!.vet && !s.cats[a.cat]!.photo) } }, a.cat, { photo: s.cats[a.cat]!.vet, rest: s.cats[a.cat]!.rest < 0 ? -1 : tired(s, a.cat) ? 1 : 9 }), a.cat, NIGHT[a.cat], 2, `${a.cat}:night`))
     }
     case 'way': {
       if (sc?.k !== 'stay' || sc.way) return s
@@ -921,11 +925,11 @@ export function step(s: Loop, a: Action): Loop {
       const say = (t: Loop, goNow: boolean, text: string): Loop => ({ ...t, scene: { ...sc, said: [...sc.said, { family, cat, go: goNow, text }] } })
       if (cat === null) return say(s, false, FAMILIES[family].idle)
       if (!introCats(s).includes(cat)) return s
-      const l: Letter = { family, cat, day: s.day }, n = CATS[cat].name
+      const l: Letter = { family, cat, day: s.day }, n = CATS[cat].name, feel = feels(l)
       // 会場に来ていない猫は、後日、施設で会う
       if (byPhoto(s, cat)) return say(note({ ...s, letters: [...s.letters.filter((x) => x.family !== family || x.cat !== cat), l], later: s.later.filter((x) => x.family !== family || x.cat !== cat) }, cat, `譲渡会で、写真を見てもらった。`, 3), false, `写真を、長く見ていた。「今度、${n}に会いに行きます」`)
       const both = !!partner(s, cat, family)
-      return goes(s, l, both) ? say(note(learnt(launch(s, l, both, true), 'meet', 2), cat, `譲渡会で、${FAMILIES[family].name}に会った。`, 7), true, `${replyOf(s, l, both)}${both ? '二匹一緒に、行くことになった。' : ''}${REACTS[feels(l)].replace('{cat}', n)}`) : say(note(putOff(s, l), cat, `譲渡会で、${FAMILIES[family].name}に会った。`, 3), false, replyOf(s, l, both))
+      return goes(s, l, both) ? say(note(learnt(launch(s, l, both, true), 'meet', 2), cat, `譲渡会で、${FAMILIES[family].name}に会った。`, 7), true, `${feel === 'like' || !(cat in NEW) ? replyOf(s, l, both) : replyOf(s, l, both).replace(NEW[cat as NewCat].nod, '')}${both ? '二匹一緒に、行くことになった。' : ''}${feel === 'no' ? SHY_AWAY.replace('{cat}', n) : reactOf(feel, cat, family)}`) : say(note(putOff(s, l), cat, `譲渡会で、${FAMILIES[family].name}に会った。`, 3), false, replyOf(s, l, both))
     }
     case 'close': {
       if (!sc || (sc.k === 'stay' && !sc.way) || (sc.k === 'meet' && !sc.said) || ((sc.k === 'civic' || sc.k === 'visit') && sc.pick === null) || (sc.k === 'fair' && sc.said.length < sc.families.length && introCats(s).length > 0)) return s
@@ -948,7 +952,7 @@ export function step(s: Loop, a: Action): Loop {
       if (left && !back) return all.reduce((t, x) => note(change(t, x, { since: s.day, ...CLEAR }), x, `${FAMILIES[f].name}の家で、${was.gap ? '支度を手伝った' : '猫との過ごし方を、一緒に考えた'}。もう三日、続ける。`, 6), s)
       // 寝床は空けてある。戻った後も、支度をして、また会える
       if (back) return { ...all.reduce((t, x) => note(change(t, x, { ...CLEAR, at: t.cats[x]!.away ? 'branch' : 'hall', since: s.day, family: undefined, rest: 1 }), x, left > 1 ? RETURN.replace('{family}', FAMILIES[f].name) : COME_BACK, 6), s), later: [...s.later, { family: f, cat: c, day: s.day + BACK, again: true }] }
-      return all.reduce((t, x) => { const since = s.day - trialOf(t.cats[x]!) + 1; return a.yes ? note(change(coin(t, 'adopt', COINS.adopt), x, { at: 'home', since: s.day, told: undefined, taught: undefined }), x, `${FAMILIES[f].name}の、家族になった。`, 10) : s.cats[x]!.stage < 3 ? note(change(t, x, { since, told: undefined, taught: undefined, stage: 3, grew: s.day }), x, CLOSER, 6) : change(t, x, { since, told: undefined, taught: undefined }) }, s)
+      return all.reduce((t, x) => { const since = s.day - trialOf(t.cats[x]!) + 1; return a.yes ? note(change(coin(t, 'adopt', COINS.adopt), x, { at: 'home', since: s.day, told: undefined, taught: undefined }), x, `${FAMILIES[f].name}の、家族になった。`, 10) : s.cats[x]!.stage < 3 ? note(change(t, x, { since, stage: 3, grew: s.day }), x, CLOSER, 6) : change(t, x, { since }) }, s)
     }
     case 'buy': return canBuy(s, a.what) ? coin({ ...s, bought: a.what, goods: { ...s.goods, [a.what]: s.goods[a.what] + 1 } }, 'made', -priceOf(s, a.what)!) : s
     case 'begin': {
@@ -992,14 +996,14 @@ export function step(s: Loop, a: Action): Loop {
     // 合わない所があれば、最後の日の前に、整えられる
     case 'visit': {
       if (!idle || !onTrial(s).includes(a.cat)) return s
-      const l = s.cats[a.cat]!, r = dice(s.seed, 0, 21), n = s.did.visit, shy = pairOf(s, a.cat).some((c) => s.cats[c]!.stage < 3), list = SEE[shy || l.cool ? 'shy' : CATS[a.cat].usual], asks = ASKS.filter((x) => !shy || !x.near)
+      const l = s.cats[a.cat]!, r = dice(s.seed, 0, 21), n = s.did.visit, shy = pairOf(s, a.cat).some((c) => s.cats[c]!.stage < 3), list = SEE[shy || l.cool ? 'shy' : CATS[a.cat].usual], asks = ASKS.filter((x) => (!shy || !x.near) && !(x.ear && a.cat === 'shiratama'))
       const text = list[(r(4) + n) % list.length].replace('{cat}', CATS[a.cat].name)
       return go({ k: 'visit', cat: a.cat, text, ask: ASKS.indexOf(asks[(r(asks.length) + n) % asks.length]), pick: null }, note(s, a.cat, `${FAMILIES[l.family!].name}の家を、訪ねた。${text}`, 4))
     }
     // 家の人に、猫の好きな接し方を伝える
     case 'teach': {
       if (sc?.k !== 'visit' || sc.pick !== null || !s.cats[sc.cat]!.cool || a.way === mannerOf(s.cats[sc.cat]!.family!)) return s
-      const all = pairOf(s, sc.cat), ok = all.some((c) => likeOf(c) === a.way), name = CATS[all.find((c) => likeOf(c) === a.way) ?? sc.cat].name
+      const all = pairOf(s, sc.cat), who = uneasy(s, sc.cat), ok = likeOf(who) === a.way, { name } = CATS[who]
       const t = all.reduce((x, c) => change(x, c, { taught: a.way, gap: undefined, ...(ok ? { cool: undefined, love: true } : {}) }), s)
       return { ...(ok ? learnt(note(t, sc.cat, TEACH[a.way].yes.replace('{cat}', name), 7), 'meet', 2) : t), scene: { ...sc, pick: 0, way: a.way } }
     }
