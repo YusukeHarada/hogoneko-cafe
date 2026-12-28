@@ -8,7 +8,7 @@ import { BUILD, BUILD_IDS, CARE, FROM, JOB, JOBS, MINE, MY_NEED, NEED, PACE, PER
 import { ACT_IDS, BRANCH, CIVIC, CIVIC_FROM, ECHO, NEWSDAY, QUIET, ROUNDS, STAYS, VISITS, type Act } from './civic.ts'
 import { PLAN, PLAN_COST, PLAN_DAYS, PLAN_FROM, PLAN_IDS, PLAN_NEWSDAY, type Plan, type Planned } from './plans.ts'
 import { AIMS, CHEER, NIGHTS, type Aim } from './aims.ts'
-import { AID, BACKERS, GRANT, KEEP, LEND, WARE, type Ware, LATE } from './funds.ts'
+import { AID, BACKERS, GRANT, HANDY, KEEP, LEND, WARE, type Ware, LATE } from './funds.ts'
 import { ACTS, FLOOR, LIVELY, MEET, MIX, REGULAR } from './parts.ts'
 import { farHomes, isExtra, NEAR, NEAR_TEXT, type ExtraCat, type Far } from './near.ts'
 import { EXTRA_IDS, EXTRA_PER, PER, POOL, POOL_IDS, setOf, TWIN, YEARS, type PoolCat } from './pool.ts'
@@ -156,6 +156,8 @@ export interface Loop {
   ware: { k: Ware; left: number } | null
   /** 助成金。申し込んだ季節と、届く日と、額。届いた後は 0 */
   grant: { season: number; day: number; coins: number } | null
+  /** 町の人が、設備か建物を手伝ってくれた、いちばん新しい季節 */
+  hand?: number
   /** この季節に、町の人が出してくれた医療費 */
   given?: number
   /** 隣の町の治療を手伝った季節 */
@@ -326,7 +328,7 @@ const soothe = (s: Loop, c: Cat, pct: number): Loop => { const l = s.cats[c]!, s
 /** 家族が決まった家からの寄付 */
 export const thanksOf = (s: Loop, fit: boolean): number => Math.round((COINS.thanks + (fit ? COINS.fit : 0)) * mySkill(s, 'meet').pace / 100)
 /** 一組のお茶代。暮らしの合う猫に会えると、長くいてくれる。はかどりで変わる */
-export const teaOf = (s: Loop, pace: number, suit: boolean): number => Math.round((suit ? COINS.suit + s.goods.seat * 2 : COINS.guest) * pace / 100)
+export const teaOf = (s: Loop, pace: number, suit: boolean): number => Math.round((suit ? COINS.suit + s.goods.seat * 3 : COINS.guest) * pace / 100)
 /** みんなの行き先が決まってから季節が変わるまでに、隣の町の猫を預かる日数と、そのお礼 */
 export const lentDays = (s: Loop): number => Math.max(0, SPARE.days - dayOf(s).n)
 export const lentPay = (s: Loop): number => Math.round(lentDays(s) * roomOf(s).cell * SPARE.coins)
@@ -611,9 +613,15 @@ function runCafe(s: Loop, cats: Cat[], pace: number): Extract<Scene, { k: 'cafe'
 
 /** トライアルの最後の日の返事を待つ猫 */
 export const formalOf = (s: Loop): Cat | null => (s.phase === 'evening' ? catsAt(s, 'trial').find((c) => s.day - s.cats[c]!.since >= trialOf(s.cats[c]!)) ?? null : null)
-export const priceOf = (s: Loop, g: Goods): number | null => SHOP[g].prices[s.goods[g]] ?? null
+/** この季節の、町の人の手伝いが、まだ残っているか */
+export const handy = (s: Loop): boolean => s.season >= HANDY.from && s.hand !== s.season
+/** 手伝いの分を引いた値段 */
+const helped = (s: Loop, price: number | undefined): number | null => (price === undefined ? null : handy(s) ? Math.round(price * (1 - HANDY.off)) : price)
+/** 借りがある間は、町の人が手伝ってくれる一つだけ、増やせる */
+export const mayGrow = (s: Loop): boolean => !s.debt || handy(s)
+export const priceOf = (s: Loop, g: Goods): number | null => (g === 'town' ? SHOP.town.prices[s.goods.town] ?? null : helped(s, SHOP[g].prices[s.goods[g]]))
 /** 設備を買えるか。借りたお金がある間は、先に返す */
-export const canBuy = (s: Loop, g: Goods): boolean => s.phase !== 'end' && !s.scene && !(s.debt && g !== 'town') && onSale(s).includes(g) && s.coins >= priceOf(s, g)!
+export const canBuy = (s: Loop, g: Goods): boolean => s.phase !== 'end' && !s.scene && (g === 'town' || mayGrow(s)) && onSale(s).includes(g) && s.coins >= priceOf(s, g)!
 export const onSale = (s: Loop): Goods[] => SHOP_IDS.filter((g) => priceOf(s, g) !== null && (SHOP[g].season ?? 0) <= s.season)
 /** 今日いちばん残ること */
 export const headline = (s: Loop): Note | null => s.notes.filter((n) => n.day === s.day).sort((a, b) => b.rank - a.rank)[0] ?? null
@@ -688,10 +696,10 @@ function cheered(s: Loop): Loop {
 /** 結びの後も、続けられるか */
 export const canGoOn = (s: Loop): boolean => s.phase === 'end' && s.season >= FINALE && s.season < LAST
 /** これから建てられる物。夏から、一度に一つ */
-export const buildPrice = (s: Loop, b: Build): number | null => BUILD[b].prices[s.site.built[b]] ?? null
+export const buildPrice = (s: Loop, b: Build): number | null => helped(s, BUILD[b].prices[s.site.built[b]])
 export const sites = (s: Loop): Build[] => (s.site.now ? [] : BUILD_IDS.filter((b) => s.season >= BUILD[b].season && buildPrice(s, b) !== null))
-/** 工事は一度に一つ。借りたお金がある間は、始められない */
-export const canBuild = (s: Loop, b: Build): boolean => s.phase !== 'end' && !s.scene && !s.debt && sites(s).includes(b) && s.coins >= buildPrice(s, b)!
+/** 工事は一度に一つ */
+export const canBuild = (s: Loop, b: Build): boolean => s.phase !== 'end' && !s.scene && mayGrow(s) && sites(s).includes(b) && s.coins >= buildPrice(s, b)!
 /** できた物の名前と、朝の一言 */
 export const madeOf = (s: Loop, x: Build | Plan): { name: string; done: string } => { if (!isPlan(x)) return BUILD[x]; const { n, way } = s.site.plan[x], p = PLAN[x]; return n > 1 && way !== null ? { name: `${p.name}の、${p.ways[way].name}`, done: p.ways[way].done[n - 2] } : p }
 /** 次に頼める、計画の段階。値段がない時は、もう仕上がっている */
@@ -954,7 +962,7 @@ export function step(s: Loop, a: Action): Loop {
       if (back) return { ...all.reduce((t, x) => note(change(t, x, { ...CLEAR, at: t.cats[x]!.away ? 'branch' : 'hall', since: s.day, family: undefined, rest: 1 }), x, left > 1 ? RETURN.replace('{family}', FAMILIES[f].name) : COME_BACK, 6), s), later: [...s.later, { family: f, cat: c, day: s.day + BACK, again: true }] }
       return all.reduce((t, x) => { const since = s.day - trialOf(t.cats[x]!) + 1; return a.yes ? note(change(coin(t, 'adopt', COINS.adopt), x, { at: 'home', since: s.day, told: undefined, taught: undefined }), x, `${FAMILIES[f].name}の、家族になった。`, 10) : s.cats[x]!.stage < 3 ? note(change(t, x, { since, stage: 3, grew: s.day }), x, CLOSER, 6) : change(t, x, { since }) }, s)
     }
-    case 'buy': return canBuy(s, a.what) ? coin({ ...s, bought: a.what, goods: { ...s.goods, [a.what]: s.goods[a.what] + 1 } }, 'made', -priceOf(s, a.what)!) : s
+    case 'buy': return canBuy(s, a.what) ? coin({ ...s, ...(a.what === 'town' || !handy(s) ? {} : { hand: s.season }), bought: a.what, goods: { ...s.goods, [a.what]: s.goods[a.what] + 1 } }, 'made', -priceOf(s, a.what)!) : s
     case 'begin': {
       const who = a.who.filter((w, i) => newFaces(s).includes(w) && STAFF[w].wage && a.who.indexOf(w) === i)
       return s.team.picked || who.length !== a.who.length || who.length > openSeats(s) ? s : who.reduce(join, { ...s, team: { ...s.team, picked: true } })
@@ -966,7 +974,7 @@ export function step(s: Loop, a: Action): Loop {
     }
     // 覚えたことは残して、休んで待っていてもらう
     case 'leave': return s.scene || s.phase === 'end' || !crew(s).includes(a.who) ? s : { ...s, team: { ...s.team, staff: { ...s.team.staff, [a.who]: { ...s.team.staff[a.who]!, today: null, out: true } } } }
-    case 'build': return canBuild(s, a.what) ? coin({ ...s, site: { ...s.site, now: { what: a.what, until: s.day + BUILD[a.what].days } } }, 'made', -buildPrice(s, a.what)!) : s
+    case 'build': return canBuild(s, a.what) ? coin({ ...s, ...(handy(s) ? { hand: s.season } : {}), site: { ...s.site, now: { what: a.what, until: s.day + BUILD[a.what].days } } }, 'made', -buildPrice(s, a.what)!) : s
     case 'plan': {
       if (!canPlan(s, a.what)) return s
       const { n, way } = s.site.plan[a.what], chosen = n === 1 ? a.way : way

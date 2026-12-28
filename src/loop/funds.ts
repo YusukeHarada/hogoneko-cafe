@@ -11,6 +11,8 @@ export const WARE: Record<Ware, { name: string; note: string; /** 作るお金�
 export const WARE_IDS = Object.keys(WARE) as Ware[]
 
 /** 医療費が足りない時に、病院が支払いを待ってくれるのは、この季節から、借りているお金がこの額になるまで。はじめの春は、町の人が持ち寄る */
+/** 夏から、季節に一つ、町の人が設備か建物を手伝ってくれる。借りがあっても頼めて、その分だけ安い */
+export const HANDY = { from: 1, off: .3 }
 export const LATE = { from: 1, max: 120 }
 
 /** 助成金。その季節に払った医療費の、半分まで。書類を書くのに、枠を一つ使う。少なすぎる時は、申し込めない */
