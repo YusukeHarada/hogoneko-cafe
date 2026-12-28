@@ -10,8 +10,9 @@ import { dayOf, fixOf, place, settledBy } from '../src/game/arrange.ts'
 import type { ApplicantId, CatId, TopicId } from '../src/data/types.ts'
 import { APPLICANT_IDS, TOPIC_IDS } from '../src/data/applicants.ts'
 import { MATCHES } from '../src/data/matches.ts'
+import { meeting } from '../src/data/meeting.ts'
 import { MOMENTS } from '../src/data/moments.ts'
-import { canNight, canRetest, canSelfAdopt, currentMoment, foundConcerns, knownCards, pairResult, heldApplicants, homeCats, money, newGame, offeredConditions, reportView, rescueChoices, step, trialRemaining } from '../src/game/engine.ts'
+import { canNight, canRetest, canSelfAdopt, currentMoment, heldApplicants, homeCats, money, newGame, offeredConditions, reportView, rescueChoices, step, trialRemaining } from '../src/game/engine.ts'
 import { endingLines, letterFor, letterTargets } from '../src/game/letters.ts'
 import { moneyAtDay30 } from '../src/game/rules.ts'
 import { parseSave } from '../src/game/save.ts'
@@ -34,13 +35,7 @@ function options(s: GameState): Action[] {
       ...(currentMoment(s, sc) === null ? next : []),
     ]
     case 'interview': {
-      if (sc.step === 'form') return [{ type: 'step', step: 'ask' }]
       const iv = s.interviews[sc.applicant]
-      const pairs = homeCats(s).flatMap((cat) => knownCards(s, cat).flatMap((card) => iv.asked.map((topic): Action => ({ type: 'pair', cat, card, topic }))))
-        .filter((a) => step(s, a) !== s)
-      if (sc.step === 'think') return [{ type: 'step', step: 'decide' }, ...pairs]
-      if (sc.step === 'ask') return [{ type: 'step', step: 'think' }, { type: 'step', step: 'decide' },
-        ...(iv.asked.length < 3 ? TOPIC_IDS.filter((t) => !iv.asked.includes(t)).map((topic): Action => ({ type: 'ask', topic })) : [])]
       return [
         ...homeCats(s).flatMap((cat): Action[] => {
           const t = offeredConditions(s, sc.applicant, cat).filter((c) => c.available).map((c) => c.concern.topic)
@@ -50,6 +45,7 @@ function options(s: GameState): Action[] {
         }),
         ...(sc.via === 'deadline' ? [{ type: 'lapse' } as Action] : [{ type: 'hold' } as Action]),
         { type: 'decline', reason: 0 },
+        ...(iv.asked.length < 3 ? TOPIC_IDS.filter((t) => !iv.asked.includes(t)).map((topic): Action => ({ type: 'ask', topic })) : []),
       ]
     }
     case 'sendoff': return (['blanket', 'scratcher', 'box'] as const).map((item) => ({ type: 'item', item }))
@@ -94,21 +90,9 @@ function play(script: {
     if (!sc && script.selfAdopt && canSelfAdopt(s)) a = { type: 'startSelf', cat: script.selfAdopt }
     if (sc?.type === 'interview') {
       const want = (script.ask?.[sc.applicant] ?? []).filter((t) => !s.interviews[sc.applicant].asked.includes(t))
-      if (sc.step === 'ask') a = want[0] ? { type: 'ask', topic: want[0] } : { type: 'step', step: 'decide' }
-      const plan = script.decide?.[sc.applicant]
-      if (sc.step === 'ask' && !want[0] && plan?.type === 'propose' && plan.conditions.length > 0) a = { type: 'step', step: 'think' }
-      if (sc.step === 'think') {
-        a = { type: 'step', step: 'decide' }
-        if (plan?.type === 'propose') {
-          const topic = plan.conditions.find((t) => !foundConcerns(s, sc.applicant, plan.cat).some((c) => c.topic === t))
-          const c = MATCHES[sc.applicant][plan.cat].concerns.find((x) => x.topic === topic)
-          const card = c && knownCards(s, plan.cat).find((k) => c.cards.includes(k))
-          if (c && card) a = { type: 'pair', cat: plan.cat, card, topic: c.topic }
-        }
-      }
       const say = script.decide?.[sc.applicant] ?? { type: 'decline', reason: 0 }
       // 物で整えることは、面談ではなく、相手の家で置く
-      if (sc.step === 'decide') a = say.type === 'propose' ? { ...say, conditions: say.conditions.filter((t) => !fixOf(sc.applicant, say.cat, t)) } : say
+      a = want[0] ? { type: 'ask', topic: want[0] } : say.type === 'propose' ? { ...say, conditions: say.conditions.filter((t) => !fixOf(sc.applicant, say.cat, t)) } : say
     }
     if (sc?.type === 'cat' && sc.showing === 'cue') {
       const m = currentMoment(s, sc)
@@ -264,7 +248,7 @@ describe('個別の場面', () => {
     expect(s.queue.map((q) => q.type)).toEqual(['formal'])
   })
   it('質問していない話題の条件は選べない', () => {
-    const s = play({}, (x) => x.scene?.type === 'interview' && x.scene.step === 'decide')
+    const s = play({}, (x) => x.scene?.type === 'interview')
     expect(step(s, trial('mugi', ['contact']))).toBe(s)
   })
   it('様子に合う行動だけが癖につながる。外しても、同じ様子をもう一度見られる', () => {
@@ -277,36 +261,39 @@ describe('個別の場面', () => {
     expect(s.clues).toHaveLength(2)
     expect(step(s, { type: 'next' }).scene).toBeNull()
   })
-  it('癖と話を重ねると、条件を付けられるようになる', () => {
-    const start = play({ ask: { miura: ['contact', 'home', 'cost'] } }, (x) => x.scene?.type === 'interview' && x.scene.step === 'decide')
-    expect(step(start, trial('mugi', ['contact']))).toBe(start)
-    let s = step(start, { type: 'step', step: 'think' })
-    s = step(s, { type: 'pair', cat: 'mugi', card: 'reach', topic: 'cost' })
-    s = step(s, { type: 'pair', cat: 'mugi', card: 'wait', topic: 'contact' })
-    s = step(s, { type: 'pair', cat: 'mugi', card: 'reach', topic: 'contact' })
-    expect(s.interviews.miura.pairs.map((p) => p.result)).toEqual(['none', 'near', 'hit'])
-    expect(step(s, { type: 'pair', cat: 'mugi', card: 'watch', topic: 'home' })).toBe(s)
-    s = step(s, { type: 'step', step: 'decide' })
+  it('猫の癖を知っていて、その話を聞くと、気づいて約束を頼める。どちらかだけでは、気づかない', () => {
+    const start = play({}, (x) => x.scene?.type === 'interview')
+    const s = (['cost', 'contact', 'absent'] as const).reduce((t, topic) => step(t, { type: 'ask', topic }), start)
     expect(offeredConditions(s, 'miura', 'mugi').map((o) => o.concern.condition)).toEqual(['触り方を約束する'])
     expect(step(s, trial('mugi', ['contact'])).scene?.type).toBe('sendoff')
+    expect(step(s, { type: 'ask', topic: 'home' })).toBe(s)
+    const strange = { ...s, clues: [] }
+    expect(offeredConditions(strange, 'miura', 'mugi')).toEqual([])
+    // 前の版で、癖と話を重ねて気づいたことは、残る
+    const old = { ...strange, interviews: { ...s.interviews, miura: { ...s.interviews.miura, pairs: [{ cat: 'mugi' as const, card: 'reach' as const, topic: 'contact' as const, result: 'hit' as const }] } } }
+    expect(offeredConditions(old, 'miura', 'mugi')).toHaveLength(1)
   })
-  it('知らない癖と、聞いていない話は使えない', () => {
-    const s = step(play({ ask: { saeki: ['absent'] } }, (x) => x.day === 5 && x.scene?.type === 'interview' && x.scene.step === 'decide'), { type: 'step', step: 'think' })
-    expect(step(s, { type: 'pair', cat: 'sumi', card: 'wait', topic: 'absent' })).toBe(s)
-    expect(step(s, { type: 'pair', cat: 'kohaku', card: 'paper', topic: 'future' })).toBe(s)
-    expect(step(s, { type: 'pair', cat: 'kohaku', card: 'watch', topic: 'absent' })).not.toBe(s)
+  it('会った時に猫が嫌がったことは、心配ごとの表に必ずある。約束してもらうと、見立てが変わる', () => {
+    for (const a of APPLICANT_IDS) for (const cat of CAT_IDS) {
+      const m = meeting(a, cat, []), all = MATCHES[a][cat].concerns
+      expect(m.text).not.toContain('{cat}')
+      if (m.feel === 'no') expect(all.some((c) => c.topic === 'contact' || c.topic === 'household')).toBe(true)
+      if (m.feel === 'like') expect(all.length).toBeLessThan(2)
+    }
+    expect([meeting('miura', 'mugi', []).says, meeting('miura', 'mugi', ['contact']).says]).toEqual(['合わなそう', '約束があれば、合いそう'])
   })
-  it('保留すると、一度だけ考え直せる', () => {
-    let s = play({ ask: { miura: ['cost', 'absent', 'future'] } }, (x) => x.scene?.type === 'interview' && x.scene.step === 'decide')
-    s = step(s, { type: 'step', step: 'think' })
-    for (const topic of ['cost', 'absent', 'future'] as const) s = step(s, { type: 'pair', cat: 'mugi', card: 'reach', topic })
-    expect(s.interviews.miura.triesLeft).toBe(0)
-    s = step(step(step(s, { type: 'step', step: 'decide' }), { type: 'hold' }), { type: 'next' })
-    s = step(s, { type: 'reply', applicant: 'miura' })
-    expect(s.interviews.miura.triesLeft).toBe(3)
-    s = step(step(s, { type: 'step', step: 'think' }), { type: 'pair', cat: 'mugi', card: 'wait', topic: 'cost' })
-    s = step(step(step(s, { type: 'step', step: 'decide' }), { type: 'hold' }), { type: 'reply', applicant: 'miura' })
-    expect(s.interviews.miura.triesLeft).toBe(2)
+  it('前の版で、面談の途中だった記録も、そのまま続けられる', () => {
+    const s = play({}, (x) => x.scene?.type === 'interview')
+    for (const at of ['form', 'ask', 'think', 'decide'] as const) {
+      const t = parseSave(JSON.stringify({ ...s, scene: { ...s.scene, step: at } }))!
+      expect(step(step(t, { type: 'ask', topic: 'contact' }), trial('mugi', ['contact'])).scene?.type).toBe('sendoff')
+    }
+  })
+  it('待ってもらう間に猫の癖が分かると、気づくことも増える', () => {
+    let s = step(play({}, (x) => x.scene?.type === 'interview'), { type: 'ask', topic: 'contact' })
+    s = step(step({ ...s, clues: [] }, { type: 'hold' }), { type: 'next' })
+    const back = (clues: GameState['clues']) => offeredConditions(step({ ...s, clues }, { type: 'reply', applicant: 'miura' }), 'miura', 'mugi').length
+    expect([back([]), back([{ kind: 'habit', cat: 'mugi', act: 'reach', withoutMugi: false }])]).toEqual([0, 1])
   })
   it('報告で条件を足すと、夜の時間を1回使う。残っていなければ選べない', () => {
     const at = play({ decide: { miura: trial('mugi') } }, (x) => x.scene?.type === 'report')
@@ -318,7 +305,6 @@ describe('個別の場面', () => {
   it('どの心配ごとにも、気づける札がある', () => {
     for (const a of APPLICANT_IDS) for (const cat of CAT_IDS) for (const c of MATCHES[a][cat].concerns) {
       expect(c.cards.length).toBeGreaterThan(0)
-      for (const card of c.cards) expect(pairResult(a, cat, card, c.topic)).toBe('hit')
     }
     for (const cat of CAT_IDS) expect(new Set(MOMENTS[cat].map((m) => m.right)).size).toBe(3)
   })

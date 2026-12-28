@@ -1,6 +1,6 @@
 import { expect } from 'vitest'
 import { OUT, SHOP_IDS, WAY_IDS } from '../src/loop/data.ts'
-import { canHost, farReady, nearNext, onTrial, cafeCats, civicCost, civics, postCats, canBuild, canBuy, catsAt, formalOf, introCats, isFair, crew, newFaces, onSale, openSeats, sites, readyCats, spare, stayCats, step, vetCats, type Action, type Loop } from '../src/loop/engine.ts'
+import { canHost, farReady, nearNext, onTrial, cafeCats, civicCost, civics, postCats, canBuild, canBuy, catsAt, formalOf, introCats, isFair, crew, newFaces, unsettled, onSale, openSeats, sites, readyCats, spare, stayCats, step, vetCats, type Action, type Loop } from '../src/loop/engine.ts'
 
 import { STAFF } from '../src/loop/staff.ts'
 
@@ -21,10 +21,11 @@ export function optionsOf(s: Loop): Action[] {
   if (sc?.k === 'stay' && !sc.way) return WAY_IDS.filter((w) => !s.cats[sc.cat]!.tried.includes(w) && s.cats[sc.cat]!.hint !== w).map((way) => ({ type: 'way', way }))
   if (sc?.k === 'meet' && !sc.said) return [{ type: 'reply', yes: true }, { type: 'reply', yes: true, both: true }, { type: 'reply', yes: false }, ...(sc.rival ? [{ type: 'reply', yes: true, to: 1 }, { type: 'reply', yes: true, both: true, to: 1 }] as Action[] : [])]
   if (sc?.k === 'fair' && sc.said.length < sc.families.length && introCats(s).length) return [null, ...introCats(s)].map((cat) => ({ type: 'intro', cat }))
+  if (sc?.k === 'visit' && sc.pick === null && s.cats[sc.cat]!.cool) return WAY_IDS.map((way): Action => ({ type: 'teach', way })).filter((a) => step(s, a) !== s)
   if ((sc?.k === 'civic' || sc?.k === 'visit') && sc.pick === null) return [{ type: 'say', pick: 0 }, { type: 'say', pick: 1 }]
   if (sc) return [{ type: 'close' }]
   if (s.phase === 'end') return [{ type: 'season' }]
-  if (s.phase === 'evening') return formalOf(s) ? [...(s.cats[formalOf(s)!]!.gap ? [] : [{ type: 'formal', yes: true } as Action, { type: 'formal', yes: true } as Action]), { type: 'formal', yes: false }, { type: 'formal', yes: false, back: true }] : [{ type: 'next' }, ...onSale(s).filter((g) => canBuy(s, g)).map((what): Action => ({ type: 'buy', what }))]
+  if (s.phase === 'evening') return formalOf(s) ? [...(unsettled(s.cats[formalOf(s)!]!) ? [] : [{ type: 'formal', yes: true } as Action, { type: 'formal', yes: true } as Action]), { type: 'formal', yes: false }, { type: 'formal', yes: false, back: true }] : [{ type: 'next' }, ...onSale(s).filter((g) => canBuy(s, g)).map((what): Action => ({ type: 'buy', what }))]
   const all = slotsOf(s)
   return all.length ? all : [{ type: 'rest', all: true }]
 }
@@ -50,7 +51,7 @@ export function day(s: Loop, roll: (n: number) => number, pick: (o: Action[]) =>
     s = step(s, { type: 'close' })
   }
   if (formalOf(s)) { const was = s; s = step(s, { type: 'next' }); expect(s).toBe(was) }
-  while (formalOf(s)) { const n = roll(12); s = step(s, { type: 'formal', yes: n > 1 && !s.cats[formalOf(s)!]!.gap, back: n === 0 }) }
+  while (formalOf(s)) { const n = roll(12); s = step(s, { type: 'formal', yes: n > 1 && !unsettled(s.cats[formalOf(s)!]!), back: n === 0 }) }
   s = step(s, { type: 'buy', what: SHOP_IDS[roll(SHOP_IDS.length)] })
   night?.(s)
   return step(s, { type: 'next' })

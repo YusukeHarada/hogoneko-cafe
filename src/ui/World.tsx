@@ -223,7 +223,6 @@ export function World({ held = null, onPut, s, view, free, ready, selected = nul
         {view.labels && view.time === 'day' && inHome.map((c) => { const [x, y] = iso(...c.at); return <g key={c.cat} className="actor" style={{ transform: `translate(${x}px, ${y}px)` }}><g className={c.roam ? `roam-${c.cat}` : ''}><g className={`mutter mutter-${c.cat}`}><Say text={MUTTERS.cats[c.cat]} at={[0, -46]} zoom={zoom} /></g></g></g> })}
         {view.mark && <Mark {...view.mark} zoom={zoom} />}
       </g>
-      {view.dream && <rect className="dream" width="100%" height="100%" />}
     </svg>
   )
 }

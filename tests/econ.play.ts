@@ -76,7 +76,7 @@ export function play(seed: number, b: Bot, seasons: number, watch?: (s: L) => vo
     } else if (s.scene) s = scene(s, b, r)
     else if (b.aim && E.canAim(s) && E.aimsOf(s.season).some((x) => !E.aimShut(s, x.k))) { const all = E.aimsOf(s.season).filter((x) => !E.aimShut(s, x.k)); s = E.step(s, { type: 'aim', k: (all.find((x) => !s.wins.some((w) => w.k === x.k && E.kindOf(w.season) === E.kindOf(s.season))) ?? all[r(all.length)]).k }) }
     else if (s.phase === 'day') { watch?.(s); s = E.step(s, choose(s, b, r)) }
-    else if (E.formalOf(s)) s = E.step(s, { type: 'formal', yes: !s.cats[E.formalOf(s)!]!.gap })
+    else if (E.formalOf(s)) s = E.step(s, { type: 'formal', yes: !E.unsettled(s.cats[E.formalOf(s)!]!) })
     else {
       for (const w of E.newFaces(s)) if (!STAFF[w].wage) s = E.step(s, { type: 'hire', who: w, yes: true })
       if (b.aim && E.nightOf(s)) s = E.step(s, { type: 'warm', yes: true })

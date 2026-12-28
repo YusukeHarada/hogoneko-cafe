@@ -17,12 +17,10 @@ export const ITEMS: Record<ItemId, { name: string; note: string }> = {
   box: { name: '空き箱', note: '猫のほうから入った箱。' },
 }
 
-/** 癖と話を重ねた時の返し */
+/** 面談で気づいたことの、続き */
 export const PAIRING = {
-  none: 'この二つは、ぶつからなさそうだ。',
-  near: 'この話は、どこか引っかかる。でも、選んだ癖とは別のことのようだ。',
   place: 'これは、家に行って、物の置き方で整えられそうだ。',
-  hard: '整えられないと知ったうえで託すか、別の道を選ぶか。',
+  hard: '前もって整えることは、できない。知ったうえで託すか、別の道を選ぶか。',
 }
 
 export const DECLINE_REASONS: { reason: string; path: string }[] = [
@@ -142,7 +140,6 @@ export const PAPERS_LATER = {
 /** 世界の中の、短いひとこと */
 export const MUTTERS = {
   cats: { mugi: 'なー', sumi: '……', kohaku: 'ん？' } as Record<CatId, string>,
-  ask: 'なんでしょう',
   answered: 'そうですね',
   formal: 'よろしくね',
   neighbor: 'あの子は？',

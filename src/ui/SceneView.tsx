@@ -9,7 +9,7 @@ import {
 import { REAL } from '../data/town.ts'
 import { MOMENTS } from '../data/moments.ts'
 import type { GoodsId } from '../data/rooms.ts'
-import type { CareAct, CatId } from '../data/types.ts'
+import type { CareAct } from '../data/types.ts'
 import {
   cardText, clueText, conditionName, currentMoment, foundConcerns, money, reportView, rescueChoices, trialById, trialRemaining, type CatScene, type ReportScene,
 } from '../game/engine.ts'
@@ -28,13 +28,13 @@ import { InterviewView } from './InterviewView.tsx'
 import { LaterView } from './LaterView.tsx'
 import { toTop } from './Sheet.tsx'
 
-interface Props { s: GameState; act: (a: Action) => void; restart: () => void; imagine: (cat: CatId | null) => void; held: GoodsId | null; setHeld: (g: GoodsId | null) => void }
+interface Props { s: GameState; act: (a: Action) => void; restart: () => void; held: GoodsId | null; setHeld: (g: GoodsId | null) => void }
 const CARE_ICONS: Record<CareAct, IconName> = { wait: 'wait', reach: 'hand', watch: 'eye' }
 
 const Lines = ({ lines }: { lines: string[] }) => <>{lines.map((l, i) => <p key={i}>{l}</p>)}</>
 const names = (cats: (keyof typeof CATS)[]) => cats.map((c) => CATS[c].name).join('と')
 
-export function SceneView({ s, act, restart, imagine, held, setHeld }: Props) {
+export function SceneView({ s, act, restart, held, setHeld }: Props) {
   const scene = s.scene!
   const next = (label = '続ける') => <button className="primary" onClick={() => act({ type: 'next' })}>{label}</button>
 
@@ -43,7 +43,7 @@ export function SceneView({ s, act, restart, imagine, held, setHeld }: Props) {
     case 'notice': return <><h1>{scene.title}</h1><Lines lines={scene.lines} />{next()}</>
     case 'neighbor': return <><h1>夕方の客</h1><Lines lines={NEIGHBOR} />{next()}</>
     case 'cat': return <CatView s={s} scene={scene} act={act} />
-    case 'interview': return <InterviewView s={s} scene={scene} act={act} imagine={imagine} />
+    case 'interview': return <InterviewView s={s} scene={scene} act={act} />
 
     case 'sendoff': return (
       <>

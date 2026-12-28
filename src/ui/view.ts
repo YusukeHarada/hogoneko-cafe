@@ -49,7 +49,6 @@ export interface View {
   /** 頭の上の吹き出し。言葉か、思い浮かべている猫 */
   says: { text?: string; cat?: CatId; at: [number, number] }[]
   labels: boolean
-  dream: boolean
   carrier: boolean
 }
 
@@ -108,10 +107,10 @@ export function houseStatus(s: GameState, a: ApplicantId): { text: string; trial
   return { text, trial }
 }
 
-export function viewOf(s: GameState, ui: { title?: boolean; spot?: Spot | null; imagined?: CatId | null } = {}): View {
+export function viewOf(s: GameState, ui: { title?: boolean; spot?: Spot | null } = {}): View {
   const home = CAT_IDS.filter((c) => s.places[c] === 'home' || s.places[c] === 'self')
   const tabbyHome = s.rescue === 'noda' || s.rescue === 'kataoka' ? s.rescue : null
-  const base: View = { newcomers: [], strays: [], rooms: false, cafe: false, kiji: s.rescue === 'accept' ? { at: [42, 62, 0], mood: s.tabby === null ? 'wary' : 'relaxed', size: 0.3 } : null, box: LIVING, cats: [], people: [], open: null, goods: {}, placing: false, time: 'day', mark: null, says: [], labels: false, dream: false, carrier: false }
+  const base: View = { newcomers: [], strays: [], rooms: false, cafe: false, kiji: s.rescue === 'accept' ? { at: [42, 62, 0], mood: s.tabby === null ? 'wary' : 'relaxed', size: 0.3 } : null, box: LIVING, cats: [], people: [], open: null, goods: {}, placing: false, time: 'day', mark: null, says: [], labels: false, carrier: false }
   const put = (cat: CatId, r: Reaction, at: P3, stamp = '', size = SIZE): PlacedCat => ({ cat, ...r, at, size, stamp, roam: false })
   const feature = (cat: CatId, r: Reaction, stamp = '') => put(cat, r, PROPS[r.prop], stamp)
   const resting = (except: CatId[] = []) => home.filter((c) => !except.includes(c)).map((c) => put(c, still('relaxed'), REST[c]))
@@ -181,11 +180,10 @@ export function viewOf(s: GameState, ui: { title?: boolean; spot?: Spot | null; 
 
     case 'interview': {
       const a = scene.applicant
-      if (scene.step === 'think' && ui.imagined) return { ...atHouse(a, [ui.imagined], still('normal')), dream: true, mark: { icon: 'cloud', at: above(a, 48) } }
       const wish = APPLICANTS[a].wish
       const here = s.places[wish] === 'home'
       return {
-        ...base, people: visitors(a, scene.step === 'ask'), says: [scene.step === 'ask' ? { text: s.interviews[a].asked.length ? MUTTERS.answered : MUTTERS.ask, at: iso(98, 30, 61) } : { cat: wish, at: iso(98, 30, 61) }],
+        ...base, people: visitors(a, s.interviews[a].asked.length > 0), says: [s.interviews[a].asked.length ? { text: MUTTERS.answered, at: iso(98, 30, 61) } : { cat: wish, at: iso(98, 30, 61) }],
         cats: [...resting(here ? [wish] : []), ...(here ? [put(wish, still(wish === 'sumi' ? 'wary' : 'normal'), [78, 66, 0])] : [])],
       }
     }
