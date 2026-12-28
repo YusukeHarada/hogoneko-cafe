@@ -16,7 +16,7 @@ boxes |= {f'p-{w}': (20, -36, 104, 98) for w in P if w not in SEATED} | {f's-{w}
 boxes |= {f'{c}-{m}': (0, -45, 260, 210) for c in COATS for m in ('normal', 'blink', 'relaxed', 'wary', 'asleep', 'normaltail', 'relaxedtail')}
 boxes |= {f'{c}-{m}': (0, -65, 260, 250) for c in LOOP for m in POSES}
 # 手術を済ませた、町の猫。耳の先を、桜の花びらの形に切る。値は、元の絵と、耳の先の位置
-EAR = {'town-1': ('kijishiro', 'normal', 344, 46), 'town-2': ('chashiro', 'relaxed', 364, 143), 'town-3': ('sabi', 'normal', 343, 46)}
+EAR = {'town-1': ('kijishiro', 'normal', 358, 34), 'town-2': ('chashiro', 'relaxed', 376, 127), 'town-3': ('sabi', 'normal', 358, 34)}
 def tipped(cat, pose, x, y):
     im = Image.open(f'{src}/{cat}-{pose}tail.png').convert('RGBA')
     im.alpha_composite(Image.open(f'{src}/{cat}-{pose}.png').convert('RGBA'))
@@ -35,7 +35,7 @@ for name, (cx, cy, w, h) in boxes.items():
         continue
     im = tipped(*EAR[name]) if name in EAR else Image.open(f).convert('RGBA')
     k = im.width / w
-    solid = name in ('ground', 'far')
+    solid = name in ('ground', 'ground-spring', 'far')
     a = im.getchannel('A').point(lambda v: max(0, v - 10) * 255 // 245)
     if not solid:             # 右へ伸びる影が、枠の所で切れて見えないようにする
         v = np.asarray(a).astype(float)
@@ -44,7 +44,7 @@ for name, (cx, cy, w, h) in boxes.items():
         a = Image.fromarray(v.astype('uint8'))
     im.putalpha(a)
     l, t, r, b = (0, 0, im.width, im.height) if solid else a.getbbox()
-    if name == 'ground':      # ふちを、遠くの絵へなじませる
+    if name.startswith('ground'):      # ふちを、遠くの絵へなじませる
         n = 70
         X = np.minimum(np.arange(im.width), np.arange(im.width)[::-1])
         Y = np.minimum(np.arange(im.height), np.arange(im.height)[::-1])
@@ -52,7 +52,7 @@ for name, (cx, cy, w, h) in boxes.items():
         im.putalpha(Image.fromarray((q * 255).astype('uint8')))
     if name == 'far':
         im = im.convert('RGB')
-    im.crop((l, t, r, b)).save(f'{out}/{name}.webp', quality=55 if name in ('ground', 'far') else 78 if solid else 84, alpha_quality=80, method=6)
+    im.crop((l, t, r, b)).save(f'{out}/{name}.webp', quality=55 if name in ('ground', 'ground-spring', 'far') else 78 if solid else 84, alpha_quality=80, method=6)
     total += os.path.getsize(f'{out}/{name}.webp')
     table[name] = [round(v, 2) for v in (cx - w / 2 + l / k, cy - h / 2 + t / k, (r - l) / k, (b - t) / k)]
 json.dump(table, open(f'{root}/src/ui/art.json', 'w'), separators=(',', ':'))

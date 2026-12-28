@@ -103,9 +103,9 @@ export function fluffs(s: Loop): Fluff[] {
 /** ふた付きのごみ箱。集めた毛は、すぐ捨てる */
 const BIN = iso(151, 90)
 const REACH = 17
-const Bin = () => <g transform={`translate(${BIN[0]} ${BIN[1]})`}><ellipse cy="1" rx="7" ry="3" fill="#26332f" opacity=".25" /><path d="M-5-11L-4.500 0Q0 2 4.500 0L5-11Z" fill="#7fa79a" /><ellipse cy="-11" rx="5.500" ry="2.600" fill="#3f7565" /></g>
+const Bin = () => <g transform={`translate(${BIN[0]} ${BIN[1]})`}><ellipse cy="1" rx="7" ry="3" fill="#56392a" opacity=".25" /><path d="M-5-11L-4.500 0Q0 2 4.500 0L5-11Z" fill="#79c2b8" /><ellipse cy="-11" rx="5.500" ry="2.600" fill="#3f9c80" /></g>
 const Mark = ({ at, icon, text, label, onSelect }: { at: [number, number]; icon: IconName; text: string; label: string; onSelect: () => void }) => (
-  <g transform={`translate(${at[0].toFixed(1)} ${at[1].toFixed(1)})`}><Hit label={label} selected={false} onSelect={onSelect}><g className="bob"><rect x={-(text.length * 4 + 13)} y="-11" width={text.length * 8 + 26} height="19" rx="9.500" className="bubble" /><g transform={`translate(${-(text.length * 4 + 7)} -7.500) scale(.5)`} color="#245447"><IconPath name={icon} /></g><text className="word" x="7" y="1.500">{text}</text></g></Hit></g>
+  <g transform={`translate(${at[0].toFixed(1)} ${at[1].toFixed(1)})`}><Hit label={label} selected={false} onSelect={onSelect}><g className="bob"><rect x={-(text.length * 4 + 13)} y="-11" width={text.length * 8 + 26} height="19" rx="9.500" className="bubble" /><g transform={`translate(${-(text.length * 4 + 7)} -7.500) scale(.5)`} color="#1f6e56"><IconPath name={icon} /></g><text className="word" x="7" y="1.500">{text}</text></g></Hit></g>
 )
 
 export type Spot = { k: 'cat'; cat: Cat } | { k: 'calls' } | { k: 'letters' }
@@ -272,19 +272,19 @@ export function LoopWorld({ s, free, ready, room, focus, onSpot, step, beat, swe
     <svg ref={svg} className={`world day${ready ? ' ready' : ''}`} role="group" aria-label={visit ? `${FAMILIES[s.cats[visit.cat]!.family!].name}の家` : inRoom ? '駅前の小さな部屋' : civic ? (civic.act === 'school' ? '学校の図書室' : '町の集会所') : fair ? '町の集会所。譲渡会' : hasCafe(s) ? '保護施設と、奥に猫カフェ' : '保護施設。奥の部屋は、準備中'} onPointerDown={(e) => { if (sweeping) { last.current = null; rub(e) } }} onPointerMove={(e) => { if (sweeping && (e.buttons || e.pointerType === 'touch')) rub(e) }} onPointerUp={stop} onPointerCancel={stop}>
       <g ref={camera} className={aside ? '' : 'camera'} style={{ transform: `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${zoom.toFixed(3)})` }}>
         {visit ? <g transform={`translate(${FAIR_AT.join(' ')})`} pointerEvents="none">
-          <rect x="-3000" y="-3000" width="6000" height="6000" fill="#d6d3c4" />
+          <rect x="-3000" y="-3000" width="6000" height="6000" fill="#efd9ab" />
           <Art name={FAMILY_IDS.indexOf(s.cats[visit.cat]!.family!) % 2 ? 'loop-house2' : 'loop-house'} />
           {athome.map((x) => x.node)}
         </g> : inRoom ? <g transform={`translate(${FAIR_AT.join(' ')})`} pointerEvents="none">
-          <rect x="-3000" y="-3000" width="6000" height="6000" fill="#cdd8c6" />
+          <rect x="-3000" y="-3000" width="6000" height="6000" fill="#bfe0a4" />
           <Art name="loop-branch" />
           {inRoomNow.map((x) => x.node)}
         </g> : civic ? <g transform={`translate(${FAIR_AT.join(' ')})`} pointerEvents="none">
-          <rect x="-3000" y="-3000" width="6000" height="6000" fill="#c9d8bd" />
+          <rect x="-3000" y="-3000" width="6000" height="6000" fill="#bfe0a4" />
           <Art name={civic.act === 'school' ? 'loop-class' : 'loop-fair'} />
           {rowOf(civic.act, civic.round).map(([look, x, y]) => (look === 'carrier' ? <At key={`${x}-${y}`} x={x} y={y}><g transform="scale(.52)"><Art name="carrier" /></g></At> : <Folk key={look} look={look} x={x} y={y} glad={civic.pick !== null && look[0] === 's'} />))}
         </g> : fair ? <g transform={`translate(${FAIR_AT.join(' ')})`}>
-          <rect x="-3000" y="-3000" width="6000" height="6000" fill="#c9d8bd" />
+          <rect x="-3000" y="-3000" width="6000" height="6000" fill="#bfe0a4" />
           <Art name="loop-fair" />
           {photos.map((c, i) => <At key={c} x={52 + i * 26} y={1} z={27}><g transform="scale(.18)"><rect x="-52" y="-52" width="104" height="112" rx="6" fill="#fff" /><Head cat={c} x={0} y={0} /></g></At>)}
           {[0, 1, 2, 3].map((i) => <g key={i}>{there[i] && <At x={34 + i * 34} y={39}><Puss cat={there[i]} shape={fair.said.at(-1)?.cat === there[i] ? 'rub' : i % 2 ? 'relaxed' : 'normal'} /></At>}{there[i] && <At x={20 + i * 34} y={24}><Art name="loop-pen" /></At>}</g>)}
@@ -294,7 +294,7 @@ export function LoopWorld({ s, free, ready, room, focus, onSpot, step, beat, swe
           {fair.families.filter((f) => f !== turnNow)[2] && <Group family={fair.families.filter((f) => f !== turnNow)[2]} x={queue[2][0]} y={queue[2][1]} />}
         </g> : <>
           <g pointerEvents="none">
-            <g transform="translate(0 20)" className={kindOf(s.season) === 3 ? 'winter' : ''}><Ground />{(['saeki', 'miura', 'noda'] as const).map((a) => <At key={a} x={LOTS[a].x} y={LOTS[a].y}><Art name={`${a}-lit`} /></At>)}{TOWN_CATS.slice(0, s.goods.town * 2).map(([look, x, y]) => <At key={`${x}${y}`} x={x} y={y}><g transform={`scale(${CAT}) translate(-120 -162)`}><Art name={look} /></g></At>)}</g>
+            <g transform="translate(0 20)" className={kindOf(s.season) === 3 ? 'winter' : ''}><Ground spring={kindOf(s.season) === 0} />{(['saeki', 'miura', 'noda'] as const).map((a) => <At key={a} x={LOTS[a].x} y={LOTS[a].y}><Art name={`${a}-lit`} /></At>)}{TOWN_CATS.slice(0, s.goods.town * 2).map(([look, x, y]) => <At key={`${x}${y}`} x={x} y={y}><g transform={`scale(${CAT}) translate(-120 -162)`}><Art name={look} /></g></At>)}</g>
             <Art name="loop-room" />
             {catsAt(s, 'home').sort((a, b) => s.cats[a]!.since - s.cats[b]!.since).slice(-20).map((c, i) => <At key={c} x={44 + (i % 10) * 6.5} y={1} z={42 + Math.floor(i / 10) * 8}><g transform="scale(.066)"><circle r="46" fill="#fff" /><Head cat={c} x={0} y={0} /></g></At>)}
             <At x={6} y={1} z={48}><Bunting s={s} /></At>
@@ -305,7 +305,7 @@ export function LoopWorld({ s, free, ready, room, focus, onSpot, step, beat, swe
             {sweeping && <g className="dust">{dust.map((f, i) => <g key={i} className={swept.has(i) ? 'gone' : ''} style={{ transform: swept.has(i) ? `translate(${BIN[0]}px, ${BIN[1] - 11}px) scale(.3)` : `translate(${f.x.toFixed(1)}px, ${f.y.toFixed(1)}px)` }}><image href={tuftArt(f.cat, i % 4)} x="-12" y="-12" width="24" height="24" transform={`rotate(${f.turn.toFixed(0)}) scale(${(f.r / 5).toFixed(2)})`} /></g>)}</g>}
             {inCafe.map((x) => x.node)}
             <Art name="loop-wall" /><g ref={door}><Art name="loop-door" /></g>
-            {!hasCafe(s) && !sc && !focus && <At x={62} y={46}><rect x="-34" y="-11" width="68" height="19" rx="4" fill="#245447" /><text className="word" y="1.500" style={{ fill: '#fff' }}>カフェ準備中</text></At>}
+            {!hasCafe(s) && !sc && !focus && <At x={62} y={46}><rect x="-34" y="-11" width="68" height="19" rx="4" fill="#1f6e56" /><text className="word" y="1.500" style={{ fill: '#fff' }}>カフェ準備中</text></At>}
           </g>
           {cells([0, 1, 2, 3])}
           {s.goods.hall > 0 && <g pointerEvents="none"><Art name="loop-beds" /></g>}

@@ -18,16 +18,16 @@ export const sizeOf = (cat: Look): number => (cat in POOL && POOL[cat as PoolCat
 /** 絵の猫の大きさを、箱庭の寸法に合わせる */
 const FIT = 0.82
 /** 体が小さい猫は、顔の位置も低い */
-const FACE: Partial<Record<Look, [number, number, number]>> = { kohaku: [10, -89, 0.8], hachi: [11, -100, 0.9], yuzu: [11, -100, 0.9] }
+const FACE: Partial<Record<Look, [number, number, number]>> = { kohaku: [5, -70, 0.8], hachi: [5, -79, 0.9], yuzu: [5, -79, 0.9] }
 
 /** 顔だけを丸く切り抜く。中心が (x, y)、半径は約 38 */
 export function Head({ cat, x, y }: { cat: Look; x: number; y: number }) {
   const clip = useId()
-  const [cx, cy, k] = FACE[cat] ?? [12, -111, 1]
+  const [cx, cy, k] = FACE[cat] ?? [6, -88, 1]
   return (
     <g transform={`translate(${x} ${y})`}>
       <clipPath id={clip}><circle r="38" /></clipPath>
-      <g clipPath={`url(#${clip})`}><g transform={`scale(${0.98 / k}) translate(${-cx} ${-cy})`}><Art name={`${lookOf(cat)}-normal`} /></g></g>
+      <g clipPath={`url(#${clip})`}><g transform={`scale(${0.74 / k}) translate(${-cx} ${-cy})`}><Art name={`${lookOf(cat)}-normal`} /></g></g>
     </g>
   )
 }
