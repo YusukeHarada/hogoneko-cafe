@@ -38,6 +38,8 @@ export const SHY_AWAY = '{cat}は、キャリーの奥へ下がって、出て�
 export const FEELS: Record<Feel, string> = { like: '合いそう', ok: 'まだ、分からない', no: '合わなそう' }
 /** 慣れると分かる、猫の好みと苦手 */
 export const LIKE: Record<Way, string> = { still: '黙って、隣に座る人が好き', hand: '手を出して、なでてくれる人が好き', toy: '羽根で、遊んでくれる人が好き' }
+/** カフェで見せる、好みの分かるしぐさ */
+export const HINT: Record<Way, string> = { still: '{cat}は、人の隣の、空いた席を見ている。', hand: '{cat}は、人の指先に、鼻を近づけてくる。', toy: '{cat}は、揺れる鞄の紐から、目を離さない。' }
 export const HATE: Record<Way, string> = { still: '見ているだけの人には、近づかない', hand: '急に出された手は、苦手', toy: '目の前で物を振られるのは、苦手' }
 export const taste = (c: Cat): string => `${LIKE[likeOf(c)]}。${HATE[hateOf(c)]}`
 

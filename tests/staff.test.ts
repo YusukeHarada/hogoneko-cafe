@@ -101,6 +101,7 @@ describe('手伝ってくれる人', () => {
   it('自分でした仕事とは重ならず、一緒にした日の分だけ、お給料を払う', () => {
     let s = base(['miyamoto'])
     s = E.step(s, { type: 'cafe', cats: E.cafeCats(s).slice(0, 1) })
+    s = E.step(s, { type: 'host', way: 'still' })
     const coins = s.coins
     s = rest(E.step(s, { type: 'close' }))
     expect(s.phase).toBe('evening')
