@@ -2,7 +2,7 @@
 @font-face { font-family: "Neko Round"; font-weight: 700 900; font-display: swap; src: url("/font/round-800.woff2") format("woff2"); }
 :root {
   color-scheme: light;
-  --ink: #56392a; --sub: #7a5b47; --bg: #fff3d6; --card: #fffcf2; --line: #a87b49; --soft: #f1d9a9; --lip: #e3c48e; --pick: #d9f0df; --note: #ffe5b0;
+  --ink: #56392a; --sub: #7a5b47; --bg: #fff3d6; --card: #fffcf2; --line: #a87b49; --soft: #f4dfb6; --lip: #e3c48e; --pick: #d9f0df; --note: #ffe5b0;
   --main: #1f6e56; --deep: #164f3d; --round: "Neko Round", "Hiragino Maru Gothic ProN", "Zen Maru Gothic", "Kosugi Maru", "Hiragino Sans", "Noto Sans JP", sans-serif;
 }
 * { box-sizing: border-box; min-width: 0; }
