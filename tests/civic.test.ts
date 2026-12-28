@@ -179,7 +179,7 @@ describe('トライアル先を訪ねる', () => {
     const s = calm(sent([['mugi', 'aoki']])), night = (t: E.Loop): E.Loop => ({ ...later(t, 2), phase: 'evening' })
     const ends = [go(s, 'mugi', 0), go(s, 'mugi', 1), E.step(s, { type: 'rest' })].map(night)
     for (const back of [false, true]) for (const yes of [true, false]) {
-      const [a, b, c] = ends.map((t) => { expect(E.formalOf(t)).toBe('mugi'); const { cats, coins, letters } = E.step(t, { type: 'formal', yes, back }); return JSON.stringify({ cats, coins, letters }) })
+      const [a, b, c] = ends.map((t) => { expect(E.formalOf(t)).toBe('mugi'); const { cats, coins, letters } = E.step(t, { type: 'formal', yes, back }); return JSON.stringify({ cats: { ...cats, mugi: { ...cats.mugi, told: null } }, coins, letters }) })
       expect(a).toBe(b); expect(a).toBe(c)
     }
   })

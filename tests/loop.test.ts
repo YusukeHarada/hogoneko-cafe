@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CAT_IDS, CATS, FAMILIES, FAMILY_IDS, KNOWN, FINALE, seasonOf, TURNS, type Cat } from '../src/loop/data.ts'
-import { answerOf, billOf, needsOf, fromBefore, hasCafe, openCafe, type Origin, afterOf, ahead, byPhoto, cafeCats, catsAt, dice, formalOf, goes, inHall, isFair, mateOf, morning, newLoop, replyOf, spare, step, talkOf, tired, type Loop } from '../src/loop/engine.ts'
+import { castFor, seasonIn, answerOf, billOf, needsOf, fromBefore, hasCafe, openCafe, type Origin, afterOf, ahead, byPhoto, cafeCats, catsAt, dice, formalOf, goes, inHall, isFair, mateOf, morning, newLoop, replyOf, spare, step, talkOf, tired, type Loop } from '../src/loop/engine.ts'
 import { HOMES, NEW } from '../src/loop/more.ts'
 import { POOL } from '../src/loop/pool.ts'
 import { validLoop } from '../src/loop/save.ts'
@@ -31,7 +31,7 @@ describe('保護施設の一日', () => {
     for (let seed = 1; seed <= 160; seed++) {
       const roll = dice(seed, 9, 9)
       const from = ORIGINS[seed % ORIGINS.length]
-      let s = newLoop(seed * 31, from)
+      let s = newLoop(seed * 31, from, seed % 2 ? castFor(seed * 31) : undefined)
       while (s.day < 260) {
         if (s.phase === 'end') { lengths[s.season].push(s.day - s.starts[s.season]); if (s.season === FINALE) break; const n = s.season ? step(s, { type: 'season' }) : openCafe(s, seed % 2 ? ['park', 'lease'] : []); if (n === s) break; expect(n.goods).toEqual(s.goods); expect(n.notes.length).toBeGreaterThanOrEqual(s.notes.length); s = n }
         if (s.over) overs++
@@ -42,13 +42,13 @@ describe('保護施設の一日', () => {
         const cells = catsAt(s, 'cell').filter((c) => c !== 'arare' || !mateOf(s, c)), beds = [...inHall(s), ...catsAt(s, 'trial')]
         for (const room of [cells, beds]) { const spots = room.map((c) => s.cats[c]!.spot); expect(new Set(spots).size).toBe(spots.length) }
         // 一つの家に迎えるのは、一つの季節に一匹。きょうだいだけは、二匹一緒でもいい
-        for (const n of [0, 1, 2]) { const homes = catsAt(s, 'trial', 'home').filter((c) => seasonOf(c) === n && !fromBefore(s, c) && !(c === 'arare' && s.cats.goma!.family === s.cats.arare!.family)).map((c) => s.cats[c]!.family); expect(new Set(homes).size).toBe(homes.length) }
+        for (const n of [0, 1, 2]) { const homes = catsAt(s, 'trial', 'home').filter((c) => seasonIn(s, c) === n && !fromBefore(s, c) && !(c === 'arare' && s.cats.goma!.family === s.cats.arare!.family)).map((c) => s.cats[c]!.family); expect(new Set(homes).size).toBe(homes.length) }
         expect(validLoop(s)).toBe(true)
       }
       expect([s.phase, s.season]).toEqual(['end', 2])
       expect(catsAt(s, 'home')).toHaveLength(16 + from.elders.length + from.gone.length)
       if (s.cats.goma!.family === s.cats.arare!.family) together++; else apart++
-      if (CAT_IDS.some((c) => seasonOf(c) > 0 && CAT_IDS.some((d) => s.cats[d] && seasonOf(d) < seasonOf(c) && s.cats[d]!.family === s.cats[c]!.family))) twice++
+      if (CAT_IDS.some((c) => s.cats[c] && seasonIn(s, c) > 0 && CAT_IDS.some((d) => s.cats[d] && seasonIn(s, d) < seasonIn(s, c) && s.cats[d]!.family === s.cats[c]!.family))) twice++
     }
     for (const l of lengths) expect(Math.max(...l)).toBeLessThan(95)
     // きょうだいの一緒と別々、二匹目を迎える家、しばらくの預かりは、どれも起きる

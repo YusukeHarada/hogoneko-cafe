@@ -124,7 +124,8 @@ describe('通しで遊ぶ', () => {
     const funds = new Set<number>()
     for (let seed = 0; seed < 3000; seed++) {
       const pick = sequence(seed)
-      let s = newGame()
+      // 半分は決まった順、半分は、始めるたびに変わる順
+      let s = newGame(seed % 2 ? seed : undefined)
       let n = 0
       // 第1章は3000通り、第2章からの続きは、そのうち200通り
       const stop = seed % 15 === 0 ? (x: GameState) => x.scene?.type === 'album' : (x: GameState) => x.scene?.type === 'later'
@@ -278,7 +279,7 @@ describe('個別の場面', () => {
       const m = meeting(a, cat, []), all = MATCHES[a][cat].concerns
       expect(m.text).not.toContain('{cat}')
       if (m.feel === 'no') expect(all.some((c) => c.topic === 'contact' || c.topic === 'household')).toBe(true)
-      if (m.feel === 'like') expect(all.length).toBeLessThan(2)
+      if (m.feel === 'like') expect(all.filter((c) => c.topic !== 'future').length).toBeLessThan(2)
     }
     expect([meeting('miura', 'mugi', []).says, meeting('miura', 'mugi', ['contact']).says]).toEqual(['合わなそう', '約束があれば、合いそう'])
   })

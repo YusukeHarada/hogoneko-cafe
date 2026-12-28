@@ -7,19 +7,21 @@ import { lookOf } from '../ui/CatArt.tsx'
 import { Icon, type IconName } from '../ui/Icon.tsx'
 import type { Free } from '../ui/World.tsx'
 import { AimCard, AimEnd, AimNews, AimPick, Flags } from './Aims.tsx'
-import { CAME, CATS, COINS, FAMILIES, FINALE, LAST, LAST_DAY, OUT, PREP, SEASONS, STAGE_SHORT, TEXT, TURNS, WAY_IDS, WAYS, yen, type Cat, type FamilyId } from './data.ts'
-import { duesOf, readyCoins, farReady, guestsOf, nearDone, nearMax, nearNext, fee, needNext, ahead, answerOf, askedOf, feels, unsettled, billOf, grantOf, sick, asksLeft, away, byPhoto, cafeCats, canBuild, canBuy, canPlan, madeOf, castOf, catsAt, firstDay, hiring, nightOf, canAim, finished, fromBefore, formalOf, handed, hasCafe, headline, introCats, isFair, kindOf, known, lentDays, lentPay, lively, mateOf, mySkill, namesOf, newFaces, onDuty, dutyOf, partner, civicCost, civics, onSale, onTrial, pairOf, postCats, readyCats, rounds, replyOf, siteLevel, sites, skillOf, spare, stayCats, tired, toFair, vetCats, vetCost, waiting, type Action, type Loop } from './engine.ts'
+import { CAME, CATS, COINS, FAMILIES, FINALE, LAST, LAST_DAY, LAST_SAY, OUT, PREP, SEASONS, STAGE_SHORT, TEXT, TURNS, WAY_IDS, WAYS, yen, type Cat, type FamilyId } from './data.ts'
+import { treatOf, uneasy, duesOf, readyCoins, farReady, guestsOf, nearDone, nearMax, nearNext, fee, needNext, ahead, answerOf, askedOf, feels, unsettled, billOf, grantOf, sick, asksLeft, away, byPhoto, cafeCats, canBuild, canBuy, canPlan, madeOf, castOf, catsAt, firstDay, hiring, nightOf, canAim, finished, fromBefore, formalOf, handed, hasCafe, headline, introCats, isFair, kindOf, known, lentDays, lentPay, lively, mateOf, mySkill, namesOf, newFaces, onDuty, dutyOf, partner, civicCost, civics, onSale, onTrial, pairOf, postCats, readyCats, rounds, replyOf, siteLevel, sites, skillOf, spare, stayCats, tired, toFair, vetCats, vetCost, waiting, type Action, type Loop } from './engine.ts'
 import { Facility, Gain, Ledger, Season } from './Site.tsx'
 import { JOB, MINE, MINE_NOTE, SAID, STAFF, type Job } from './staff.ts'
 import { ASKS } from './visit.ts'
-import { COOL, DOES, FEELS, GO_HOME, LOVE, mannerOf, NOT_YET, REACTS, taste, TEACH } from './heart.ts'
+import { COOL, DOES, FEELS, GO_HOME, LOVE, mannerOf, NOT_YET, reactOf, taste, TEACH } from './heart.ts'
 import { TOPICS, type Need } from './more.ts'
 import { ACT_IDS, BRANCH, CIVIC, ROUNDS, rowOf, STAYS } from './civic.ts'
 import { Start, Team } from './Team.tsx'
 import { dated, Dated, Face, Who, nameOf, Records } from './Records.tsx'
+import { useAnswer, useSettle } from '../ui/touch.ts'
 import { fluffs, LoopWorld, type Spot } from './LoopWorld.tsx'
 
-const SPEED = { open: 1000, cat: 1600, come: 1600, glad: 1300, idle: 1200 }
+/** 文を読む間。長い文ほど、ゆっくり */
+const readFor = (text: string): number => 1000 + text.length * 55
 type Menu = 'stay' | 'letters' | 'calls' | 'cafe' | 'team' | 'out' | 'branch' | 'homes' | 'site' | 'me' | 'near' | 'aim' | 'far' | null
 /** 同じ家へ行く、きょうだい */
 
@@ -67,28 +69,33 @@ export function LoopApp({ s, act: send, leave, openBook, toTitle, failed }: Prop
   const close = () => { act({ type: 'close' }); setIndex(0); setSwept(new Set()); setFast(false) }
   useEffect(() => {
     if (!playing) return
-    const t = setTimeout(() => setIndex(index + 1), SPEED[cafe.steps[index].kind] * (fast ? .3 : 1))
+    const t = setTimeout(() => setIndex(index + 1), readFor(cafe.steps[index].text) * (fast ? .3 : 1))
     return () => clearTimeout(t)
   }, [playing, index, fast])
   const onSpot = (x: Spot) => { if (x.k === 'cat') { setMenu(null); setCat(x.cat) } else { setCat(null); setMenu(x.k) } }
 
   const page = hiring(s) ? 'start' : s.scene ? `${s.scene.k}${s.scene.k === 'fair' ? s.scene.said.length : ''}` : `${s.phase}${s.used}${menu}${cat}`
-  useEffect(() => { panel.current?.querySelector('.sheet-body')?.scrollTo(0, 0) }, [page])
+  const first = useRef(true)
+  // 画面が変わると、押したボタンは消える。読み上げと、キーボードの続きを、新しい画面から始める
+  useEffect(() => { panel.current?.querySelector('.sheet-body')?.scrollTo(0, 0); if (first.current) first.current = false; else if (!document.querySelector('dialog[open]')) panel.current?.focus({ preventScroll: true }) }, [page])
+  const asked = s.scene?.k === 'meet' ? askedOf(s.scene).length : 0
+  useAnswer(asked)
+  const calm = useSettle(`${page}${s.day}${asked}${formalOf(s) ?? ''}${sweeping}`)
   return (
     <div className="game loop">
       {free && <LoopWorld s={s} free={free} ready={ready} room={menu === 'branch' && !s.scene && s.phase === 'day'} focus={cat} onSpot={s.phase === 'day' && !s.scene && menu !== 'branch' && !hiring(s) ? onSpot : null} step={playing ? cafe.steps[index] : null} beat={index} sweeping={sweeping} swept={swept} setSwept={setSwept} />}
       <header className="hud">
         <div className="chip"><Dated s={s} /></div>
-        <button className="chip" aria-label={`お金、${yen(s.coins)}${s.debt ? `。あとで返すお金が、${yen(s.debt)}` : ''}。施設を見る`} disabled={s.phase !== 'day' || !!s.scene || !s.team.picked} onClick={() => { setCat(null); setMenu('site') }}><Icon name="coin" /><div><small>{s.debt ? '返す分あり ›' : '施設 ›'}</small><strong>{yen(s.coins)}</strong></div></button>
+        <button className="chip" aria-label={`お金、${yen(s.coins)}${s.debt ? `。あとで返すお金が、${yen(s.debt)}` : ''}。施設を見る`} disabled={s.phase !== 'day' || !!s.scene || !s.team.picked} onClick={() => { setCat(null); setMenu('site') }}>{!s.debt && <Icon name="coin" />}<div>{s.debt ? <><strong>{yen(s.coins)}</strong><small>返済 {yen(s.debt)}</small></> : <><small>施設 ›</small><strong>{yen(s.coins)}</strong></>}</div></button>
         <div className="chip"><div><small>個室</small><strong>空き{Math.max(0, spare(s).cell)}</strong></div></div>
         <button className="chip" onClick={() => setDialog('book')}><strong>記録</strong></button>
         <button className="chip" aria-label="遊び方" onClick={() => setDialog('help')}><strong>？</strong></button>
       </header>
       <div key={s.day} className="dayturn" aria-hidden="true"><span>{dated(s)}</span></div>
-      <main className="panel" ref={panel} tabIndex={-1}>
+      <main className="panel" ref={panel} tabIndex={-1} onClickCapture={calm}>
         <div className="sheet"><div className="sheet-body">
           {failed && <p className="warn">この環境では記録を残せません。閉じると最初からになります。</p>}
-          {cafe ? (playing ? <Playing step={cafe.steps[index]} fast={fast} setFast={setFast} /> : <Sweep s={s} done={swept.size >= total} all={() => setSwept(new Set(Array.from({ length: total }, (_, i) => i)))} close={close} />)
+          {cafe ? (playing ? <Playing step={cafe.steps[index]} fast={fast} setFast={setFast} next={() => setIndex(index + 1)} skip={() => setIndex(cafe.steps.length)} /> : <Sweep s={s} done={swept.size >= total} all={() => setSwept(new Set(Array.from({ length: total }, (_, i) => i)))} close={close} />)
             : s.scene ? <SceneView key={page} s={s} act={act} close={close} />
               : s.phase === 'evening' ? <Evening s={s} act={send} />
                 : s.phase === 'end' ? <Ending s={s} go={() => act({ type: 'season' })} leave={leave} book={() => setDialog('book')} />
@@ -109,7 +116,10 @@ export function LoopApp({ s, act: send, leave, openBook, toTitle, failed }: Prop
 }
 
 const Tile = ({ icon, title, note, onClick }: { icon: IconName; title: string; note: string; onClick: () => void }) => <button className="tile" onClick={onClick}><Icon name={icon} /><span><strong>{title}</strong><small>{note}</small></span></button>
+/** 朝に、開いたまま見せる知らせの数。大事な順 */
+const NEWS_SHOWN = 3
 function Morning({ s, act, setMenu }: { s: Loop; act: (a: Action) => void; setMenu: (m: Menu) => void }) {
+  const news = [...s.mail].sort((a, b) => b.rank - a.rank)
   const waits = waiting(s), vets = vetCats(s), stays = stayCats(s), cafes = cafeCats(s), left = toFair(s)
   const shyest = stays.filter((c) => s.cats[c]!.stage < 3).length
   const nothing = !waits.length && !vets.length && !stays.length && !s.letters.length && (s.opened || !cafes.length)
@@ -125,7 +135,8 @@ function Morning({ s, act, setMenu }: { s: Loop; act: (a: Action) => void; setMe
       {s.used === 0 && !!s.today.grant && <p className="learn"><strong>＋{yen(s.today.grant)}　</strong>{GRANT.got}</p>}
       {s.used === 0 && s.civic.news && <p className="learn"><small>町から</small>{s.civic.news}</p>}
       {first && s.used === 0 && catsAt(s, 'hall').length > 0 && <ul className="mail" aria-label="施設にいる猫">{catsAt(s, 'hall').map((c) => <li key={c}><Face cat={c} /><p><strong>{CATS[c].name}　</strong>{CAME[c].came}</p></li>)}</ul>}
-      {s.used === 0 && s.mail.length > 0 && <ul className="mail" aria-label="朝の知らせ">{s.mail.map((m, i) => <li key={i}><Face cat={m.cat} /><p><strong>{m.text.startsWith('相談') ? '' : `${CATS[m.cat].name}　`}</strong>{m.text}</p></li>)}</ul>}
+      {s.used === 0 && s.mail.length > 0 && <ul className="mail" aria-label="朝の知らせ">{news.slice(0, NEWS_SHOWN).map((m, i) => <li key={i}><Face cat={m.cat} /><p><strong>{m.text.startsWith('相談') ? '' : `${CATS[m.cat].name}　`}</strong>{m.text}</p></li>)}</ul>}
+      {s.used === 0 && news.length > NEWS_SHOWN && <details><summary>ほかの知らせ（{news.length - NEWS_SHOWN}）</summary><ul className="mail">{news.slice(NEWS_SHOWN).map((m, i) => <li key={i}><Face cat={m.cat} /><p><strong>{m.text.startsWith('相談') ? '' : `${CATS[m.cat].name}　`}</strong>{m.text}</p></li>)}</ul></details>}
       {s.used === 0 && <AimNews s={s} />}
       {canAim(s) && s.day === s.starts[s.season] && <AimAsk s={s} go={() => setMenu('aim')} />}
       <h1 className="when">{s.used === 0 ? '午前、何をする？' : '午後、何をする？'}</h1>
@@ -205,7 +216,8 @@ function Pick({ s, menu, act, back, look }: { s: Loop; menu: Exclude<Menu, null 
       <>
         <h1>相談の電話</h1>
         {waiting(s).map((c) => <div key={c} className="card"><div className="caption"><Face cat={c} />{mateOf(s, c) && <Face cat={mateOf(s, c)!} />}<p>{CAME[c].call}</p></div>{to && <button className="primary" onClick={() => act({ type: 'fetch', cat: c })}>迎えに行く<small>{mateOf(s, c) ? to.replace('個室', '二匹一緒に、個室') : to}</small></button>}</div>)}
-        <p className="note">{to ? '待ってもらう間も、町の人が見守っている。' : '部屋が空くまで、町の人が見守っている。だれかに家族が決まるか、大部屋へ移ると、個室が空く。'}</p>{end}
+        <p className="note">{to ? '待ってもらう間も、町の人が見守っている。' : '部屋が空くまで、町の人が見守っている。だれかに家族が決まるか、大部屋へ移ると、個室が空く。'}</p>
+        {to && <p className="note">迎えた後の検査は、一匹{yen(fee(s))}。持病があると、治療に{yen(treatOf(s))}を足す。今あるお金は、{yen(s.coins)}。</p>}{end}
       </>
     )
   }
@@ -278,7 +290,7 @@ function AboutCat({ s, sc }: { s: Loop; sc: Meet }) {
 /** 猫に会ってもらった時の、家の人と猫の様子 */
 function Reaction({ letter: l }: { letter: Meet['letter'] }) {
   const feel = feels(l)
-  return <span className={`feel ${feel}`}>{nameOf(l.family)}は、{DOES[mannerOf(l.family)]}{REACTS[feel].replace('{cat}', CATS[l.cat].name)}<strong>{CATS[l.cat].name}とは、{FEELS[feel]}</strong></span>
+  return <span className={`feel ${feel}`}>{nameOf(l.family)}は、{DOES[mannerOf(l.family)]}{reactOf(feel, l.cat, l.family)}<strong>{CATS[l.cat].name}とは、{FEELS[feel]}</strong></span>
 }
 const Asks = ({ asked, left, act, both = false }: { asked: Need[]; left: number; act: (a: Action) => void; both?: boolean }) => left > 0 ? <><h2 className="ask">{both ? '二組に、' : ''}{asked.length ? `あと${left}つ、聞ける` : `何を聞く？　${left}つまで`}</h2><div className="jobs topics">{(Object.keys(TOPICS) as Need[]).filter((n) => !asked.includes(n)).map((n) => <button key={n} onClick={() => act({ type: 'ask', need: n })}>{TOPICS[n]}</button>)}</div></> : null
 
@@ -305,7 +317,7 @@ function Two({ s, sc, act, next }: { s: Loop; sc: Meet; act: (a: Action) => void
       <dl className="both"><AboutCat s={s} sc={sc} /></dl>
       <div className="versus" aria-live="polite">
         {pair.map((l) => <div key={l.family} className="side"><strong>{nameOf(l.family)}</strong>{FAMILIES[l.family].facts.map((t) => <small key={t}>{t}</small>)}{l.again && <span>支度をして、また来た。{CATS[c].name}に合わせて、家を整えてある</span>}</div>)}
-        {asked.map((n) => <Fragment key={n}><h3>{TOPICS[n]}</h3>{pair.map((l) => <p key={l.family} className="side heard" aria-label={`${nameOf(l.family)}の答え`}>{l.again ? '支度は、済んでいる' : `「${answerOf(s, l.family, n)}」`}</p>)}</Fragment>)}
+        {asked.map((n) => <Fragment key={n}><h3 className={n === asked.at(-1) ? 'newest' : undefined}>{TOPICS[n]}</h3>{pair.map((l) => <p key={l.family} className="side heard" aria-label={`${nameOf(l.family)}の答え`}>{l.again ? '支度は、済んでいる' : `「${answerOf(s, l.family, n)}」`}</p>)}</Fragment>)}
         {met && <><h3>猫に、会ってもらった</h3>{pair.map((l) => <p key={l.family} className="side"><Reaction letter={l} /></p>)}</>}
       </div>
       <Asks asked={asked} left={asksLeft(s)} act={act} both />
@@ -379,7 +391,7 @@ function SceneView({ s, act, close }: { s: Loop; act: (a: Action) => void; close
         <h1>{nameOf(f)}と、{CATS[c].name}</h1>
         <dl className="both"><dt>{nameOf(f)}の暮らし</dt><dd>{FAMILIES[f].facts.map((x) => <span key={x}>{x}</span>)}</dd><AboutCat s={s} sc={sc} /></dl>
         {sc.letter.again ? <p className="lead">{replyOf(s, sc.letter, !!m)}</p> : <>
-          {asked.length > 0 && <dl className="both heard" aria-live="polite">{asked.map((n) => [<dt key={n}>{TOPICS[n]}</dt>, <dd key={`${n}a`}>「{answerOf(s, f, n)}」</dd>])}</dl>}
+          {asked.length > 0 && <dl className="both heard" aria-live="polite">{asked.map((n) => [<dt key={n} className={n === asked.at(-1) ? 'newest' : undefined}>{TOPICS[n]}</dt>, <dd key={`${n}a`}>「{answerOf(s, f, n)}」</dd>])}</dl>}
         </>}
         {met && <dl className="both" aria-live="polite"><dt>猫に、会ってもらった</dt><dd><Reaction letter={sc.letter} /></dd></dl>}
         {!sc.letter.again && <Asks asked={asked} left={left} act={act} />}
@@ -392,7 +404,7 @@ function SceneView({ s, act, close }: { s: Loop; act: (a: Action) => void; close
     )
   }
   if (sc.k === 'visit') {
-    const q = ASKS[sc.ask], f = nameOf(s.cats[sc.cat]!.family!), both = pairOf(s, sc.cat), home = s.cats[sc.cat]!, cn = namesOf(both)
+    const q = ASKS[sc.ask], f = nameOf(s.cats[sc.cat]!.family!), both = pairOf(s, sc.cat), home = s.cats[sc.cat]!, cn = CATS[uneasy(s, sc.cat)].name
     return <>
       <div className="cathead">{both.map((c) => <Face key={c} cat={c} />)}<div><h1>{f}の家</h1><small>トライアル、{s.day - s.cats[sc.cat]!.since}日目</small></div></div>
       {sc.pick === null ? <>
@@ -452,8 +464,8 @@ function Intro({ s, act, family }: { s: Loop; act: (a: Action) => void; family: 
   )
 }
 
-function Playing({ step, fast, setFast }: { step: { text: string; family?: FamilyId; cat?: Cat }; fast: boolean; setFast: (f: boolean) => void }) {
-  return <div className="playing"><div className="caption" aria-live="polite">{step.cat && <Face cat={step.cat} />}<p>{step.text}</p></div><button className="link" onClick={() => setFast(!fast)}>{fast ? 'ゆっくり見る' : '早送り'}</button></div>
+function Playing({ step, fast, setFast, next, skip }: { step: { text: string; family?: FamilyId; cat?: Cat }; fast: boolean; setFast: (f: boolean) => void; next: () => void; skip: () => void }) {
+  return <div className="playing"><div className="caption" aria-live="polite">{step.cat && <Face cat={step.cat} />}<p>{step.text}</p></div><div className="three"><button onClick={next}>次へ</button><button onClick={() => setFast(!fast)}>{fast ? 'ゆっくり' : '早送り'}</button><button onClick={skip}>最後へ</button></div></div>
 }
 function Sweep({ s, done, all, close }: { s: Loop; done: boolean; all: () => void; close: () => void }) {
   const { letters, earned, suits = 0 } = s.scene as Extract<Loop['scene'], { k: 'cafe' }>
@@ -475,8 +487,8 @@ function Evening({ s, act }: { s: Loop; act: (a: Action) => void }) {
     return (
       <>
         <div className="cathead">{both.map((c) => <Face key={c} cat={c} />)}<div><h1>トライアル、最後の日</h1><small>{nameOf(f)}の家を訪ねた</small></div></div>
-        <dl className="both"><dt>{nameOf(f)}の気持ち</dt><dd><span>{gap ? `「${answerOf(s, f, gap)}」` : words.family.replace('{names}', names)}</span>{told && <span>{ASKS[told.ask].picks[told.pick].last}</span>}{taught && !cool && <span>{TEACH[taught].last}</span>}</dd>
-          <dt>{names}の気持ち</dt><dd><span>{left > 1 ? GO_HOME : cool ? COOL[mannerOf(f)].replace('{cat}', names) : gap ? 'ごはんは食べている。まだ、部屋のすみで、家の音を聞いている。' : love ? LOVE : words.cat}</span></dd></dl>
+        <dl className="both"><dt>{nameOf(f)}の気持ち</dt><dd><span>{gap ? `「${answerOf(s, f, gap)}」` : (words === LAST_DAY.calm ? LAST_SAY[(CATS[formal].name.charCodeAt(0) + f.length) % 3] : words.family).replace('{names}', names)}</span>{told && <span>{ASKS[told.ask].picks[told.pick].last}</span>}{taught && !cool && <span>{TEACH[taught].last}</span>}</dd>
+          <dt>{names}の気持ち</dt><dd><span>{left > 1 ? GO_HOME : cool ? COOL[mannerOf(f)].replace('{cat}', CATS[uneasy(s, formal)].name) : gap ? 'ごはんは食べている。まだ、部屋の隅で、家の音を聞いている。' : love ? LOVE : words.cat}</span></dd></dl>
         {left > 1 ? <>
           <p className="note">暮らしにも、接し方にも、{names}に合わない所が残っている。{names}は、施設に帰って、もう一度、家族を探す。{nameOf(f)}とは、支度ができたら、また会える。</p>
           <button className="primary" onClick={again}>{names}と、施設に帰る</button>
@@ -557,6 +569,7 @@ function Help({ cafe, toTitle }: { cafe: boolean; toTitle: () => void }) {
         <li>慣れると、その猫のことが分かる。面会では、猫のことに合わせて、聞くことを二つ選ぶ。同じ猫に二組が来た時は、一つの質問に、二組とも答えてくれる。選ばなかった人も、ほかの猫の家族になれる。</li>
         <li>合うかどうかは、二つある。家の暮らしと、猫の気持ち。猫の気持ちは、家の人の接し方が、好きか、苦手かで決まる。自分から近づいた家なら、最後の日が、一日早く来る。</li>
         <li>どちらか一つが合わないと、最後の日に、もう三日かかる。二つとも合わないままだと、猫は、施設に帰ってくる。その後も、また家族を探せる。</li>
+        <li>三日のトライアルは、ゲームの中の短さ。本当は、二週間ほどかけることが多い。</li>
         <li>トライアル中の家は、次の日から一度だけ訪ねられる。合わない所を、最後の日の前に整えられる。</li>
         <li>トライアルの最後に、家の人の気持ちと、猫の様子を見て、一緒に決める。続けても、一度戻ってもいい。</li>
         <li>七日ごとに、町で譲渡会がある。一度に、何組もの人に会える。</li>

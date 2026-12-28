@@ -77,6 +77,8 @@ export type Scene =
 
 export interface GameState {
   version: 3
+  /** 始めるたびに変わる、状況の番号。前からの記録には、ない */
+  seed?: number
   day: number
   epilogue: boolean
   ledger: { day: number; label: string; amount: number }[]

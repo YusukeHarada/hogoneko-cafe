@@ -24,7 +24,7 @@ export function ClueBook({ s, close }: { s: GameState; close: () => void }) {
   // 閉じるボタンに飛ばず、先頭から読めるようにする
   useEffect(() => { ref.current?.showModal(); title.current?.focus() }, [])
   return (
-    <dialog ref={ref} onClose={close} aria-labelledby="book-title">
+    <dialog ref={ref} onClose={close} onClick={(e) => { if (e.target === ref.current) ref.current?.close() }} aria-labelledby="book-title"><div className="pop">
       <h2 id="book-title" ref={title} tabIndex={-1}>手がかり帳</h2>
       {CAT_IDS.map((id) => {
         const clues = s.clues.filter((c) => c.cat === id)
@@ -38,7 +38,7 @@ export function ClueBook({ s, close }: { s: GameState; close: () => void }) {
                 {clues.map((c) => c.kind === 'habit' ? (
                   <li key={c.act}>{(c.withoutMugi && cat.habitWithoutMugi?.[c.act]) || cat.habits[c.act]}<small>（{CARE_LABELS[c.act]}）</small></li>
                 ) : (
-                  <li key={c.applicant + c.topic}>{clueText(c.applicant, c.cat, c.topic)}<small>（{APPLICANTS[c.applicant].name}の家で）</small></li>
+                  <li key={c.applicant + c.topic}>{clueText(s, c.applicant, c.cat, c.topic)}<small>（{APPLICANTS[c.applicant].name}の家で）</small></li>
                 ))}
               </ul>
             )}
@@ -62,7 +62,7 @@ export function ClueBook({ s, close }: { s: GameState; close: () => void }) {
         </section>
       )}
       {s.later && <details><summary>施設の猫の記録</summary><Records s={s.later.shelter} /></details>}
-      <button className="primary" onClick={() => ref.current?.close()}>閉じる</button>
-    </dialog>
+      <div className="foot"><button className="primary" onClick={() => ref.current?.close()}>閉じる</button></div>
+    </div></dialog>
   )
 }

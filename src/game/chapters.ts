@@ -3,7 +3,7 @@ import { APPLICANTS } from '../data/applicants.ts'
 import { KIN, TRACE } from '../data/kin.ts'
 import { CASE_IDS, TOWN, type CaseId } from '../data/town.ts'
 import type { ApplicantId } from '../data/types.ts'
-import { canGoOn, dice, fromBefore, namesOf, newLoop, openCafe, step as stepLoop, type Action as LoopAction, type Loop, type Origin } from '../loop/engine.ts'
+import { canGoOn, castFor, dice, fromBefore, namesOf, newLoop, openCafe, step as stepLoop, type Action as LoopAction, type Loop, type Origin } from '../loop/engine.ts'
 import { COINS, FINALE } from '../loop/data.ts'
 import { MEDICAL, MONEY } from '../data/money.ts'
 import { validLoop } from '../loop/save.ts'
@@ -40,8 +40,8 @@ export function originOf(s: GameState): Origin {
   }
 }
 /** 日替わりの元。第1章の過ごし方から決めるので、同じ記録なら同じになる */
-const seedOf = (s: GameState): number => { let n = 7; for (const x of JSON.stringify([s.ledger, s.clues, s.trials, s.interviews])) n = (Math.imul(n, 31) + x.charCodeAt(0)) | 0; return dice(n, 0, 0)(1000000007) }
-export const newLater = (s: GameState, kin: ApplicantId[]): Later => ({ shelter: newLoop(seedOf(s), originOf(s)), town: newTown(kin) })
+const seedOf = (s: GameState): number => { let n = 7; for (const x of JSON.stringify([s.ledger, s.clues, s.trials, s.interviews, ...(s.seed === undefined ? [] : [s.seed])])) n = (Math.imul(n, 31) + x.charCodeAt(0)) | 0; return dice(n, 0, 0)(1000000007) }
+export const newLater = (s: GameState, kin: ApplicantId[]): Later => ({ shelter: newLoop(seedOf(s), originOf(s), s.seed === undefined ? undefined : castFor(seedOf(s))), town: newTown(kin) })
 
 const eased = (l: Later, id: CaseId): boolean => l.town.cases[id].done === 'deep'
 /** 第2章の初めの、猫たちの紹介 */

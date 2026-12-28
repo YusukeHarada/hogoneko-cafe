@@ -16,6 +16,7 @@ import { Plans } from './Plans.tsx'
 import { SceneView } from './SceneView.tsx'
 import { Saves, whereOf } from './Saves.tsx'
 import { Sheet } from './Sheet.tsx'
+import { useSettle } from './touch.ts'
 import { viewOf, type Spot } from './view.ts'
 import { World, type Free } from './World.tsx'
 
@@ -85,19 +86,21 @@ export function App() {
     + ('part' in sc ? `${sc.part}${sc.tries}` : '') + (sc.type === 'self' ? sc.answers.length : '') : 'home'}`
   useEffect(() => { setHeld(null); main.current?.focus({ preventScroll: true }) }, [place])
 
+  const calm = useSettle(`${place}${JSON.stringify(spot)}${game?.nightsLeft}${sc?.type === 'interview' ? game!.interviews[sc.applicant].asked.length : ''}${sc && 'showing' in sc ? sc.showing + sc.turns.length : ''}`)
+
   const begin = (n: Slot, g: GameState) => { setElsewhere(false); setConfirming(false); setDialog(null); setSpot(null); setSlot(n); setSaved(g); setGame(g) }
   /** 空いている場所で、新しく始める。前の記録は残る */
   const start = () => {
     const to = freeSlot()
     // 残せない環境では、いま手元にある記録が消えるので、先に確かめる
     if (saveFailed && (game ?? saved) && !confirming) { setSaved(game ?? saved); setGame(null); setConfirming(true) }
-    else if (to) begin(to, newGame())
+    else if (to) begin(to, newGame(Math.floor(Math.random() * 1e9)))
     else { if (game) toTitle(); setDialog('saves') }
   }
   const act = (a: Action) => setGame((g) => (g ? step(g, a) : g))
   const toTitle = () => { setKept(listGames()); setSaved(game); setSpot(null); setGame(null) }
 
-  const blank = useMemo(newGame, [])
+  const blank = useMemo(() => newGame(), [])
   const shown = game ?? saved ?? blank
   const atHome = game !== null && !game.scene
   const inside = game?.later && sc?.type === 'later' && INSIDE.includes(sc.step) ? game.later.shelter : null
@@ -123,7 +126,7 @@ export function App() {
         onPlace={(item, cell) => { act({ type: 'decorate', item, cell }); setSpot({ kind: 'decor', held: null, last: item }) }} />}
       {game && <Hud s={game} />}
       {game && !game.epilogue && <div key={game.day} className="dayturn" aria-hidden="true"><span>{game.day}日目</span></div>}
-      <main className="panel" ref={main} tabIndex={-1}>
+      <main className="panel" ref={main} tabIndex={-1} onClickCapture={calm}>
         {!game ? (
           <Sheet>
             <h1 className="logo">{TITLE}</h1>

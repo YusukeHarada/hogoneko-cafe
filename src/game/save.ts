@@ -38,7 +38,7 @@ export function parseSave(raw: string | null): GameState | null {
     // 施設の一日ができる前の第2章・第3章の記録は、第1章の結果を残して、第2章の初めから
     const old = !!was?.later && !was.later.shelter
     const s: GameState = !old ? (was?.later ? { ...was, later: { ...was.later, shelter: withTeam(was.later.shelter) } } : was) : was.scene?.type === 'later' ? { ...was, later: newLater(was, kinOf(was)), scene: { type: 'later', step: 'spring', index: 0 } } : { ...was, later: null }
-    const ok = s && s.version === 3 && Number.isInteger(s.day)
+    const ok = s && s.version === 3 && Number.isInteger(s.day) && (s.seed === undefined || Number.isInteger(s.seed))
       && (s.later == null || validLater(s.later))
       && (s.scene === null || isScene(s.scene, s.later))
       && [s.ledger, s.queue, s.clues, s.trials].every(Array.isArray)
@@ -67,7 +67,8 @@ export function readGame(n: Slot = 1): { game: GameState | null; trouble: 'part'
   try {
     const raw = localStorage.getItem(keyOf(n)), game = parseSave(raw)
     if (game || !raw) return { game, trouble: null }
-    localStorage.setItem(keptOf(n), raw)
+    // 控えを書けない時も、読める所は続ける
+    try { localStorage.setItem(keptOf(n), raw) } catch { /* 元の記録は、まだ残っている */ }
     const part = salvage(raw)
     return { game: part, trouble: part ? 'part' : 'all' }
   } catch { return { game: null, trouble: null } }

@@ -1,8 +1,8 @@
 import { CAT_IDS } from '../data/cats.ts'
-import { MATCHES } from '../data/matches.ts'
 import { MONEY } from '../data/money.ts'
 import { LIMITS } from '../data/schedule.ts'
 import type { ApplicantId, CatId, Concern, TopicId } from '../data/types.ts'
+import { FIXED, matchOf, type Fate } from './fate.ts'
 
 export type CatPlace = 'home' | 'trial' | 'formal' | 'foster' | 'self'
 export type CatPlaces = Record<CatId, CatPlace>
@@ -15,9 +15,9 @@ export interface Remaining {
 }
 
 export function remainingConcerns(
-  applicant: ApplicantId, cat: CatId, conditions: readonly TopicId[], sumiKnown: boolean,
+  applicant: ApplicantId, cat: CatId, conditions: readonly TopicId[], sumiKnown: boolean, f: Fate = FIXED,
 ): Remaining {
-  const concerns = MATCHES[applicant][cat].concerns.filter(
+  const concerns = matchOf(applicant, cat, f).concerns.filter(
     (c) => c.condition === null || !conditions.includes(c.topic),
   )
   const illness = cat === 'sumi' && !sumiKnown

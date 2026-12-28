@@ -78,7 +78,7 @@ export function Team({ s, act, back, own = false }: { s: Loop; act: (a: Action) 
     </div>
     return (
       <>
-        <div className="cathead"><Who who={who} /><div><h1>{STAFF[who].name}</h1><small>{STAFF[who].was}{STAFF[who].wage > 0 && `。働いた日に${yen(STAFF[who].wage)}`}</small></div></div>
+        <div className="cathead"><Who who={who} /><div><h1>{STAFF[who].name}</h1><small>{STAFF[who].was}{STAFF[who].wage > 0 && `。お給料は、町の助成と合わせて払う。施設が出すのは、働いた日に${yen(STAFF[who].wage)}`}</small></div></div>
         <h2 className="ask">ふだんの担当</h2>{pick(false, h.duty)}
         {today && h.duty !== 'off' && <><h2 className="ask">今日だけ、変える</h2>{pick(true, now)}</>}
         <ul className="facts skill">{jobsOf(s).map((j) => { const k = skillOf(s, who, j); return <li key={j}><strong>{JOB[j].name}</strong><SkillBar k={k} /><small>{JOB[j].what}が、{k.pace}%{j === 'cafe' && !hasCafe(s) && '（夏から）'}{k.lv >= PERK ? `。${JOB[j].perk}` : ''}</small></li> })}</ul>

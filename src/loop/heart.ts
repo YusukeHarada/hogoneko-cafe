@@ -26,6 +26,15 @@ export const feelOf = (c: Cat, f: FamilyId): Feel => { const w = mannerOf(f); re
 export const DOES: Record<Way, string> = { still: '少し離れて、黙って座った。', hand: '低い所から、そっと手を出した。', toy: '羽根を持って、楽しそうに動かした。' }
 /** それに、猫がどうしたか */
 export const REACTS: Record<Feel, string> = { like: '{cat}は、自分から近づいて、匂いを確かめた。', ok: '{cat}は、座ったまま、様子を見ている。', no: '{cat}は、後ろに下がって、出てこない。' }
+/** 家と猫の組み合わせごとに、少し違うしぐさ */
+const ALSO: Record<Feel, [string, string]> = {
+  like: ['{cat}は、足元まで来て、靴の匂いを嗅いだ。', '{cat}は、しばらく見てから、隣に座った。'],
+  ok: ['{cat}は、少し離れて、顔を洗い始めた。', '{cat}は、寝床の縁から、じっと見ている。'],
+  no: ['{cat}は、棚の陰に入って、こちらを見ている。', '{cat}は、背中を低くして、離れていった。'],
+}
+export const reactOf = (feel: Feel, c: Cat, f: FamilyId): string => [REACTS[feel], ...ALSO[feel]][(CATS[c].name.charCodeAt(0) + FAMILY_IDS.indexOf(f)) % 3].replace('{cat}', CATS[c].name)
+/** 譲渡会で、苦手な接し方をされた時 */
+export const SHY_AWAY = '{cat}は、キャリーの奥へ下がって、出てこない。'
 export const FEELS: Record<Feel, string> = { like: '合いそう', ok: 'まだ、分からない', no: '合わなそう' }
 /** 慣れると分かる、猫の好みと苦手 */
 export const LIKE: Record<Way, string> = { still: '黙って、隣に座る人が好き', hand: '手を出して、なでてくれる人が好き', toy: '羽根で、遊んでくれる人が好き' }
@@ -34,7 +43,7 @@ export const taste = (c: Cat): string => `${LIKE[likeOf(c)]}。${HATE[hateOf(c)]
 
 /** トライアルの間に届く、合わない所の知らせ */
 export const SIGN: Record<Need, string> = {
-  quiet: '物音がするたびに、箱の奥へ戻ってしまう。', company: '留守の間、戸の前でずっと鳴いていたらしい。', play: '夜中に、家じゅうを走り回っている。',
+  quiet: '家の中が騒がしいと、箱の奥へ戻ってしまう。', company: '留守の間、戸の前でずっと鳴いていたらしい。', play: '夜中に、家じゅうを走り回っている。',
   care: '薬の時間になると、隠れてしまう。', alone: '前からいる猫を気にして、ごはんを残した。', door: '戸が開くたびに、外へ出ようとする。',
 }
 export const COOL: Record<Way, string> = { still: '家の人が静かに見ていると、{cat}は、つまらなそうに背を向ける。', hand: '家の人が手を伸ばすと、{cat}は、さっと離れてしまう。', toy: '家の人が羽根を振ると、{cat}は、家具の裏へ入ってしまう。' }
@@ -49,5 +58,5 @@ export const TEACH: Record<Way, { label: string; yes: string; last: string }> = 
 export const NOT_YET = '{cat}は、少しだけ顔を出して、また戻った。今日は、ここまで。'
 
 /** 最後の日に、猫が施設に帰ることを選んだ時 */
-export const GO_HOME = '迎えのキャリーを見ると、自分から入った。施設に、帰りたいようだ。'
+export const GO_HOME = '迎えのキャリーを見ると、自分から入った。今は、施設のほうが落ち着くようだ。'
 export const RETURN = '{family}の家から、施設に帰ってきた。この家では、落ち着けなかった。'

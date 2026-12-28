@@ -1,18 +1,20 @@
 import { useState } from 'react'
-import { APPLICANTS, CHECKED, TOPIC_IDS, TOPICS } from '../data/applicants.ts'
+import { CHECKED, TOPIC_IDS, TOPICS } from '../data/applicants.ts'
 import { CATS } from '../data/cats.ts'
 import { meeting } from '../data/meeting.ts'
 import { DAYS, LIMITS, RESCUE_DAY } from '../data/schedule.ts'
 import { DECLINE_REASONS, PAIRING } from '../data/texts.ts'
 import type { CatId, TopicId } from '../data/types.ts'
 import { cardText, foundConcerns, foundFixes, homeCats, knownCards, offeredConditions } from '../game/engine.ts'
+import { fateOf, personOf } from '../game/fate.ts'
 import { CatPortrait } from './CatArt.tsx'
 import type { Action, GameState, Scene } from '../game/state.ts'
 import { toTop } from './Sheet.tsx'
+import { useAnswer } from './touch.ts'
 
 /** 第1章の面会。施設の面会と同じ形で、暮らしと猫のことを並べ、聞くことを選び、同じ画面で返事をする */
 export function InterviewView({ s, scene, act }: { s: GameState; scene: Extract<Scene, { type: 'interview' }>; act: (a: Action) => void }) {
-  const p = APPLICANTS[scene.applicant], { asked } = s.interviews[p.id], wish = CATS[p.wish], cats = homeCats(s), here = cats.includes(p.wish)
+  const f = fateOf(s), p = personOf(scene.applicant, f), { asked } = s.interviews[p.id], wish = CATS[p.wish], cats = homeCats(s), here = cats.includes(p.wish)
   const [cat, setCat] = useState<CatId | undefined>(here ? p.wish : cats[0])
   /** 外した約束。気づいたことは、初めから付けておく */
   const [off, setOff] = useState<TopicId[]>([])
@@ -21,7 +23,8 @@ export function InterviewView({ s, scene, act }: { s: GameState; scene: Extract<
   const offered = cat ? offeredConditions(s, p.id, cat) : [], fixes = cat ? foundFixes(s, p.id, cat) : [], hard = cat ? foundConcerns(s, p.id, cat).filter((c) => c.condition === null) : []
   const conds = offered.filter((o) => o.available && !off.includes(o.concern.topic)).map((o) => o.concern.topic).slice(0, LIMITS.conditions)
 
-  const met = cat && asked.length > 0 ? meeting(p.id, cat, conds) : null
+  useAnswer(asked.length)
+  const met = cat && asked.length > 0 ? meeting(p.id, cat, conds, f, hard.length > 0) : null
 
   if (no) return (
     <>
@@ -45,7 +48,7 @@ export function InterviewView({ s, scene, act }: { s: GameState; scene: Extract<
         <dt>{p.name}の暮らし</dt><dd><span>{p.profile}</span><span>{p.form}</span>{!asked.length && <span className="how">{CHECKED}</span>}</dd>
         {cat && <><dt>{CATS[cat].name}のこと</dt><dd>{known.map((c) => <span key={c}>{cardText(s, cat, c)}</span>)}{known.length < 4 && <span className="how">まだ知らない癖も、ありそうだ。一緒に過ごすと、分かる。</span>}</dd></>}
       </dl>
-      {asked.length > 0 && <dl className="both heard" aria-live="polite">{asked.map((t) => [<dt key={t}>{TOPICS[t].label}</dt>, <dd key={`${t}a`}>「{p.answers[t]}」</dd>])}</dl>}
+      {asked.length > 0 && <dl className="both heard" aria-live="polite">{asked.map((t) => [<dt key={t} className={t === asked.at(-1) ? 'newest' : undefined}>{TOPICS[t].label}</dt>, <dd key={`${t}a`}>「{p.answers[t]}」</dd>])}</dl>}
       {met && <dl className="both" aria-live="polite"><dt>猫に、会ってもらった</dt><dd><span className={`feel ${met.feel}`}>{met.text}<strong>{CATS[cat!].name}とは、{met.says}</strong></span></dd></dl>}
       {(hard.length > 0 || fixes.length > 0) && <div className="learn"><small>気づいたこと</small>{[...hard, ...fixes].map((c) => <p key={c.topic}>{c.insight}{hard.includes(c) ? PAIRING.hard : PAIRING.place}</p>)}</div>}
       {offered.length > 0 && (

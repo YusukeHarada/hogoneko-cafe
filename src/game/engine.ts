@@ -3,15 +3,15 @@ import { fixOf, place, settledBy } from './arrange.ts'
 import { arrived, CELLS, defaultDecor, FURNITURE_IDS } from '../data/furniture.ts'
 import { APPLICANT_IDS, APPLICANTS } from '../data/applicants.ts'
 import { CARE_LABELS, CAT_IDS, CATS } from '../data/cats.ts'
-import { MATCHES } from '../data/matches.ts'
 import { MOMENTS } from '../data/moments.ts'
 import { MEDICAL, MONEY } from '../data/money.ts'
-import { DAYS, LIMITS, RETEST_DAY, SCHEDULE } from '../data/schedule.ts'
+import { DAYS, LIMITS, RETEST_DAY } from '../data/schedule.ts'
 import {
   DECLINE_REASONS, INTRO, REPORT, RESCUE, RETEST, SELF_DONE, SELF_QUESTIONS, TABBY,
 } from '../data/texts.ts'
 import type { ApplicantId, CardId, CareAct, CatId, Concern, RescueChoice, TopicId } from '../data/types.ts'
 import { goOn, newLater, stepLater, type LaterAction } from './chapters.ts'
+import { fateOf, matchOf, personOf } from './fate.ts'
 import { letterTargets } from './letters.ts'
 import {
   canOpen, conditionAvailable, hasRoom, keepCost, outcomeOf, remainingConcerns, revealedConcern,
@@ -35,7 +35,7 @@ export const canNight = (s: GameState): boolean =>
   eveningFree(s) && homeCats(s).length > 0
 
 export function trialRemaining(s: GameState, t: Trial) {
-  return remainingConcerns(t.applicant, t.cats[0], t.conditions, s.sumiKnown)
+  return remainingConcerns(t.applicant, t.cats[0], t.conditions, s.sumiKnown, fateOf(s))
 }
 
 // ---- 猫と過ごす ----
@@ -48,7 +48,7 @@ const knows = (s: GameState, cat: CatId, act: CareAct): boolean =>
 export function currentMoment(s: GameState, scene: CatScene): number | null {
   const all = MOMENTS[scene.cat]
   const last = scene.turns.at(-1)
-  const from = last && last.moment !== null ? last.moment : 0
+  const from = last && last.moment !== null ? last.moment : fateOf(s).from[scene.cat]
   for (let i = 0; i < all.length; i++) {
     const at = (from + i) % all.length
     if (!knows(s, scene.cat, all[at].right)) return at
@@ -71,22 +71,22 @@ export function cardText(s: GameState, cat: CatId, card: CardId): string {
 /** この猫について気づいた心配ごと。猫の癖を知っていて、その話を聞くと気づく。前の記録で気づいたことも残る */
 export const foundConcerns = (s: GameState, applicant: ApplicantId, cat: CatId): Concern[] => {
   const { asked, pairs } = s.interviews[applicant], known = knownCards(s, cat)
-  return MATCHES[applicant][cat].concerns.filter((c) => (asked.includes(c.topic) && c.cards.some((k) => known.includes(k)))
+  return matchOf(applicant, cat, fateOf(s)).concerns.filter((c) => (asked.includes(c.topic) && c.cards.some((k) => known.includes(k)))
     || pairs.some((p) => p.result === 'hit' && p.cat === cat && p.topic === c.topic))
 }
 
 /** 家に行って、物の置き方で整える心配ごとのうち、気づいているもの */
-export const foundFixes = (s: GameState, applicant: ApplicantId, cat: CatId): Concern[] => foundConcerns(s, applicant, cat).filter((c) => fixOf(applicant, cat, c.topic))
+export const foundFixes = (s: GameState, applicant: ApplicantId, cat: CatId): Concern[] => foundConcerns(s, applicant, cat).filter((c) => fixOf(applicant, cat, c.topic, fateOf(s)))
 
 /** 面談で選べる条件。自分で気づいた心配ごとに対応するものだけ */
 export function offeredConditions(s: GameState, applicant: ApplicantId, cat: CatId): { concern: Concern; available: boolean }[] {
-  return foundConcerns(s, applicant, cat).filter((c) => c.condition !== null && !fixOf(applicant, cat, c.topic))
+  return foundConcerns(s, applicant, cat).filter((c) => c.condition !== null && !fixOf(applicant, cat, c.topic, fateOf(s)))
     .map((concern) => ({ concern, available: conditionAvailable(concern, s.places) }))
 }
 
 /** 付けた条件の名前 */
-export const conditionName = (t: Trial, topic: TopicId): string =>
-  MATCHES[t.applicant][t.cats[0]].concerns.find((c) => c.topic === topic)?.condition ?? ''
+export const conditionName = (s: GameState, t: Trial, topic: TopicId): string =>
+  matchOf(t.applicant, t.cats[0], fateOf(s)).concerns.find((c) => c.topic === topic)?.condition ?? ''
 
 export type ReportScene = Extract<Scene, { type: 'report' }>
 
@@ -111,12 +111,13 @@ export function reportView(s: GameState, scene: ReportScene) {
 
 // ---- 進行 ----
 
-export function newGame(): GameState {
+/** seed は、始めるたびに変わる状況の番号。なければ、決まった順で進む */
+export function newGame(seed?: number): GameState {
   const interviews = Object.fromEntries(
     APPLICANT_IDS.map((a) => [a, { status: 'none', asked: [], heldDay: null, pairs: [] } satisfies Interview]),
   ) as unknown as GameState['interviews']
   return enterDay({
-    version: 3, day: 0, epilogue: false, ledger: [], scene: null, queue: [],
+    version: 3, ...(seed === undefined ? {} : { seed }), day: 0, epilogue: false, ledger: [], scene: null, queue: [],
     places: { mugi: 'home', sumi: 'home', kohaku: 'home' },
     sumiKnown: false, clues: [], trials: [], interviews,
     nightsLeft: LIMITS.nights, lastNight: 0, rescue: null, tabby: null, selfAnswers: null, opened: null, decor: defaultDecor(), later: null,
@@ -129,7 +130,7 @@ const fosterTrials = (s: GameState) => s.trials.filter((t) => t.status === 'fost
 /** 次に出来事のある日。なければ null */
 export function nextEventDay(s: GameState): number | null {
   const days = [
-    ...SCHEDULE.map((d) => d.day),
+    ...fateOf(s).schedule.map((d) => d.day),
     ...activeTrials(s).flatMap((t) => [t.startDay + DAYS.report1, t.startDay + DAYS.report2, t.startDay + DAYS.formal]),
     ...fosterTrials(s).map((t) => t.startDay + DAYS.report1),
     ...heldApplicants(s).map((a) => s.interviews[a].heldDay! + DAYS.hold),
@@ -161,7 +162,7 @@ function enterDay(s: GameState, day: number): GameState {
   const deadlines: Scene[] = heldApplicants(s)
     .filter((a) => s.interviews[a].heldDay! + DAYS.hold === day)
     .map((applicant) => ({ type: 'deadline', applicant }))
-  const fixed: Scene[] = (SCHEDULE.find((d) => d.day === day)?.events ?? []).map((e): Scene => {
+  const fixed: Scene[] = (fateOf(s).schedule.find((d) => d.day === day)?.events ?? []).map((e): Scene => {
     switch (e.type) {
       case 'intro': return { type: 'intro', page: 0 }
       case 'cat': return { type: 'cat', cat: e.cat, turns: [], showing: 'cue', night: false }
@@ -230,8 +231,8 @@ function bringHome(s: GameState, t: Trial, topics: TopicId[]): GameState {
   return next
 }
 
-function clueText(applicant: ApplicantId, cat: CatId, topic: TopicId): string {
-  return MATCHES[applicant][cat].concerns.find((c) => c.topic === topic)!.clue
+function clueText(s: GameState, applicant: ApplicantId, cat: CatId, topic: TopicId): string {
+  return matchOf(applicant, cat, fateOf(s)).concerns.find((c) => c.topic === topic)!.clue
 }
 export { clueText }
 
@@ -264,7 +265,7 @@ export function step(s: GameState, a: Action): GameState {
     case 'sendoff': {
       if (a.type === 'back') return { ...s, scene: { type: 'interview', applicant: scene.applicant, step: 'talk', via: scene.via } }
       if (a.type !== 'item') return s
-      const pairs = MATCHES[scene.applicant][scene.cat].concerns
+      const pairs = matchOf(scene.applicant, scene.cat, fateOf(s)).concerns
         .filter((c) => scene.conditions.includes(c.topic) && c.pairWith).map((c) => c.pairWith!)
       const cats = [scene.cat, ...pairs]
       const foster = scene.mode === 'foster'
@@ -368,7 +369,7 @@ export const rescueChoices = (s: GameState): RescueChoice[] => [
 ]
 
 function lapse(s: GameState, applicant: ApplicantId): GameState {
-  return notice(setInterview(s, applicant, { status: 'done' }), `${APPLICANTS[applicant].name}からの連絡`, [APPLICANTS[applicant].lapse])
+  return notice(setInterview(s, applicant, { status: 'done' }), `${APPLICANTS[applicant].name}からの連絡`, [personOf(applicant, fateOf(s)).lapse])
 }
 
 /** 保留した返事をする。待ってもらう間に猫の癖が分かると、気づくことも増える */
@@ -449,8 +450,8 @@ function stepArrange(s: GameState, scene: Extract<Scene, { type: 'arrange' }>, a
   if (a.type !== 'next') return s
   if (!last) return { ...s, scene: { ...scene, part: scene.part + 1 } }
   // 約束してもらったことと、置き方で整ったことを合わせる
-  const settled = settledBy(t.applicant, t.cats[0], scene.layout)
-  const promised = t.conditions.filter((c) => (scene.visit && t.layout === null) || !fixOf(t.applicant, t.cats[0], c))
+  const settled = settledBy(t.applicant, t.cats[0], scene.layout, fateOf(s))
+  const promised = t.conditions.filter((c) => (scene.visit && t.layout === null) || !fixOf(t.applicant, t.cats[0], c, fateOf(s)))
   const added = scene.visit ? settled.find((c) => !t.conditions.includes(c)) ?? null : null
   const next = patchTrial(s, t.id, { layout: scene.layout, conditions: [...new Set([...promised, ...settled])], addedLater: added ?? t.addedLater })
   const names = t.cats.map((c) => CATS[c].name).join('と')
@@ -474,7 +475,7 @@ function stepReport(s: GameState, scene: ReportScene, a: Action): GameState {
       return { ...(scene.notEating ? learnSumi(seen) : seen), scene: { ...scene, stage: 'afterVet', notEating: false } }
     case 'condition': {
       const c = addable!
-      if (fixOf(trial.applicant, trial.cats[0], c.topic)) {
+      if (fixOf(trial.applicant, trial.cats[0], c.topic, fateOf(s))) {
         const visited: GameState = { ...(scene.notEating ? learnSumi(seen) : seen), nightsLeft: s.nightsLeft - 1, lastNight: s.day }
         return { ...visited, scene: { type: 'arrange', trial: trial.id, step: 'place', part: 0, tries: 0, layout: trial.layout ?? {}, visit: true, vet: scene.notEating } }
       }

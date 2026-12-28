@@ -65,7 +65,8 @@ function scene(s: L, b: Bot, r: (n: number) => number): L {
 export interface Row { days: number; coins: number; site: number; debt: number; care: number; staff: number; cafe: number; near: number; gift: number; thanks: number; lent: number; adopt: number; ware: number; make: number; grant: number; aid: number; folk: number; suits: number; backers: number; won: number; food: number; rent: number; wage: number; vet: number; made: number }
 export function play(seed: number, b: Bot, seasons: number, watch?: (s: L) => void): { s: L; rows: Row[] } {
   const r = E.dice(seed, 7, 77), rows: Row[] = []
-  let s = E.newLoop(seed)
+  // MIX=1 で、始めるたびに変わる猫の組で測る
+  let s = E.newLoop(seed, undefined, process.env.MIX ? E.castFor(seed) : undefined)
   for (let i = 0; i < 40000; i++) {
     if (E.hiring(s)) s = E.step(s, { type: 'begin', who: b.hire })
     if (s.phase === 'end') {
