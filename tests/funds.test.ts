@@ -151,7 +151,7 @@ describe('レビューで直したこと', () => {
     expect(top).toBeGreaterThan(LOAN.keep)
   })
   it('掲示の手紙は、慣れる日が二日ずれても、順番を飛ばさない', () => {
-    const base = rich(1), c = E.readyCats(base)[0]
+    const base = Object.keys(mornings).map((n) => rich(+n)).find((x) => E.readyCats(x).length)!, c = E.readyCats(base)[0]
     expect(c).toBeDefined()
     const late = (grew: number): E.Loop => ({ ...base, letters: [], later: [], cats: { ...base.cats, [c]: { ...base.cats[c]!, stage: 3, photo: false, wrote: undefined, grew } } })
     const got = (s: E.Loop) => E.morning(s, s.day + 1).letters.some((l) => l.cat === c)

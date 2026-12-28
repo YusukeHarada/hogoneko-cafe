@@ -74,7 +74,7 @@ export type Scene =
   /** 隣の町の家族へ、送り出した */
   | { k: 'send'; cat: ExtraCat; pick: 0 | 1 }
   | { k: 'meet'; letter: Letter; said: 'go' | 'wait' | null; both?: boolean; /** 聞いたこと */ asked?: Need[]; /** 同じ猫に会いに来た、もう一組 */ rival?: { letter: Letter; asked: Need[] }; /** 選ばなかった組と、次に会いたい猫 */ passed?: { family: FamilyId; cat?: Cat } }
-  | { k: 'cafe'; cats: Cat[]; steps: CafeStep[]; letters: Letter[]; earned: number; /** 暮らしの合う猫に会えた組 */ suits?: number }
+  | { k: 'cafe'; cats: Cat[]; steps: CafeStep[]; letters: Letter[]; earned: number; /** 暮らしの合う猫に会えた組 */ suits?: number; /** 開いている間に一度、過ごし方を選ぶ。at は、steps の何番目で選ぶか */ ask?: { cat: Cat; family: FamilyId; at: number; way: Way | null; ok?: boolean } }
   | { k: 'fair'; families: FamilyId[]; said: { family: FamilyId; cat: Cat | null; go: boolean; text: string }[] }
   | { k: 'civic'; act: Act; round: number; pick: 0 | 1 | null }
   | { k: 'visit'; cat: Cat; text: string; ask: number; pick: 0 | 1 | null; /** 家の人に伝えた接し方 */ way?: Way }
@@ -187,7 +187,7 @@ export type Action =
   | { type: 'hire'; who: StaffId; yes: boolean } | { type: 'duty'; who: StaffId; job: Job | 'off'; once?: boolean }
   | { type: 'ware'; what: Ware } | { type: 'grant' } | { type: 'aid' } | { type: 'lend'; size: number }
   | { type: 'repay' } | { type: 'begin'; who: StaffId[] } | { type: 'leave'; who: StaffId } | { type: 'build'; what: Build } | { type: 'plan'; what: Plan; way?: 0 | 1 } | { type: 'warm'; yes: boolean } | { type: 'aim'; k: Aim }
-  | { type: 'visit'; cat: Cat } | { type: 'teach'; way: Way } | { type: 'civic'; act: Act } | { type: 'say'; pick: 0 | 1 } | { type: 'post'; cat: Cat; to: 'branch' | 'hall' }
+  | { type: 'visit'; cat: Cat } | { type: 'host'; way: Way } | { type: 'teach'; way: Way } | { type: 'civic'; act: Act } | { type: 'say'; pick: 0 | 1 } | { type: 'post'; cat: Cat; to: 'branch' | 'hall' }
 
 /** 日替わりだけに使う数列。選んだ後の結果には使わない */
 export function dice(seed: number, day: number, salt: number): (n: number) => number {
@@ -251,8 +251,10 @@ export const tired = (s: Loop, c: Cat): boolean => s.cats[c]!.rest <= 0
 export const lively = (s: Loop, c: Cat): boolean => s.cats[c]!.rest >= 2
 /** 今日の様子 */
 export const stateOf = (s: Loop, c: Cat): State => { if (tired(s, c)) return 'sleep'; const r = dice(s.seed, s.day, 40 + CAT_IDS.indexOf(c)); return r(10) < 6 ? CATS[c].usual : STATE_IDS[r(4)] }
-/** カフェに出られる猫 */
-export const cafeCats = (s: Loop): Cat[] => !hasCafe(s) ? [] : catsAt(s, 'hall').filter((c) => !isExtra(c) && s.cats[c]!.vet && s.cats[c]!.stage === 3 && !CATS[c].shy && !tired(s, c))
+/** カフェに出られる猫。すっかり慣れる前でも、顔を出すようになったら出られる */
+export const cafeCats = (s: Loop): Cat[] => !hasCafe(s) ? [] : catsAt(s, 'hall').filter((c) => !isExtra(c) && s.cats[c]!.vet && s.cats[c]!.stage >= 2 && !CATS[c].shy && !tired(s, c))
+/** 自分から人のそばへ行く猫。慣れる前の猫は、箱から見ている */
+const bold = (s: Loop, c: Cat): boolean => s.cats[c]!.stage === 3
 /** 駅前の部屋へ移れる猫。きょうだいは一緒に。大勢が苦手な猫も行ける */
 /** 訪ねられる、トライアル中の猫。始まった次の日から、一度だけ */
 /** トライアル中の家ごとに、一匹。きょうだいでも、別々の家へ行ったら、別々に数える */
@@ -461,13 +463,18 @@ export function morning(was: Loop, day: number): Loop {
   // 新しい相談
   const today = day - s.starts[s.season] + 1, plan = s.season ? CALLS_NEXT : ELDER_IDS.some((c) => s.cats[c]?.came === 1) ? CALLS : CALLS_EMPTY
   const order: Cat[] = shuffle(s.season ? castOf(s).filter((c) => !isSecond(c)) : s.cast?.[0] ?? NEWCOMER_IDS, dice(s.seed, s.season, 2))
+  // 夏のはじめの二匹がどちらも怖がりなら、二匹目を、怖がりでない猫と入れ替える。前の記録で、もう来ている時は、そのまま
+  if (s.season === 1 && order.slice(0, 2).every((c) => CATS[c].shy) && s.cats[order[1]]?.came !== s.starts[1]) { const i = order.findIndex((c) => !CATS[c].shy); if (i > 0) [order[1], order[i]] = [order[i], order[1]] }
   // 手伝う人が増えると、受けられる相談も早まる
   const hands = crew(s).filter((w) => s.team.staff[w]!.duty !== 'off').length > 1
+  // 夏の初日は、預かりさんの家で慣れた猫が、店に来る。初日から、カフェを開けられる
+  const star = s.season === 1 && today === 1 && !s.calls ? order.slice(0, 2).filter((c) => !CATS[c].shy).sort((a, b) => Number(!!SIBLINGS[a]) - Number(!!SIBLINGS[b]))[0] : undefined
   // 一日に一件。季節の初めの日だけ、二件
   for (let n = 0; n < (today === 1 ? 2 : 1) && s.calls < order.length && (today >= plan[s.calls] || (today > (hands ? 2 : 4) && spare(s).cell > 0 && !catsAt(s, 'wait').length && day - s.called >= (hands ? 1 : 2))); n++) {
     const c = order[s.calls], life: Life = { at: 'wait', spot: 0, since: day, came: day, stage: 0, grew: day, vet: false, tried: [], rest: 1 }, m = SIBLINGS[c] as Cat | undefined
     s = { ...s, calls: s.calls + 1, called: day, cats: { ...s.cats, [c]: life, ...(m ? { [m]: life } : {}) } }
-    s = mail(s, c, `相談の電話。${CAME[c].call}`, 6, false)
+    if (c === star) s = mail(move(s, c, 'hall', { stage: 2, vet: true }), c, TEXT.star.replace('{cat}', CATS[c].name), 8)
+    else s = mail(s, c, `相談の電話。${CAME[c].call}`, 6, false)
   }
   // 会いたいという手紙
   for (const l of s.later) if (day >= backOn(s, l) && !(l.again && s.cats[l.cat]?.at === 'trial')) { s = { ...s, later: s.later.filter((x) => x !== l) }; if (readyCats(s).includes(l.cat) && !settled(s, l.family)) s = { ...s, letters: [...s.letters, { ...l, day }] } }
@@ -584,31 +591,39 @@ export function spots(s: Loop, cats: Cat[], turn = 0): Partial<Record<Cat, numbe
 }
 /** 部品から組み立てた猫は、日がたつと、同じ所でも違うしぐさをする */
 const vary = (s: Loop, c: Cat, list: readonly string[], text: string, more = 0): string => (c in POOL ? list[(list.indexOf(text) + more * 3 + Math.floor((s.day - s.cats[c]!.came) / 2)) % list.length] : text)
-/** カフェを開ける。来た人のそばへ、猫が自分から寄っていく */
-function runCafe(s: Loop, cats: Cat[], pace: number): Extract<Scene, { k: 'cafe' }> {
+/** 合う過ごし方をした時の、猫の姿 */
+const POSE: Record<Way, State> = { still: 'calm', hand: 'pet', toy: 'play' }
+/** カフェを開ける。来た人のそばへ、猫が自分から寄っていく。mine は、自分で店に立つ日。一度だけ、過ごし方を選ぶ */
+function runCafe(s: Loop, cats: Cat[], pace: number, mine = false): Extract<Scene, { k: 'cafe' }> {
   const steps: CafeStep[] = [], letters: Letter[] = [], at = spots(s, cats)
   let suits = 0
   // 出した順に、来た人のそばへ行く。同じ猫に二度会うより、別の猫を先に
-  const turns = [...cats, ...cats.filter((c) => lively(s, c))]
-  const acts = cats.map((cat): CafeStep => { if (lively(s, cat)) return { kind: 'cat', cat, text: vary(s, cat, LIVELY.a.includes(FRESH[cat]) ? LIVELY.a : LIVELY.q, FRESH[cat]), pose: `${cat}:fresh` }; const p = goodAt(at[cat]!) ?? 'floor', place = CATS[cat].acts[p] ? p : 'floor'; return { kind: 'cat', cat, text: vary(s, cat, place === 'floor' ? FLOOR[CATS[cat].usual] : ACTS[place]!, CATS[cat].acts[place]!), pose: `${cat}:${place}` } })
+  const turns = [...cats, ...cats.filter((c) => bold(s, c) && lively(s, c))]
+  const own = (f: FamilyId) => (s.season > FINALE && full(s, f) ? catsOf(s, f) : null)
+  // 慣れる前の猫から先に。いなければ、はじめに会う猫
+  const pairs = s.guests.map((f, i) => (own(f) ? null : turns[i] ?? null)), young = pairs.findIndex((c) => c && !bold(s, c)), chosen = !mine ? -1 : young >= 0 ? young : pairs.findIndex(Boolean)
+  let ask: Extract<Scene, { k: 'cafe' }>['ask']
+  const acts = cats.map((cat): CafeStep => { if (!bold(s, cat)) return { kind: 'cat', cat, text: TURNS[cat][2].clue, pose: `${cat}:floor` }; if (lively(s, cat)) return { kind: 'cat', cat, text: vary(s, cat, LIVELY.a.includes(FRESH[cat]) ? LIVELY.a : LIVELY.q, FRESH[cat]), pose: `${cat}:fresh` }; const p = goodAt(at[cat]!) ?? 'floor', place = CATS[cat].acts[p] ? p : 'floor'; return { kind: 'cat', cat, text: vary(s, cat, place === 'floor' ? FLOOR[CATS[cat].usual] : ACTS[place]!, CATS[cat].acts[place]!), pose: `${cat}:${place}` } })
   s.guests.forEach((family, i) => {
-    const own = s.season > FINALE && full(s, family) ? catsOf(s, family) : null
-    if (own) { const roll = dice(s.seed, s.day, 90 + i); steps.push({ kind: 'open', family, text: `${FAMILIES[family].name}が、顔を出した。` }, { kind: 'idle', family, text: REGULAR[roll(REGULAR.length)].replace('{cat}', CATS[own[roll(own.length)]].name) }); return }
-    const cat = turns[i], good = !!cat && goes(s, { family, cat })
+    const old = own(family)
+    if (old) { const roll = dice(s.seed, s.day, 90 + i); steps.push({ kind: 'open', family, text: `${FAMILIES[family].name}が、顔を出した。` }, { kind: 'idle', family, text: REGULAR[roll(REGULAR.length)].replace('{cat}', CATS[old[roll(old.length)]].name) }); return }
+    const cat = turns[i], good = !!cat && bold(s, cat) && goes(s, { family, cat })
     if (good) suits++
     steps.push({ kind: 'open', family, text: `${FAMILIES[family].name}が来た。` }, ...acts.splice(0, 1))
     if (!cat) { steps.push({ kind: 'idle', family, text: FAMILIES[family].idle }); return }
+    if (!bold(s, cat)) { if (i === chosen) ask = { cat, family, at: steps.length, way: null }; else steps.push({ kind: 'idle', family, text: `${FAMILIES[family].name}は、離れた席から、${CATS[cat].name}を見ていた。` }); return }
     const state = stateOf(s, cat)
     steps.push({ kind: 'come', family, cat, text: vary(s, cat, MEET[state], MEETS[cat][state], steps.filter((x) => x.kind === 'come' && x.cat === cat).length), pose: `${cat}@${state}` })
-    const ask = !busy(s, family)
-    if (ask) letters.push({ family, cat, day: s.day })
-    steps.push({ kind: 'glad', family, text: ask ? `${FAMILIES[family].name}は、${CATS[cat].name}のことを聞いて帰った。${good ? '話が、はずんだ。' : ''}` : `${FAMILIES[family].name}は、写真を一枚撮った。` })
+    if (i === chosen) ask = { cat, family, at: steps.length, way: null }
+    const wish = !busy(s, family)
+    if (wish) letters.push({ family, cat, day: s.day })
+    steps.push({ kind: 'glad', family, text: wish ? `${FAMILIES[family].name}は、${CATS[cat].name}のことを聞いて帰った。${good ? '話が、はずんだ。' : ''}` : `${FAMILIES[family].name}は、写真を一枚撮った。` })
   })
   steps.push(...acts)
   const both = PAIRS.find((p) => cats.includes(p.from) && cats.includes(p.to))
   if (both) steps.push({ kind: 'cat', cat: both.to, text: both.text, pose: `${both.from}>${both.to}` })
   else if (s.season > FINALE && cats.length > 1 && cats.slice(0, 2).every((c) => c in NEW && !NEW[c as PoolCat].needs.includes('alone'))) { const roll = dice(s.seed, s.day, 95); if (roll(3)) steps.push({ kind: 'cat', cat: cats[1], text: MIX[roll(MIX.length)].replace('{a}', CATS[cats[0]].name).replace('{b}', CATS[cats[1]].name), pose: `${cats[0]}>${cats[1]}` }) }
-  return { k: 'cafe', cats, steps, letters, suits, earned: (s.guests.length - suits) * teaOf(s, pace, false) + suits * teaOf(s, pace, true) + cats.filter((c) => lively(s, c)).length * COINS.lively }
+  return { k: 'cafe', cats, steps, letters, suits, ...(ask ? { ask } : {}), earned: (s.guests.length - suits) * teaOf(s, pace, false) + suits * teaOf(s, pace, true) + cats.filter((c) => lively(s, c)).length * COINS.lively }
 }
 
 /** トライアルの最後の日の返事を待つ猫 */
@@ -761,7 +776,7 @@ function doJob(s: Loop, w: StaffId, job: Job): Done | null {
   if (job === 'branch') return s.site.built.branch && catsAt(s, 'branch').length && !s.team.report.some((x) => x.job === 'branch') ? gather((t) => visits(t, best ? 2 : 1)) : null
   if (job === 'cafe') {
     // 手紙の届いていない猫と、元気な猫から
-    const cats = cafeCats(s).sort((a, b) => Number(s.letters.some((l) => l.cat === a)) - Number(s.letters.some((l) => l.cat === b)) || s.cats[b]!.rest - s.cats[a]!.rest).slice(0, OUT)
+    const cats = cafeCats(s).filter((c) => bold(s, c)).sort((a, b) => Number(s.letters.some((l) => l.cat === a)) - Number(s.letters.some((l) => l.cat === b)) || s.cats[b]!.rest - s.cats[a]!.rest).slice(0, OUT)
     if (s.opened || !cats.length) return null
     const t = invite(s, best), scene = runCafe(t, cats, pace), first = scene.letters[0]
     return { s: closed(t, scene), text: SAID.cafe + (first ? scene.letters.map((l) => SAID.visit.replace('{family}', FAMILIES[l.family].name).replace('{cat}', CATS[l.cat].name)).join('') : SAID.quiet), cat: first?.cat ?? cats[0] }
@@ -923,7 +938,7 @@ export function step(s: Loop, a: Action): Loop {
     case 'cafe': {
       const cats = a.cats.filter((c, i) => cafeCats(s).includes(c) && a.cats.indexOf(c) === i)
       if (!idle || s.opened || !cats.length || cats.length > OUT) return s
-      const { pace, lv } = mySkill(s, 'cafe'), t = invite(s, lv >= PERK), scene = runCafe(t, cats, pace)
+      const { pace, lv } = mySkill(s, 'cafe'), t = invite(s, lv >= PERK), scene = runCafe(t, cats, pace, true)
       return go(scene, learnt(closed(t, scene), 'cafe', 1 + cats.filter((c) => lively(s, c)).length))
     }
     case 'fair': return idle && isFair(s) && s.fairs < s.day / FAIR && readyCats(s).length ? go({ k: 'fair', families: shuffle(free(s).open, dice(s.seed, s.day, 5)).slice(0, BOOTHS), said: [] }, { ...coin(s, 'gift', COINS.fair), fairs: s.day / FAIR }) : s
@@ -939,8 +954,20 @@ export function step(s: Loop, a: Action): Loop {
       const both = !!partner(s, cat, family)
       return goes(s, l, both) ? say(note(learnt(launch(s, l, both, true), 'meet', 2), cat, `譲渡会で、${FAMILIES[family].name}に会った。`, 7), true, `${feel === 'like' || !(cat in NEW) ? replyOf(s, l, both) : replyOf(s, l, both).replace(NEW[cat as NewCat].nod, '')}${both ? '二匹一緒に、行くことになった。' : ''}${feel === 'no' ? SHY_AWAY.replace('{cat}', n) : reactOf(feel, cat, family)}`) : say(note(putOff(s, l), cat, `譲渡会で、${FAMILIES[family].name}に会った。`, 3), false, replyOf(s, l, both))
     }
+    // カフェで一度だけ選ぶ、過ごし方。合うと、猫は疲れず、来た人も長くいてくれる
+    case 'host': {
+      if (sc?.k !== 'cafe' || !sc.ask || sc.ask.way) return s
+      const { cat, family, at } = sc.ask, l = s.cats[cat]!, young = !bold(s, cat), who = FAMILIES[family].name, { name } = CATS[cat], turn = TURNS[cat][2]
+      if (young && (l.tried.includes(a.way) || l.hint === a.way)) return s
+      const ok = (young ? turn.way : likeOf(cat)) === a.way, wish = ok && young && !busy(s, family), text = !ok ? WAYS[a.way].no : young ? turn.ok : TEACH[a.way].yes.replace('家の人', who).replace('{cat}', name)
+      const said: CafeStep[] = [{ kind: 'cat', cat, text, pose: ok ? `${cat}@${POSE[a.way]}` : `${cat}:floor` }, ...(young ? [{ kind: ok ? 'glad' : 'idle', family, text: !ok ? `${who}は、「また、来ます」と言って帰った。` : wish ? `${who}は、${name}のことを聞いて帰った。` : `${who}は、写真を一枚撮った。` } as CafeStep] : [])]
+      const letter: Letter = { family, cat, day: s.day }, scene = { ...sc, steps: [...sc.steps.slice(0, at), ...said, ...sc.steps.slice(at)], letters: wish ? [...sc.letters, letter] : sc.letters, earned: sc.earned + (ok ? COINS.glad : 0), ask: { ...sc.ask, way: a.way, ok } }
+      if (!ok) return { ...(young ? change(s, cat, { tried: [...l.tried, a.way] }) : s), scene }
+      const t = change(coin(note(s, cat, text, 4, `${cat}@${POSE[a.way]}`), 'cafe', COINS.glad), cat, { rest: 0 })
+      return { ...(young ? grow(t, cat) : t), letters: wish ? [...s.letters, letter] : s.letters, scene }
+    }
     case 'close': {
-      if (!sc || (sc.k === 'stay' && !sc.way) || (sc.k === 'meet' && !sc.said) || ((sc.k === 'civic' || sc.k === 'visit') && sc.pick === null) || (sc.k === 'fair' && sc.said.length < sc.families.length && introCats(s).length > 0)) return s
+      if (!sc || (sc.k === 'cafe' && sc.ask && !sc.ask.way) || (sc.k === 'stay' && !sc.way) || (sc.k === 'meet' && !sc.said) || ((sc.k === 'civic' || sc.k === 'visit') && sc.pick === null) || (sc.k === 'fair' && sc.said.length < sc.families.length && introCats(s).length > 0)) return s
       // 相談室があれば、その日のはじめの面会は、時間がたたない
       const free = sc.k === 'meet' && s.site.plan.desk.n > 0 && s.met !== s.day
       return free ? { ...s, scene: null, gain: undefined, met: s.day } : pass({ ...s, scene: null, gain: undefined }, s.used + 1)

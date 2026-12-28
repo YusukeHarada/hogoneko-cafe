@@ -1,5 +1,6 @@
 // 本編の第2章から先を、遊び方を変えて自動で遊ばせ、お金と日数と施設の育ち方を測る。node tests/econ.play.ts [人数] [季節の数]
 import { OUT, TURNS, WAY_IDS } from '../src/loop/data.ts'
+import { likeOf } from '../src/loop/heart.ts'
 import * as E from '../src/loop/engine.ts'
 import { farHomes } from '../src/loop/near.ts'
 import { PLAN_IDS } from '../src/loop/plans.ts'
@@ -40,12 +41,14 @@ function choose(s: L, b: Bot, r: (n: number) => number): E.Action {
   // カフェには、来る人の暮らしに合う猫だけを出す。元気な猫は、二組に会える
   const suit: ReturnType<typeof E.cafeCats> = []
   for (const f of s.guests) { const c = E.cafeCats(s).filter((x) => !suit.includes(x) && E.goes(s, { family: f, cat: x })).sort((x, y) => Number(E.lively(s, y)) - Number(E.lively(s, x)))[0]; if (!c) break; suit.push(c) }
+  // 顔を出すようになった猫は、店で慣れてもらう
+  const young = E.cafeCats(s).filter((c) => s.cats[c]!.stage < 3), open: E.Action | undefined = !s.opened && young.length ? { type: 'cafe', cats: [young[0], ...suit.filter((c) => c !== young[0])].slice(0, OUT) } : undefined
   const cafe: E.Action | undefined = !s.opened && suit.length ? { type: 'cafe', cats: suit.slice(0, OUT) } : undefined
   const has = (w: 'vet' | 'fetch' | 'cafe') => !!E.handed(s, w)
   const find = (f: (a: E.Action) => boolean) => all.find(f)
   const shy = E.stayCats(s).filter((c) => s.cats[c] && s.cats[c]!.stage < 3).sort((x, y) => s.cats[y]!.stage - s.cats[x]!.stage)
   return find((a) => a.type === 'fair') ?? find((a) => a.type === 'send') ?? (s.coins > 40 ? find((a) => a.type === 'take') : undefined) ?? (good >= 0 ? { type: 'meet', index: good } : undefined) ?? (has('fetch') ? undefined : find((a) => a.type === 'fetch')) ?? (has('vet') ? undefined : find((a) => a.type === 'vet'))
-    ?? (E.grantOf(s) >= 30 && E.castOf(s).every((c) => s.cats[c]?.vet) ? { type: 'grant' } as E.Action : undefined) ?? (s.used === 1 ? cafe : undefined) ?? (shy.length ? { type: 'stay', cat: shy[0] } : undefined) ?? cafe ?? find((a) => a.type === 'meet') ?? find((a) => a.type === 'stay') ?? all[0]
+    ?? (E.grantOf(s) >= 30 && E.castOf(s).every((c) => s.cats[c]?.vet) ? { type: 'grant' } as E.Action : undefined) ?? (s.used === 1 ? cafe : undefined) ?? open ?? (shy.length ? { type: 'stay', cat: shy[0] } : undefined) ?? cafe ?? find((a) => a.type === 'meet') ?? find((a) => a.type === 'stay') ?? all[0]
 }
 function scene(s: L, b: Bot, r: (n: number) => number): L {
   const sc = s.scene
@@ -59,6 +62,7 @@ function scene(s: L, b: Bot, r: (n: number) => number): L {
     const cats = E.introCats(s), family = sc.families[sc.said.length], fit = cats.find((c) => E.goes(s, { family, cat: c }, !!E.partner(s, c, family)))
     return E.step(s, { type: 'intro', cat: b.think ? fit ?? null : cats[r(cats.length)] })
   }
+  if (sc?.k === 'cafe' && sc.ask && !sc.ask.way) { const { cat } = sc.ask, l = s.cats[cat]!, left = WAY_IDS.filter((w) => l.stage === 3 || (!l.tried.includes(w) && l.hint !== w)); return E.step(s, { type: 'host', way: b.think ? (l.stage < 3 ? TURNS[cat][2].way : likeOf(cat)) : left[r(left.length)] }) }
   if ((sc?.k === 'civic' || sc?.k === 'visit') && sc.pick === null) return E.step(s, { type: 'say', pick: 0 })
   return E.step(s, { type: 'close' })
 }

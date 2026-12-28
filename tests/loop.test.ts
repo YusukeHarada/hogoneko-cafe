@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { CAT_IDS, CATS, FAMILIES, FAMILY_IDS, KNOWN, FINALE, seasonOf, TURNS, type Cat } from '../src/loop/data.ts'
+import { CAT_IDS, CATS, COINS, WAY_IDS, FAMILIES, FAMILY_IDS, KNOWN, FINALE, seasonOf, TURNS, type Cat } from '../src/loop/data.ts'
+import { likeOf } from '../src/loop/heart.ts'
 import { castFor, seasonIn, answerOf, billOf, needsOf, fromBefore, hasCafe, openCafe, type Origin, afterOf, ahead, byPhoto, cafeCats, catsAt, dice, formalOf, goes, inHall, isFair, mateOf, morning, newLoop, replyOf, spare, step, talkOf, tired, type Loop } from '../src/loop/engine.ts'
 import { HOMES, NEW } from '../src/loop/more.ts'
 import { POOL } from '../src/loop/pool.ts'
@@ -90,11 +91,32 @@ describe('保護施設の一日', () => {
     expect(t.letters.some((l) => l.cat === 'azuki')).toBe(true)
   })
   it('カフェに出た猫は次の日に休み、来た人から手紙が届く', () => {
-    const s = opening(), t = step(s, { type: 'cafe', cats: ['mugi'] })
+    const s = opening(), was = step(s, { type: 'cafe', cats: ['mugi'] }), t = step(was, { type: 'host', way: WAY_IDS.find((w) => w !== likeOf('mugi'))! })
+    // 過ごし方を選ぶまで、店は閉まらない
+    expect(step(was, { type: 'close' })).toBe(was)
     expect(t.letters.filter((l) => l.cat === 'mugi').length).toBeGreaterThan(0)
     expect(tired(morning(t, 4), 'mugi')).toBe(true)
     expect(tired(morning(morning(t, 4), 5), 'mugi')).toBe(false)
     expect(step(step(t, { type: 'close' }), { type: 'cafe', cats: ['mugi'] }).scene).toBeNull()
+  })
+  it('カフェで、猫の好きな過ごし方を選ぶと、お茶代が増えて、次の日も出られる', () => {
+    const s = step(opening(), { type: 'cafe', cats: ['mugi'] }), t = step(s, { type: 'host', way: likeOf('mugi') })
+    expect(t.coins).toBe(s.coins + COINS.glad)
+    expect(cafeCats(morning(step(t, { type: 'close' }), 4))).toContain('mugi')
+    expect(step(t, { type: 'host', way: 'still' })).toBe(t)
+  })
+  it('顔を出すようになった猫は、カフェで合う過ごし方をすると、そこで慣れる。合わなくても、段階は下がらない', () => {
+    const o = opening(), s0: Loop = { ...o, letters: [], cats: { ...o.cats, mugi: { ...o.cats.mugi!, stage: 2, tried: [] } } }, s = step(s0, { type: 'cafe', cats: ['mugi'] }), { way } = TURNS.mugi[2]
+    expect(s.letters).toEqual([])
+    const good = step(s, { type: 'host', way }), bad = step(s, { type: 'host', way: WAY_IDS.find((w) => w !== way)! })
+    expect([good.cats.mugi!.stage, good.letters.length]).toEqual([3, 1])
+    expect([bad.cats.mugi!.stage, bad.cats.mugi!.tried.length, bad.letters.length, bad.coins]).toEqual([2, 1, 0, s.coins])
+    expect(validLoop(s)).toBe(true)
+  })
+  it('夏の初日は、どの始まりでも、カフェを開けられる', () => {
+    let shut = 0
+    for (let seed = 1; seed <= 200; seed++) { const s = openCafe({ ...newLoop(seed, undefined, castFor(seed)), phase: 'end' }, []); if (!cafeCats({ ...s, cats: Object.fromEntries(Object.entries(s.cats).filter(([, l]) => l!.came === s.day)) }).length) shut++; expect(s.calls).toBe(2) }
+    expect(shut).toBe(0)
   })
   it('譲渡会は七日ごと。会場の猫はすぐ話が進み、写真の猫は後日会う', () => {
     let s = morning(settled(start(), 'azuki'), 7)
