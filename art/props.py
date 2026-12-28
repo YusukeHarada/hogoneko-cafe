@@ -2,6 +2,7 @@
 import sys, os, json
 sys.path.insert(0, os.path.dirname(__file__))
 from kit import *
+VIVID[0] = True
 
 W, SPLIT, WALL = 170, 112, 74
 WALLC = '#f6e3c0'
@@ -38,41 +39,28 @@ def cup(x, y, z):
 
 
 def bush(x, y, z, r, color, n=1500, seed=0, squash=.85):
-    """葉の集まり"""
-    rng = np.random.default_rng(seed)
-    lumps = [(np.array([0, 0, r * squash]), r)] + [(np.array([math.cos(a) * r * .55, math.sin(a) * r * .55, r * (squash + rng.uniform(-.35, .5))]), r * rng.uniform(.5, .68)) for a in np.arange(6) * 1.05 + rng.random()]
-    base = np.array([x, y, z])
-    ball(base + lumps[0][0], (r * .9,) * 3, mat('#ffffff', 1), seg=12)
-    core = bpy.context.scene.collection.objects[-1]
-    core.data.materials[0].node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (*(srgb(color) * .35), 1)
-    V, F, Cc = [], [], []
-    for c, q in lumps:
-        k = int(n * q * q / (r * r) / 2.2)
-        d = rng.normal(size=(k, 3))
-        d /= np.linalg.norm(d, axis=1, keepdims=True)
-        p = base + c + d * q * rng.uniform(.86, 1.08, (k, 1))
-        nrm = d + rng.normal(0, .45, (k, 3))
-        nrm /= np.linalg.norm(nrm, axis=1, keepdims=True)
-        a = np.cross(nrm, rng.normal(size=(k, 3)))
-        a /= np.linalg.norm(a, axis=1, keepdims=True)
-        b = np.cross(nrm, a)
-        s = r * .17 * rng.uniform(.7, 1.25, (k, 1)) * (13 / max(r, 13)) ** .3
-        o = len(V) and sum(len(v) for v in V)
-        V.append(np.stack([p - a * s, p - b * s * .55 + nrm * s * .15, p + a * s, p + b * s * .55 + nrm * s * .15], 1).reshape(-1, 3))
-        F.append(np.arange(k * 4).reshape(-1, 4) + (o or 0))
-        shade = (.72 + .5 * np.clip((p[:, 2:] - z) / (2 * r), 0, 1)) * rng.uniform(.8, 1.2, (k, 1))
-        Cc.append(np.repeat(np.clip(srgb(color) * shade * [1, 1, .9], 0, 1), 4, 0))
-    m = mat(attr=True, rough=.6)
-    return mesh(np.concatenate(V), np.concatenate(F), m, np.concatenate(Cc), smooth=False)
+    """葉の集まり。丸いかたまりを溶け合わせる"""
+    c, k = np.array([x, y, z + r * squash]), 6 if r < 3 else 16
+    parts = [(ell(c, (r * .82, r * .82, r * .78)), 0, '')]
+    for i in range(k):
+        u = 1 - 2 * (i + .5) / k
+        a, q = i * 2.4 + seed, math.sqrt(1 - u * u)
+        parts.append((ell(c + r * np.array([q * math.cos(a) * .62, q * math.sin(a) * .62, u * .56]), (r * .42,) * 3), r * .12, ''))
+    v, f, *_ = blend(parts, r * .07)
+    return mesh(v, f, mat(color, .9))
 
 
 def tree(x, y, r, tone=0, seed=0):
-    h = r * 1.25
-    bark = mat('#7d5a40', .95, bump=.6, scale=.8)
-    v, f, n, near = blend([(cone((x, y, 0), (x, y, h + r * .5), r * .2, r * .12), 0, ''), (cone((x, y, 0), (x + r * .1, y, 1.2), r * .3, r * .2), r * .2, ''),
-                           (cone((x, y, h * .7), (x + r * .4, y + r * .3, h * 1.25), r * .1, r * .06), r * .1, '')], r * .05)
-    mesh(v, f, bark)
-    bush(x, y, h * .72, r, ['#8fc083', '#aed073', '#77b192'][tone], 2600, seed)
+    h = r * 1.0
+    v, f, *_ = blend([(cone((x, y, 0), (x, y, h + r * .4), r * .24, r * .16), 0, ''), (cone((x, y, 0), (x, y, 1.4), r * .36, r * .24), r * .2, '')], r * .06)
+    mesh(v, f, mat('#7d4a30', .9))
+    bush(x, y, h * .85, r, ['#74b862', '#9bcb58', '#f3a9bb'][tone], 0, seed)
+    if tone == 2:              # 花の木
+        rng = np.random.default_rng(seed)
+        for _ in range(16):
+            u, a = rng.uniform(-.5, .9), rng.uniform(-.6, 2.2)
+            q = math.sqrt(1 - u * u)
+            ball((x + q * math.cos(a) * r, y + q * math.sin(a) * r, h * .85 + r * .85 + u * r * .92), (r * .09,) * 3, mat('#fff0f3', .9), seg=8)
 
 
 def lit_glass(lit):
@@ -104,32 +92,21 @@ STYLE = {
 
 
 def lawn(x, y, w, h, z=0, seed=0, step=1.0, color='#9ccb78', bare=57):
-    """芝。短い草を生やす"""
+    """芝。平らな緑に、濃い丸いもようと、草の束を少し"""
     rng = np.random.default_rng(seed)
-    n = int(w * h * 1.1 * step)
-    mesh([[x, y, z], [x + w, y, z], [x + w, y + h, z], [x, y + h, z]], [(0, 1, 2, 3)], mat(color, 1, bump=.3, scale=.4), smooth=False)
-    p = np.c_[rng.random(n) * w + x, rng.random(n) * h + y, np.full(n, z)]
-    p = p[~((p[:, 0] > -1) & (p[:, 0] < bare) & (p[:, 1] > -1) & (p[:, 1] < bare))]
-    grass(p, color, rng)
+    rbox(x, y, z - 1, w, h, 1, mat('#7fae5e', 1), 1.2)
+    p = np.c_[x + 3 + rng.random(9) * (w - 6), y + 3 + rng.random(9) * (h - 6), np.full(9, z)]
+    grass(p[~((p[:, 0] > -3) & (p[:, 0] < bare + 2) & (p[:, 1] > -3) & (p[:, 1] < bare + 2))], color, rng)
 
 
 def grass(p, color, rng, L=2.4, thick=.32):
-    n = len(p)
-    lean = rng.normal(0, .5, (n, 3)) * L
-    lean[:, 2] = 0
-    hh = L * rng.uniform(.5, 1.2, (n, 1))
-    pts = np.stack([p, p + [0, 0, 1] * hh * .6 + lean * .35, p + [0, 0, 1] * hh + lean], 1) * [1, -1, 1]
-    hc = bpy.data.hair_curves.new('grass')
-    hc.add_curves([3] * n)
-    hc.attributes['position'].data.foreach_set('vector', pts.astype(np.float32).ravel())
-    ra = hc.attributes.get('radius') or hc.attributes.new('radius', 'FLOAT', 'POINT')
-    ra.data.foreach_set('value', np.tile(np.array([1, .8, .1]) * thick, n).astype(np.float32))
-    patch = .92 + .16 * np.sin(p[:, 0] * .031 + np.sin(p[:, 1] * .023) * 2) * np.sin(p[:, 1] * .037 + 1)
-    col = srgb(color) * (rng.uniform(.8, 1.25, (n, 1)) * patch[:, None]) * np.where(rng.random((n, 1)) < .12, [1.35, 1.1, .7], [1, 1, 1])
-    at = hc.attributes.new('col', 'FLOAT_COLOR', 'CURVE')
-    at.data.foreach_set('color', np.c_[np.clip(col, 0, 1), np.ones(n)].astype(np.float32).ravel())
-    hc.materials.append(mat(attr=True, rough=.8))
-    link(bpy.data.objects.new('grass', hc))
+    """草の束。三枚の太い葉"""
+    m = mat('#5da84d', .9)
+    k = L / 2.4
+    for x, y, z in p:
+        for d, l in ((-.8, 2.2), (0, 3.2), (.8, 2.2)):
+            v, f, *_ = blend([(cone((x + d * k, y - d * k, z), (x + d * 1.8 * k, y - d * 1.8 * k, z + l * k), .55 * k, .14 * k), 0, '')], .28 * k)
+            mesh(v, f, m)
 
 
 def flowers(x, y, w, h, n, colors, seed=0, z=0):
@@ -137,13 +114,13 @@ def flowers(x, y, w, h, n, colors, seed=0, z=0):
     ms = [mat(c, .7) for c in colors]
     for i in range(n):
         a, b = x + rng.random() * w, y + rng.random() * h
-        t = rng.uniform(3, 5.5)
-        wire([(a, b, z), (a + .3, b, z + t)], .22, mat('#5c8f4c', .8))
+        t = rng.uniform(3, 4.6)
+        wire([(a, b, z), (a + .3, b, z + t)], .34, mat('#5c8f4c', .8))
         m = ms[rng.integers(len(ms))]
         for k in range(5):
             q = k * 1.257 + rng.random()
-            ball((a + math.cos(q) * .85, b + math.sin(q) * .85, z + t), (.75, .75, .4), m, seg=6)
-        ball((a, b, z + t + .3), (.55, .55, .5), mat('#f4cf58', .8), seg=6)
+            ball((a + math.cos(q) * 1.2, b + math.sin(q) * 1.2, z + t), (.95, .95, .6), m, seg=8)
+        ball((a, b, z + t + .5), (.8, .8, .6), mat('#f4cf58', .8), seg=6)
 
 
 def fence(x, y, w, axis='x', color='#fffaf0', h=9):
@@ -679,7 +656,7 @@ def on_road(x, y, pad=0):
     return sum(((x > a - pad) & (x < a + w + pad)) | ((y > a - pad) & (y < a + w + pad)) for a, w in ROADS) > 0
 
 
-def ground(near):
+def ground(near, bloom=False):
     S = 900
     rng = np.random.default_rng(1)
     soil = mat('#7fae5e', 1, bump=.3, scale=.1)
@@ -705,16 +682,20 @@ def ground(near):
         for b, _ in ROADS:
             for i in range(6):
                 rbox(a + 3 + i * 5, b - 13, -.9, 3, 10, .22, paint, 0)
-    n = 620000 if near else 900000
-    # 画面に入る範囲にだけ、草を生やす
+    n = 620 if near else 1500
     sx, sy = rng.uniform(-1, 1, n) * (330 if near else 760), 60 + rng.uniform(-1, 1, n) * (322 if near else 660)
     p = np.c_[(sx / .866 + sy * 2) / 2, (sy * 2 - sx / .866) / 2, np.full(n, -1.2)]
-    keep = ~on_road(p[:, 0], p[:, 1], 2) & ~((p[:, 0] > -4) & (p[:, 0] < 174) & (p[:, 1] > -4) & (p[:, 1] < 174))
-    grass(p[keep], '#c3e39c', rng, 2.8 if near else 4.6, .55 if near else 1.0)
+    p = p[~on_road(p[:, 0], p[:, 1], 9) & ~((p[:, 0] > -12) & (p[:, 0] < 182) & (p[:, 1] > -12) & (p[:, 1] < 182))]
+    m = len(p) * 2 // 3
+    dark = mat('#77ab59', 1)
+    dark.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (*linear(hexrgb('#77ab59')), 1)
+    for i, (x, y, _) in enumerate(p[:m]):
+        tube(x, y, -1.6, *[rng.uniform(3, 8)] * 2, .42 + (i % 40) * .0008, dark, 28, .02)
+    grass(p[m:], '#5da84d', rng, 2.8 if near else 4)
     off = lambda q: -82 if -84 < q <= -51 else -20 if -51 < q < -20 else 182 if 180 < q <= 213 else 244 if 213 < q < 244 else q
     for i, (x, y, r, t) in enumerate(TREES):
         x, y = off(x), off(y)
-        tree(x, y, r, t, i)
+        tree(x, y, r, 2 if t == 2 and bloom else t % 2, i)
     if near:
         flowers(-58 + 26, 100, 10, 40, 26, ['#ffffff', '#f4b9c4', '#f7d36a'], 1, -1)
         flowers(100, -32, 40, 12, 22, ['#ffffff', '#e98f86', '#f7d36a'], 2, -1)
@@ -772,7 +753,7 @@ def loop_room():
     for i in range(20):
         for j in range(10):
             x, y = i * 10, S + j * 10.1
-            tone = ['#d5e4e6', '#cfdfe1', '#dae8ea'] if x < 40 else ['#ead9c4', '#e5d3bd', '#eedeca'] if x >= 144 and y > 144 else ['#dde6e0', '#d7e1da', '#e2eae5'] if x >= 144 else ['#eae7da', '#e5e2d4', '#eeebe0']
+            tone = ['#c3dfe4', '#b9d8de', '#cde5e9'] if x < 40 else ['#ead9c4', '#e5d3bd', '#eedeca'] if x >= 144 and y > 144 else ['#cfe3d2', '#c6ddca', '#d8e9da'] if x >= 144 else ['#f3dfb8', '#efd8ac', '#f6e5c4']
             rbox(x, y, -1, 9.9, 10, 1, mat(tone[rng.integers(3)], .55), .12)
     # 左の壁。手前は、個室ごとに窓がある
     win = [(CELL_Y[k] + 5, 15, 21, 41) for k in range(4)]
@@ -809,8 +790,9 @@ def loop_room():
     for i in range(16):
         rbox(0, S + 2 + i * 99 / 16, 0, .6, 99 / 16 - .12, 14, mat('#fbf3e2', .7), .15)
     rbox(0, S + 2, 14, 1.1, L - S - 2, 1.1, mat('#8fb3a4', .6), .2)
-    rbox(-4.5, -4.5, H, L + 5, 5, 1.5, trim, .3)
-    rbox(-4.5, -4.5, H, 5, L + 5, 1.5, trim, .3)
+    cap = wood('#b9763f')
+    rbox(-5.5, -5.5, H, L + 6, 6.5, 3, cap, 1.2)
+    rbox(-5.5, -5.5, H, 6.5, L + 6, 3, cap, 1.2)
     # 猫の段と、高い通り道と、くぐれる箱
     pine = wood('#e8c48f', .5, 'y', .86)
     for a, z in ((36, 21), (44, 28), (52, 35)):
@@ -841,9 +823,11 @@ def loop_room():
     rbox(2, 75, 12, .6, 13, 25, lit_glass(False), .2)
     ball((3.4, 88.4, 17.5), (.7, .7, .7), mat('#e9c66e', .2, metal=.9), seg=10)
     rbox(3, 72, 0, 12, 19, .5, cloth('#8a9f7c', 1.2, .6), .3)
-    for i in range(5):
-        for j in range(3):
-            rbox(70 + i * 12, 40 + j * 12, -.2, 11.9, 11.9, .6, mat(['#e6decd', '#c4ae95'][(i + j) % 2], .95, bump=.15, scale=1.2), .15)
+    # 丸い敷物
+    tube(100, 58, 0, 25, 25, .5, mat('#79c2b8', .9), 64, .1)
+    tube(100, 58, .1, 22.4, 22.4, .6, mat('#fff1cf', .9), 64, .1)
+    for i in range(14):
+        tube(100 + 19 * math.cos(i * math.pi / 7), 58 + 19 * math.sin(i * math.pi / 7), .3, 1.3, 1.3, .6, mat('#f3a68a', .9), 16, .05)
     # 飲み物の小部屋
     wd = wood('#dcb27e', .42, 'x', .8)
     rbox(160, .8, 0, 39, 10, 16.4, wd, .4)
@@ -873,13 +857,13 @@ def loop_room():
 LOOP_W = 200
 CELL_Y = [101 + k * 24.5 for k in range(4)]   # 個室の奥の端
 LOOP_BEDS = [(64, 130), (90, 130), (64, 155), (90, 155), (116, 130), (116, 155)]
-TALL = 34                           # 間仕切りの高さ
+TALL = 26                           # 間仕切りの高さ
 
 
 def bed(x, y, c):
-    v, f, n, _ = blend([(cone((x + 6.8 * math.cos(t), y + 6.8 * math.sin(t), 1.6), (x + 6.8 * math.cos(t + .42), y + 6.8 * math.sin(t + .42), 1.6), 1.6, 1.6), .7, '') for t in np.arange(15) * .42], .4, 0)
+    v, f, n, _ = blend([(cone((x + 6.8 * math.cos(t), y + 6.8 * math.sin(t), 2.2), (x + 6.8 * math.cos(t + .42), y + 6.8 * math.sin(t + .42), 2.2), 2.3, 2.3), .7, '') for t in np.arange(15) * .42], .4, 0)
     mesh(v, f, cloth(c, .9, .5))
-    tube(x, y, 0, 6.4, 6.4, .9, cloth('#fbeedb'))
+    tube(x, y, 0, 6.4, 6.4, 1.6, cloth('#fbeedb'))
 
 
 def sofa_x(x, y, n, color, pads):
@@ -910,14 +894,13 @@ def waterbowl(x, y):
 
 
 def pane():
-    gl = mat('#d9eef0', .1)
+    gl = mat('#d9f1f5', .1)
     gl.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value = .13
-    return gl, mat('#fffaf0', .5), wood('#c99763', .5, 'x', .85)
+    return gl, wood('#e0b07a'), wood('#c98a52')
 
 
 def glass_x(a, b, y, base=6, posts=()):
     gl, fr, wd = pane()
-    rbox(a + .8, y + .6, base, b - a - 1.6, .3, TALL - base, gl, 0).visible_shadow = False
     rbox(a, y, 0, b - a, 1.6, base, wd, .2)
     for p in (a, *posts, b - 1.4):
         rbox(p, y - .1, 0, 1.4, 1.8, TALL, fr, .2)
@@ -926,7 +909,6 @@ def glass_x(a, b, y, base=6, posts=()):
 
 def glass_y(x, a, b, base=6, posts=(), top=True):
     gl, fr, _ = pane()
-    rbox(x + .6, a, base, .3, b - a, TALL - base, gl, 0).visible_shadow = False
     rbox(x, a, 0, 1.6, b - a, base, wood('#c99763', .5, 'y', .85), .2)
     for p in (a, *posts, b - 1.4):
         rbox(x - .1, p, 0, 1.8, 1.4, TALL, fr, .2)
@@ -1152,7 +1134,7 @@ def annex(w, d, tone, wall='#f6e3c0', win=((), ())):
 
 def loop_cells():
     """個室の棟。左に個室が二つ、右は通り道。62×50"""
-    annex(62, 50, ['#dde6e0', '#d7e1da', '#e2eae5'], win=(((44, 12),), ((5, 14), (29.5, 14))))
+    annex(62, 50, ['#cfe3d2', '#c6ddca', '#d8e9da'], win=(((44, 12),), ((5, 14), (29.5, 14))))
     rbox(47, 1.2, 0, 14, 7, 15, mat('#f4f7f4', .45), .5, 3)
     for i, c in enumerate(('#fbeedb', '#dc9a86', '#8fb3bd')):
         rbox(47.6 + i * 4.4, 2, 15, 4, 5.6, 2.4 + i, cloth(c, .9, .4), .8, 3)
@@ -1163,7 +1145,7 @@ def loop_cells():
 
 def loop_clinic():
     """診察室。50×48"""
-    annex(50, 48, ['#d5e4e6', '#cfdfe1', '#dae8ea'], '#dfece8', (((28, 15),), ((20, 18),)))
+    annex(50, 48, ['#c3dfe4', '#b9d8de', '#cde5e9'], '#dfece8', (((28, 15),), ((20, 18),)))
     steel, white = mat('#c3c9cb', .25, metal=.85), mat('#fbfaf6', .3, coat=.5)
     # 奥の棚と手洗い
     rbox(1, 1, 0, 26, 9, 14.5, mat('#f4f7f4', .45), .5, 3)
@@ -1478,6 +1460,7 @@ JOBS = {
     'loop-desk': (4, 7, 120, 126, 6, loop_desk), 'loop-desk-0': (6, -2, 40, 50, 6, loop_desk_a), 'loop-desk-1': (4, 0, 44, 50, 6, loop_desk_b),
     'loop-branch': (11, 28, 230, 200, 6, loop_branch), 'loop-class': (12, 32, 244, 208, 6, loop_class), 'loop-house': (8, 28, 222, 196, 6, loop_house), 'loop-house2': (8, 28, 222, 196, 6, lambda: loop_house(True)),
     'ground': (0, 60, 640, 620, 3.2, lambda: ground(True)),
+    'ground-spring': (0, 60, 640, 620, 3.2, lambda: ground(True, True)),
     'far': (0, 60, 1500, 1300, 1.25, lambda: ground(False)),
     'home': (0, 46, 330, 268, 6, home),
     'shelf': (-28, 24, 110, 110, 6, shelf),

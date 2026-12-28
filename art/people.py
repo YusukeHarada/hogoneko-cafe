@@ -114,110 +114,85 @@ SEATED = SIT[SIT.index('aoki'):]
 
 
 def shoot(who, out, px=4, samples=40, sit=False):
+    """頭の大きい、丸い人形。髪はかたまりで作る"""
     c = P[who]
-    kid = who in KID
     reset(samples)
     before = set(bpy.context.scene.collection.objects)
-    skin = mat(c.get('skin', '#f4cba6'), .55, bump=.02, scale=20)
-    skin.node_tree.nodes['Principled BSDF'].inputs['Subsurface Weight'].default_value = .12
-    skin.node_tree.nodes['Principled BSDF'].inputs['Subsurface Radius'].default_value = (1, .35, .2)
-    top, bottom = cloth(c['top'], 60, .5), cloth(c['bottom'], 70, .35)
-    hair = mat(c['color'], .85, bump=.5, scale=14, sheen=.1)
+    skin, hair, ink = mat(c.get('skin', '#ffd9b5'), .8), mat(c['color'], .85), mat('#3a2320', .4)
+    lift = lambda h: '#%02x%02x%02x' % tuple(int(255 * (v * .55 + w * .45)) for v, w in zip(toy(h), hexrgb(h)))   # 服の色は、少し明るく
+    top, bottom = mat(lift(c['top']), .9), mat(lift(c['bottom']), .9)
+    glad = sum(map(ord, who)) % 3 == 0      # 口を開けて笑う人もいる
+    dz = -.12 if sit else 0
 
-    def put(parts, m, step=.011, keep=None):
-        v, f, n, near = blend([(*p, 'x') if len(p) == 2 else p for p in parts], step)
-        if keep is not None:
-            keep.append(v)
+    def put(parts, m, step=.013, keep=None):
+        v, f, *_ = blend([(*p, '') for p in parts], step)
+        if keep:
+            v = keep(v)
         return mesh(v, f, m)
-    h = np.array([.0, 0, .845])       # 頭の中心
-    # 足、ズボン
     if sit:   # 床にあぐら
-        for s in (1, -1):
-            put([(ell((.20, -s * .085, .034), (.052, .080, .034)), 0)], mat('#fbf6ea', .9))
-        put([(ell((0, 0, .10), (.125, .155, .095)), .05)] + [p for s in (1, -1) for p in ((cone((.02, s * .085, .085), (.19, s * .185, .070), .072, .060), .04), (cone((.19, s * .185, .062), (.21, -s * .02, .048), .056, .046), .03))], bottom)
+        put([(ell((.02, 0, .10), (.18, .22, .11)), 0)] + [p for s in (1, -1) for p in ((cone((.05, s * .11, .10), (.19, s * .19, .08), .085, .072), .05), (cone((.19, s * .19, .07), (.20, -s * .02, .06), .068, .06), .04))], bottom)
     else:
         for s in (1, -1):
-            put([(ell((.035, s * .078, .028), (.085, .052, .036)), 0), (cone((.0, s * .075, .03), (.0, s * .075, .06), .045, .045), .03)], mat('#5b4436', .5))
-        put([(cone((0, s * .078, .055), (0, s * .07, .28), .056, .072), .02) for s in (1, -1)] + [(ell((0, 0, .31), (.115, .145, .09)), .05)], bottom)
-    low = set(bpy.context.scene.collection.objects)
-    # 上着
-    put([(ell((0, 0, .40), (.135, .168, .15)), .02), (ell((-.005, 0, .53), (.108, .145, .10)), .08), (cone((0, -.05, .60), (0, .05, .60), .062, .062), .05)], top)
-    put([(ell((.0, 0, .635), (.075, .085, .028)), .0)], mat(c['top'], .9, sheen=.3))
+            put([(ell((.04, s * .085, .035), (.095, .065, .045)), 0)], mat('#7a4a35', .8))
+            put([(cone((0, s * .08, .05), (0, s * .075, .30), .066, .08), 0)], bottom)
+    # 服、腕、手
+    put([(cone((0, 0, .30 + dz), (0, 0, .52 + dz), .20, .125), 0), (ell((0, 0, .30 + dz), (.205, .215, .09)), .05)], top)
     if c.get('apron'):
-        put([(ell((.03, 0, .37), (.128, .150, .165)), .02), (ell((.035, 0, .52), (.085, .085, .085)), .05)], cloth(c['apron'], 60, .4))
+        put([(cone((.028, 0, .29 + dz), (.022, 0, .50 + dz), .185, .112), 0)], mat(lift(c['apron']), .9))
+        put([(ell((.225, 0, .36 + dz), (.02, .045, .035)), 0)] + [(ell((.215, s * .038, .41 + dz), (.018, .018, .022)), 0) for s in (1, -1)], mat('#fff6df', .9), .008)
     for s in (1, -1):
-        put([(cone((-.005, s * .135, .55), (.035, s * .205, .38), .055, .05), .0), (cone((.035, s * .205, .38), (.085, s * .185, .315), .05, .047), .03)], top)
-        put([(ell((.105, s * .178, .293), (.04, .034, .042)), 0), (ell((.115, s * .155, .305), (.018, .014, .02)), .02)], skin)
-    # 顔
-    put([(ell(h, (.198, .208, .205)), .0), (ell(h + [.05, 0, -.07], (.150, .172, .125)), .08), (ell(h + [.203, 0, -.035], (.020, .019, .017)), .025)]
-        + [(ell(h + [-.0, s * .205, -.025], (.032, .024, .042)), .015) for s in (1, -1)] + [(cone((0, 0, .62), (0, 0, .70), .058, .058), .03)], skin, keep=(kept := []))
-    kept = kept[0]
-    # 髪
-    H = [(ell(h + [-.035, 0, .040], (.212, .226, .213)), .0)]
-    front = [(ell(h + [.120, y, .172 - abs(y) * .34], (.075, .062, .062), rot('x', y * 160)), .045) for y in (-.145, -.075, 0, .075, .145)]
+        w = np.array([.13, s * (.27 if sit else .24), .36 + dz])
+        put([(cone((0, s * .14, .52 + dz), w, .070, .065), 0)], top)
+        put([(ell(w + [.03, 0, -.045], (.052, .050, .055)), 0)], skin, .011)
+    # 頭と髪
+    h = np.array([0, 0, .70 if sit else .86])
+    put([(ell(h, (.255, .285, .25)), 0), (ell(h + [.06, 0, -.08], (.19, .235, .155)), .06), (ell(h + [.265, 0, -.055], (.02, .022, .018)), .02), (cone((0, 0, h[2] - .30), h, .07, .07), .02)]
+        + [(ell(h + [-.02, s * .285, -.04], (.04, .03, .05)), .01) for s in (1, -1)], skin, .012)
+    bangs = [(ell(h + [.17, y, .165 - abs(y) * .45], (.10, .10, .075), rot('x', y * 120)), .02) for y in (-.19, -.03, .13)]
+    H = [(ell(h + [-.055, 0, .06], (.27, .305, .255)), 0)]
+    if c['hair'] != 'cap':
+        H += bangs
     if c['hair'] == 'short':
-        H += front + [(ell(h + [-.10, 0, -.075], (.13, .165, .10)), .06), (ell(h + [-.02, .05, .22], (.10, .09, .05)), .08)]
-    if c['hair'] == 'bob':
-        H += front + [(ell(h + [-.075, 0, -.095], (.155, .205, .145)), .06)] + [(ell(h + [.035, s * .197, -.085], (.085, .048, .155)), .05) for s in (1, -1)]
+        H += [(ell(h + [-.05, .05, .27], (.14, .12, .07)), .06)]
     if c['hair'] == 'bun':
-        H += front + [(ell(h + [-.10, 0, -.06], (.13, .17, .11)), .06), (ell(h + [-.115, 0, .245], (.092, .092, .085)), .02)]
+        H += [(ell(h + [-.12, 0, .285], (.125, .125, .105)), 0)]
     if c['hair'] == 'pony':    # 横で一つに結ぶ
-        H += front + [(ell(h + [-.10, 0, -.06], (.13, .17, .11)), .06), (ell(h + [-.02, -.225, -.10], (.060, .055, .060)), .03), (cone(h + [-.01, -.235, -.13], h + [.03, -.235, -.33], .062, .030), .05)]
-    if c['hair'] == 'cap':     # 毛糸の帽子の下から、少し見える
-        H += [(ell(h + [-.075, 0, -.095], (.150, .200, .130)), .06)] + [(ell(h + [.035, s * .195, -.075], (.080, .045, .125)), .05) for s in (1, -1)]
-    v, f, n, near = blend([(*p, 'x') for p in H], .011)
-    # 顔の前は、髪をよける
-    keep = ell(h + [.215, 0, -.075], (.17, .165, .165))
-    d = keep(v)
-    v = v + np.where(d[:, None] < 0, 1, 0) * np.array([-1.0, 0, .0]) * np.minimum(-d, .09)[:, None]
-    mesh(v, f, hair)
-    # 髪を一本ずつ、つむじから流す
-    tone = srgb(c['color'])
-    crown = h + [-.06, 0, .30]
+        H += [(ell(h + [-.02, -.31, -.06], (.075, .070, .075)), .02), (cone(h + [-.01, -.33, -.10], h + [.03, -.33, -.34], .080, .040), .05)]
+    if c['hair'] in ('bob', 'cap'):
+        H += [(ell(h + [-.10, 0, -.13], (.20, .27, .17)), .04)] + [(ell(h + [.03, s * .265, -.12], (.115, .065, .18 if c['hair'] == 'bob' else .14)), .04) for s in (1, -1)]
+    face = ell(h + [.27, 0, -.10], (.20, .225, .20))
 
-    def color_of(p, part):
-        lock = np.sin(np.arctan2(p[:, 1], p[:, 0] - crown[0]) * 17 + p[:, 2] * 9)
-        return np.clip(tone * (1.12 + .22 * lock)[:, None] + .012, 0, 1)
-
-    def flow(p, part):
-        g = p - crown
-        g[:, 2] = -np.abs(g[:, 2]) - .12
-        if c['hair'] == 'bun':
-            bun = p[:, 2] > h[2] + .19
-            g[bun] = np.cross(p[bun] - (h + [-.115, 0, .245]), [0, 0, 1.0])
-        return g
-    flat = np.where(d < .012, 0, 1.0)
-    fur(v, f, color_of, near, lambda p, k: np.full(len(p), .075), 60000, flow, thick=.0042, mask=flat, lift=.22)
+    def bare(v):               # 顔の前は、髪をよける
+        d = face(v)
+        return v + np.where(d[:, None] < 0, 1, 0) * np.array([-1.0, 0, 0]) * np.minimum(-d, .12)[:, None]
+    put(H, hair, keep=bare)
     if c.get('hat'):
-        knit = cloth(c['hat'], 34, .8)
-        put([(ell(h + [-.045, 0, .105], (.232, .243, .175)), .0), (ell(h + [-.05, 0, .235], (.165, .175, .105)), .06)], knit)
-        put([(ell(h + [-.045, 0, .062], (.247, .258, .042)), .0)], knit)
-        ball(h + [-.06, 0, .355], (.052, .052, .050), mat('#fbf6ea', .95, bump=.5, scale=24, sheen=.4))
-    # 目、眉、頬、口
-    ink, blush = mat('#2b1e1a', .25, coat=.8), mat('#ee9b86', .8)
-
-    def surf(y, z, o=.0):
-        near = kept[(np.hypot(kept[:, 1] - h[1] - y, kept[:, 2] - h[2] - z) < .016) & (kept[:, 0] > 0)]
-        return np.array([near[:, 0].max() + o - .006, h[1] + y, h[2] + z])
-    shine = mat('#ffffff', .3, emit=1.5)
+        knit = mat(lift(c['hat']), .95)
+        put([(ell(h + [-.055, 0, .125], (.285, .32, .225)), 0)], knit)
+        put([(ell(h + [-.050, 0, .080], (.305, .338, .055)), 0)], knit)
+        ball(h + [-.07, 0, .375], (.065, .065, .062), mat('#fff6df', .95))
+    # 目、眉、ほお、口
+    fx = lambda y, z: max(.255 * math.sqrt(max(0, 1 - (y / .285) ** 2 - (z / .25) ** 2)), .06 + .19 * math.sqrt(max(0, 1 - (y / .235) ** 2 - ((z + .08) / .155) ** 2)))
+    shine, blush = mat('#ffffff', .4, emit=1.0), mat('#ff9f8c', .9)
     for s in (1, -1):
-        Re = rot('z', s * 22)
-        ball(surf(s * .078, -.012, .004), (.012, .029, .041), ink, Re)
-        ball(surf(s * .078, -.012, .004) + [.012, -.009, .015], (.004, .0085, .0095), shine, Re, 10)
-        ball(surf(s * .122, -.070, .002), (.007, .030, .018), blush, rot('z', s * 38), 14)
-        wire([surf(s * .056, .066, .006), surf(s * .084, .066, .006), surf(s * .112, .050, .006)], .0055, mat(c['color'], .8))
-    wire([surf(-.032, -.080, .016), surf(0, -.106, .020), surf(.032, -.080, .016)], .0052, mat('#8d4a3e', .7))
+        Re = rot('z', s * 24)
+        ball(h + [fx(s * .105, -.02) - .004, s * .105, -.02], (.022, .036, .056), ink, Re, 16)
+        ball(h + [fx(s * .105, 0) + .016, s * .105 - .012, .004], (.010, .014, .018), shine, Re, 8)
+        ball(h + [fx(s * .165, -.10) - .004, s * .165, -.10], (.012, .042, .026), blush, rot('z', s * 40), 10)
+        wire([h + [fx(s * y, z) + .012, s * y, z] for y, z in ((.075, .075), (.105, .085), (.14, .07))], .009, hair)
+    if glad:
+        ball(h + [fx(0, -.125) + .006, 0, -.128], (.014, .040, .030), mat('#c94f4a', .8), None, 12)
+    else:
+        wire([h + [fx(y, z) + .014, y, z] for y, z in ((-.048, -.098), (-.026, -.126), (0, -.136), (.026, -.126), (.048, -.098))], .009, mat('#a84a3e', .8))
     if c.get('glasses'):
-        g = mat('#3a3a42', .25, metal=.4)
+        g = mat('#4a3b3a', .5)
         for s in (1, -1):
-            wire([surf(s * .078, -.012, .032) + [0, .043 * math.cos(a), .040 * math.sin(a)] for a in np.linspace(0, 2 * math.pi, 20)], .0045, g)
-        wire([surf(-.036, -.006, .036), surf(.036, -.006, .036)], .0045, g)
-    if kid:  # 子どもは、頭を少し大きく
-        pass
+            wire([h + [fx(s * .105, -.02) + .045 - .25 * (s * y) , s * .105 + y, z - .02] for y, z in ((.062 * math.cos(a), .066 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 24))], .008, g)
+        wire([h + [fx(.04, -.01) + .040, .043, -.012], h + [fx(.04, -.01) + .040, -.043, -.012]], .008, g)
     from mathutils import Matrix
-    M = Matrix.Rotation(math.radians(-45 + 6), 4, 'Z') @ Matrix.Scale(64 * (.76 if kid else 1), 4)
+    M = Matrix.Rotation(math.radians(-45 + 6), 4, 'Z') @ Matrix.Scale(62 * (.78 if who in KID else 1), 4)
     for o in set(bpy.context.scene.collection.objects) - before:
-        o.matrix_world = M @ (Matrix.Translation((0, 0, -.2 if sit and o not in low else 0)) @ o.matrix_world)
+        o.matrix_world = M @ o.matrix_world
     catcher()
     camera(20, -36, 104, 98, px)
     render(out)

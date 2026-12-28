@@ -60,7 +60,17 @@ def smooth(x, a, b):
     return t * t * (3 - 2 * t)
 
 
-# 形は、f=前、r=右、u=上。体の高さが約 1.3
+# 頭は大きく、体は小さく。頭の部品は、頭の中心のまわりに BIG 倍する
+BIG = 1.24
+
+
+def bigger(f):
+    g = lambda p: f(p / BIG) * BIG
+    g.box = (f.box[0] * BIG, f.box[1] * BIG)
+    return g
+
+
+# 形は、f=前、r=右、u=上。体の高さが約 1.4
 def cat_parts(mood, ears=1.0, plump=0):
     H = []  # 頭（頭の中心を原点にして作る）
     head = lambda f, k, n: H.append((f, k, n))
@@ -73,9 +83,9 @@ def cat_parts(mood, ears=1.0, plump=0):
     head(ell((.262, 0, -.035), (.05, .042, .05)), .08, 'bridge')
     flat = mood == 'wary'
     for s in (1, -1):
-        tip = (-.09, s * .41, .20) if flat else (-.035, s * (.275 + (ears - 1) * .3), .405 + (ears - 1) * .45)
+        tip = (-.09, s * .39, .19) if flat else (-.035, s * (.270 + (ears - 1) * .3), .335 + (ears - 1) * .40)
         base = (-.02, s * .195, .13)
-        head(cone(base, tip, .155, .022, squash=(.40, 1, 1)), .06, 'ear')
+        head(cone(base, tip, .155, .045, squash=(.45, 1, 1)), .06, 'ear')
     B, roll = [], 0
     add = lambda f, k, n: B.append((f, k, n))
     if plump and mood != 'asleep':
@@ -183,7 +193,8 @@ def cat_parts(mood, ears=1.0, plump=0):
         rr = lambda j: .085 - .022 * abs(j / 15 - .45)
         add(cone(P[i], P[i + 1], rr(i), rr(i + 1)), .045 if i else .10, 'tail')
     R = rot('z', yaw) @ rot('y', tiltv) @ rot('x', roll)
-    H = [(moved(f, R, (0, 0, 0)), k, n) for f, k, n in H]
+    center = center + (np.array([.03, 0, .05]) if mood == 'asleep' else np.array([.02, 0, .07]))
+    H = [(moved(bigger(f), R, (0, 0, 0)), k, n) for f, k, n in H]
 
     def shift(f):
         g = lambda p: f(p - center)
@@ -193,7 +204,7 @@ def cat_parts(mood, ears=1.0, plump=0):
     return parts, center, R, P
 
 
-def build(coat, mood, part='all', detail=.014, hairs=150000):
+def build(coat, mood, part='all', detail=.012):
     c = COATS[coat]
     parts, center, R, tailP = cat_parts(mood, c.get('ears', 1), c.get('plump', 0))
     v, faces, n, near = blend(parts, detail, floor=0.0)
@@ -202,7 +213,7 @@ def build(coat, mood, part='all', detail=.014, hairs=150000):
 
     def color_of(p, part):
         nm = names[part]
-        q = (p - center) @ R          # 頭の座標
+        q = (p - center) @ R / BIG    # 頭の座標
         inhead = np.isin(nm, ['head', 'cheek', 'muzzle', 'bridge', 'ear'])
         col = np.tile(base, (len(p), 1))
         mix = lambda col, to, w: col * (1 - w[:, None]) + to * w[:, None]
@@ -240,8 +251,6 @@ def build(coat, mood, part='all', detail=.014, hairs=150000):
                 cheek = smooth(.014 - np.abs(ez + .085 + ex * .1), 0, .010) * (ex > .01) * (ex < .15)
                 w = np.where(inhead & (nm != 'ear'), np.clip(M + eyeline + cheek * .8 + back * .5, 0, 1) * .92, w)
                 w = np.where((nm == 'ear') & (q[:, 0] < .02), smooth(q[:, 2], .24, .42) * .8, w)
-                tick = np.random.default_rng(len(p)).random(len(p))
-                w = np.clip(np.where(nm == 'muzzle', w, w + (tick < .27) * .5 - (tick > .93) * .25), 0, 1)
             col = mix(col, dark, np.clip(w, 0, 1))
         if c.get('patch'):
             pt = C(c['patch'])
@@ -267,16 +276,12 @@ def build(coat, mood, part='all', detail=.014, hairs=150000):
             col = mix(col, light, np.where(np.isin(nm, ['chest', 'paw']), 1.0, 0))
             col = mix(col, light, np.where(nm == 'leg', smooth(.30 - p[:, 2], -.02, .02), 0))
         elif c.get('real'):
-            chin = inhead * smooth(-q[:, 2] - side * .10, .070, .100) * smooth(.118 - side, 0, .035) * smooth(q[:, 0], .15, .22)
+            chin = inhead * smooth(1.04 - np.hypot(side / .130, (q[:, 2] + .140) / .085), 0, .10) * (q[:, 0] > .05)
             col = mix(col, light, chin * .95)
-            rim = np.abs(np.hypot(side - .130, (q[:, 2] - .012) * 1.05) - .108)
-            col = mix(col, light, np.where(inhead & (nm != 'ear') & (q[:, 0] > .1), smooth(.022 - rim, 0, .022) * .16, 0))
-            dots = smooth(np.sin(side * 150) * np.sin(q[:, 2] * 120), .55, .8) * (side > .05)
-            col = mix(col, dark, np.where(nm == 'muzzle', dots * .5, 0))
             if c.get('toes'):
                 col = mix(col, C(c['toes']), np.where(nm == 'paw', .85, 0))
         elif coat not in ('sumi', 'azuki', 'okoge', 'sabi', 'cream'):
-            m = smooth(-q[:, 2] + (q[:, 0] - .2) * .5, .035, .085) * (q[:, 0] > .1) * (side < .17)
+            m = smooth(1.06 - np.hypot(side / .165, (q[:, 2] + .135) / .105), 0, .10) * (q[:, 0] > .05)
             col = mix(col, light, np.where(inhead, m, 0))
             col = mix(col, light, np.where(nm == 'muzzle', 1.0, 0))
             col = mix(col, light, np.where(nm == 'chest', .9, 0) * smooth(p[:, 0], .06, .16))
@@ -292,73 +297,40 @@ def build(coat, mood, part='all', detail=.014, hairs=150000):
         col = mix(col, C(c['nose']) * .55 + .45 * (C('#cdb7a6') if c.get('real') else C('#ffd9cc')) if coat not in ('sumi', 'azuki', 'okoge', 'sabi') else C('#7a5a58'), inner * (.6 if c.get('real') else .85))
         return col
 
-    skin = color_of(v, near)
-    # 目のまわりと鼻には毛を生やさない
-    q = (v - center) @ R
-    eyes = [np.array([.262, s * .130, .012]) for s in (1, -1)]
-    mask = np.ones(len(v))
-    for e in eyes:
-        mask *= np.linalg.norm((q - e) / [1, 1, 1], axis=1) > (.088 * c.get('eyes', 1) if mood in AWAKE else .046)
-    mask *= np.linalg.norm(q - [.318, 0, -.048], axis=1) > .03
-
-    def flow(p, part):
-        nm = names[part]
-        qh = (p - center) @ R
-        g = np.tile([-.55, 0, -1.0], (len(p), 1))
-        if mood != 'normal' and mood != 'blink':
-            g = np.tile([-1.0, 0, -.45], (len(p), 1))
-        hd = np.isin(nm, ['head', 'cheek', 'muzzle', 'bridge'])
-        out = np.c_[-np.ones(len(p)) * .6, qh[:, 1] * 3, (qh[:, 2] + .04) * 2.2] @ R.T
-        g[hd] = out[hd]
-        g[nm == 'ear'] = np.array([0, 0, 1]) @ R.T
-        tl = nm == 'tail'
-        if tl.any():
-            i = np.clip(np.argmin(((p[tl][:, None] - tailP[None]) ** 2).sum(-1), 1), 0, len(tailP) - 2)
-            g[tl] = tailP[i + 1] - tailP[i]
-        return g
-    L = {'head': .024, 'cheek': .036, 'muzzle': .013, 'bridge': .009, 'ear': .015, 'body': .036, 'chest': .056, 'thigh': .034, 'leg': .022, 'paw': .015, 'tail': .046}
-    # 長い毛は、胸と頬と尾で、よく伸びる
-    long = c.get('long', 1)
-    table = np.array([L[x] * (long if x in ('cheek', 'chest', 'tail', 'body', 'thigh') else 1) for x in names])
+    skin = np.clip(color_of(v, near), 0, 1)
     tail = (names[near] == 'tail')[faces].all(1)
     made = {}
-    for key, sel, n in (('body', ~tail, .84), ('tail', tail, .16)):
+    for key, sel in (('body', ~tail), ('tail', tail)):
         if part == 'body' and key == 'tail':
             continue
-        made[key] = [mesh(v, faces[sel], mat(attr=True, rough=.85), skin * .8),
-                     fur(v, faces[sel], color_of, near, lambda p, k: table[k], int(hairs * n), flow, thick=.0036, mask=mask)]
+        made[key] = [mesh(v, faces[sel], mat(attr=True, rough=.85), skin)]
     if part == 'tail':
         for o in made['body']:
             o.is_holdout, o.visible_shadow = True, False
         return
 
-    at = lambda q: np.array(q) @ R.T + center
-    line = mat('#2a1c18', .5)
-    if mood in AWAKE:
-        big = (1.12 if mood == 'wary' else 1.0) * c.get('eyes', 1)
-        iris, black = mat(c['eye'], .12, coat=1.0), mat('#0c090a', .08, coat=1.0)
-        rim = mat('#1d1513' if coat not in ('shiratama', 'kohaku', 'maru') else '#5a433b', .6)
-        shine = mat('#ffffff', .3, emit=2.0)
-        for i, s in enumerate((1, -1)):
-            Re = R @ rot('z', s * 13) @ rot('y', -4)
-            e = np.array([.226, s * .130, .012])
-            ball(at(e - [.010, 0, 0]), (.074 * big, .089 * big, .089 * big), rim, Re)
-            ball(at(e), (.076 * big, .078 * big, .078 * big), iris, Re)
-            d = Re @ np.array([.034, 0, 0])
-            ball(at(e) + d, (.047 * big, (.043 * (.72 if c.get('real') else 1) if mood != 'wary' else .056) * big, .062 * big), black, Re)
-            ball(at(e) + Re @ np.array([.074 * big, -.022, .030]), (.012, .018, .018), shine, Re, 10)
-            ball(at(e) + Re @ np.array([.077 * big, .020, -.024]), (.007, .009, .009), shine, Re, 10)
+    at = lambda q: np.array(q) * BIG @ R.T + center
+    ink, night = mat('#3a2320', .4), sum(base) < .5
+    front = lambda y, z: max(.285 * math.sqrt(max(0, 1 - (y / .335) ** 2 - (z / .27) ** 2)), .02 + .23 * math.sqrt(max(0, 1 - (y / .25) ** 2 - ((z - .10) / .20) ** 2)))
+    if mood in AWAKE:          # 黒い点の目。黒っぽい猫と、こわがっている時は、目の色を見せる
+        big, shine = c.get('eyes', 1), mat('#ffffff', .4, emit=1.0)
+        for s in (1, -1):
+            Re, y = R @ rot('z', s * 22), s * .145
+            if night or mood == 'wary':
+                ball(at([front(y, .01) - .012, y, .012]), (.03, .080 * big, .092 * big), mat(c['eye'], .5), Re)
+            ball(at([front(y, .01) + .004, y, .012]), (.026, (.030 if mood == 'wary' else .046) * big, .070 * big), ink, Re)
+            ball(at([front(y, .01) + .026, y - .016, .042]), (.010, .018, .021), shine, Re, 10)
     else:
-        lid = mat('#2a1c18' if coat not in ('sumi', 'hachi', 'azuki', 'sabi') else ('#d9c9b8' if coat != 'hachi' else '#1a1210'), .6)
+        lid = mat('#e8d6c0', .6) if night else ink
         up = -1 if mood == 'asleep' else 1
         for s in (1, -1):
             pts = []
             for t in np.linspace(-1, 1, 7):
-                y = s * .128 + t * .062
-                z = .010 + up * (.022 - t * t * .030)
-                x = .285 * math.sqrt(max(0, 1 - (y / .335) ** 2 - (z / .27) ** 2)) + .054
-                pts.append(at([x, y, z]))
-            wire(pts, .0125, lid)
+                y, z = s * .145 + t * .066, .010 + up * (.022 - t * t * .040)
+                pts.append(at([front(y, z) + .016, y, z]))
+            wire(pts, .017, lid)
+    for s in (1, -1):          # ほお
+        ball(at([front(s * .235, -.075) + .012, s * .235, -.078]), (.014, .044, .027), mat('#f3a08f' if not night else '#8a5f5c', .9), R @ rot('z', s * 44), 12)
     if c.get('collar') and mood in ('normal', 'blink'):
         a, b, rr = (.085, 0, .735), -16, .292
         Rn = rot('y', b)
@@ -367,13 +339,10 @@ def build(coat, mood, part='all', detail=.014, hairs=150000):
         for h in (-.014, 0, .014):
             wire([q + Rn @ np.array([0, 0, h]) for q in ring], .016, band)
         ball(np.array(a) + Rn @ np.array([rr + .03, 0, -.04]), (.032, .032, .032), mat('#e9c25a', .25, metal=.8))
-    ball(at([.322, 0, -.046]), (.020, .030, .019), mat(c['nose'], .35, coat=.4), R)
-    mouth = mat('#5b3a34' if coat not in ('sumi', 'azuki', 'okoge', 'sabi') else '#120e10', .7)
+    ball(at([.322, 0, -.046]), (.024, .038, .025), mat(c['nose'], .6), R)
+    mouth = mat('#5b3a34' if not night else '#120e10', .7)
     for s in (1, -1):
-        wire([at([.333, 0, -.082]), at([.338, s * .020, -.108]), at([.330, s * .052, -.106])], .0052, mouth)
-        w = mat('#ffffff' if coat != 'shiratama' else '#cfc4b8', .4)
-        for j, z in enumerate((-.075, -.095, -.115)):
-            wire([at([.30, s * .075, z]), at([.31, s * .24, z + .012 - j * .012]), at([.24, s * .42, z + .01 - j * .035])], .0034, w, True)
+        wire([at([.336, 0, -.082]), at([.341, s * .024, -.112]), at([.330, s * .060, -.106])], .0085, mouth)
 
 
 # 描く範囲は 260×210。足元が (130, 150)

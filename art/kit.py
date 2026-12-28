@@ -1,5 +1,7 @@
-"""絵を作る道具。形は「ふくらみ」を溶け合わせて作り、Blender（bpy）で光を当てて描く。
+"""絵を作る道具。丸いおもちゃの箱庭に見えるように、形は太く丸く、色ははっきり、模様は細かくしない。
+形は「ふくらみ」を溶け合わせて作り、Blender（bpy）で光を当てて描く。
 座標はゲームの箱庭と同じ：x は右下へ、y は左下へ、z は上へ。"""
+import colorsys
 import math
 import bpy
 import numpy as np
@@ -9,9 +11,30 @@ EL = math.asin(1 / math.sqrt(3))   # 箱庭の見下ろす角度
 UNIT = math.sqrt(1.5)              # 画面の1に対する、世界の1の大きさ
 
 
-def srgb(h):
-    c = np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)])
+def hexrgb(h):
+    return np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)])
+
+
+def linear(c):
     return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+
+
+# 物の色を、明るくはっきりした色へ寄せる。猫と人は、毛色や服の色をそのまま使う
+VIVID = [False]
+TOY = {'#4f8273': '#6fbfa3', '#cfc3ae': '#e8c892', '#f1e9d8': '#f8e3b6', '#7fae5e': '#86bb63', '#4f7f6f': '#6fbfa3', '#d9cdb8': '#efd9a8', '#b9aea0': '#dcc7a4', '#3f7565': '#3f9c80', '#a7a59c': '#cfc6b4'}
+
+
+def toy(h):
+    if h.lower() in TOY:
+        return hexrgb(TOY[h.lower()])
+    a, s, v = colorsys.rgb_to_hsv(*hexrgb(h))
+    if s > .06:
+        s = min(.80, s * 1.18 + .03)
+    return np.array(colorsys.hsv_to_rgb(a, s, v + (1 - v) * (.22 if s > .06 else .1)))
+
+
+def srgb(h):
+    return linear(toy(h) if VIVID[0] else hexrgb(h))
 
 
 def reset(samples=48, sky=0.82):
@@ -21,7 +44,9 @@ def reset(samples=48, sky=0.82):
     s.cycles.device = 'CPU'
     s.cycles.samples = samples
     s.cycles.use_denoising = True
-    s.cycles.max_bounces = 5
+    s.cycles.max_bounces = 4
+    s.cycles.use_adaptive_sampling = True
+    s.cycles.adaptive_threshold = .06
     s.render.film_transparent = True
     s.render.image_settings.file_format = 'PNG'
     s.render.image_settings.color_mode = 'RGBA'
@@ -31,13 +56,13 @@ def reset(samples=48, sky=0.82):
     s.world = w
     w.use_nodes = True
     bg = w.node_tree.nodes['Background']
-    bg.inputs[0].default_value = (0.86, 0.92, 1.0, 1)
+    bg.inputs[0].default_value = (0.82, 0.89, 1.0, 1)
     bg.inputs[1].default_value = sky
     # 左手前の上から、暖かい日差し
     sun = bpy.data.lights.new('sun', 'SUN')
-    sun.energy = 2.45
-    sun.angle = math.radians(14)
-    sun.color = (1.0, 0.93, 0.82)
+    sun.energy = 2.5
+    sun.angle = math.radians(9)
+    sun.color = (1.0, 0.91, 0.77)
     o = bpy.data.objects.new('sun', sun)
     from mathutils import Vector
     o.rotation_euler = Vector((0.62, 0.50, -1.45)).to_track_quat('-Z', 'Y').to_euler()
@@ -80,6 +105,9 @@ _mats = {}
 
 
 def mat(color=None, rough=0.7, attr=False, bump=0.0, scale=8.0, emit=0.0, coat=0.0, sheen=0.0, key=None, metal=0.0):
+    bump = 0   # 表面の細かい凹凸は付けない
+    if color is not None and coat < 1:
+        rough = max(rough, .55)
     m = bpy.data.materials.new('m')
     m.use_nodes = True
     nt = m.node_tree
@@ -287,8 +315,8 @@ def rbox(x, y, z, w, h, t, m, bevel=.8, seg=2, R=None, piv=None):
     ob = mesh(v, [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], m, smooth=False)
     if bevel:
         b = ob.modifiers.new('b', 'BEVEL')
-        b.width = min(bevel, .45 * min(w, h, t))
-        b.segments = seg
+        b.width = min(bevel * 2.2 + .25, .48 * min(w, h, t))
+        b.segments = max(seg, 4)
     return ob
 
 
@@ -302,29 +330,9 @@ def tube(x, y, z, r0, r1, t, m, seg=40, bevel=.6):
     return mesh(v, f, m)
 
 
-def wood(color, rough=.45, along='x', dark=.72, scale=1.0):
-    """木目"""
-    m = bpy.data.materials.new('wood')
-    m.use_nodes = True
-    nt = m.node_tree
-    N = nt.nodes.new
-    b = nt.nodes['Principled BSDF']
-    b.inputs['Roughness'].default_value = rough
-    co, mp, no, rp = N('ShaderNodeTexCoord'), N('ShaderNodeMapping'), N('ShaderNodeTexNoise'), N('ShaderNodeValToRGB')
-    k = {'x': (.02, .32, .32), 'y': (.32, .02, .32), 'z': (.32, .32, .02)}[along]
-    mp.inputs['Scale'].default_value = [q * scale for q in k]
-    no.inputs['Scale'].default_value = 1.6
-    no.inputs['Detail'].default_value = 5
-    no.inputs['Distortion'].default_value = .8
-    c = srgb(color)
-    rp.color_ramp.elements[0].position, rp.color_ramp.elements[1].position = .33, .68
-    rp.color_ramp.elements[0].color = (*(c * dark), 1)
-    rp.color_ramp.elements[1].color = (*np.minimum(c * 1.12, 1), 1)
-    nt.links.new(co.outputs['Object'], mp.inputs['Vector'])
-    nt.links.new(mp.outputs['Vector'], no.inputs['Vector'])
-    nt.links.new(no.outputs['Fac'], rp.inputs['Fac'])
-    nt.links.new(rp.outputs['Color'], b.inputs['Base Color'])
-    return m
+def wood(color, rough=.7, along='x', dark=.72, scale=1.0):
+    """木。木目は描かず、色だけで見せる"""
+    return mat(color, max(rough, .7))
 
 
 def cloth(color, scale=2.2, bump=.35):
@@ -332,46 +340,23 @@ def cloth(color, scale=2.2, bump=.35):
 
 
 def pile(cx, cy, z, rx, ry, colors, count, length=2.2, seed=0, thick=.16):
-    """毛足のある丸い敷物。colors は中心からの距離で色を返す"""
-    rng = np.random.default_rng(seed)
-    a, r = rng.random(count) * 2 * math.pi, np.sqrt(rng.random(count))
-    p = np.c_[cx + rx * r * np.cos(a), cy + ry * r * np.sin(a), np.full(count, z)]
-    lean = rng.normal(0, .45, (count, 3)) * length
-    lean[:, 2] = 0
-    L = length * rng.uniform(.7, 1.15, (count, 1))
-    pts = np.stack([p, p + [0, 0, 1] * L * .6 + lean * .4, p + [0, 0, 1] * L + lean], 1) * [1, -1, 1]
-    hc = bpy.data.hair_curves.new('pile')
-    hc.add_curves([3] * count)
-    hc.attributes['position'].data.foreach_set('vector', pts.astype(np.float32).ravel())
-    ra = hc.attributes.get('radius') or hc.attributes.new('radius', 'FLOAT', 'POINT')
-    ra.data.foreach_set('value', np.tile(np.array([1, .9, .5]) * thick, count).astype(np.float32))
-    col = colors(r, a) * rng.uniform(.85, 1.12, (count, 1))
-    at = hc.attributes.new('col', 'FLOAT_COLOR', 'CURVE')
-    at.data.foreach_set('color', np.c_[np.clip(col, 0, 1), np.ones(count)].astype(np.float32).ravel())
-    hc.materials.append(mat(attr=True, rough=.9, sheen=.3))
-    return link(bpy.data.objects.new('pile', hc))
+    """丸い敷物。colors は中心からの距離で色を返す"""
+    n, m = 40, 72
+    r = np.linspace(0, 1, n)
+    v = np.array([[cx + rx * q * math.cos(a), cy + ry * q * math.sin(a), z + .9 * (1 - max(0, (q - .9) / .1) ** 2)] for q in r for a in np.arange(m) * 2 * math.pi / m])
+    f = [(i * m + j, (i + 1) * m + j, (i + 1) * m + (j + 1) % m, i * m + (j + 1) % m) for i in range(n - 1) for j in range(m)]
+    col = colors(np.repeat(r, m), np.tile(np.arange(m) * 2 * math.pi / m, n)) * np.ones((n * m, 1))
+    return mesh(v, f, mat(attr=True, rough=.9), np.clip(col, 0, 1))
 
 
 def leaf_plant(x, y, z, size, color, n=16, seed=0, up=.9):
-    """葉の束"""
-    rng = np.random.default_rng(seed)
+    """葉の束。太い葉を、少しだけ"""
+    n = min(n, 9)
     for i in range(n):
-        a = i * 2.4 + rng.uniform(-.3, .3)
-        el = up * (1 - .55 * (i / n)) + rng.uniform(-.1, .1)
-        L = size * rng.uniform(.75, 1.1)
-        w = L * .15
-        c = srgb(color) * rng.uniform(.75, 1.25)
-        d = np.array([math.cos(a), math.sin(a), 0])
-        s = np.array([-math.sin(a), math.cos(a), 0])
-        v, f = [], []
-        for k in range(9):
-            t = k / 8
-            p = np.array([x, y, z]) + d * L * t * math.cos(el * 1.35) * (1 + .3 * t) + np.array([0, 0, 1]) * L * (math.sin(el * 1.35) * t - .42 * t * t)
-            ww = w * math.sin(math.pi * min(1, .12 + t * .88)) ** .8
-            v += [p - s * ww + [0, 0, ww * .3], p, p + s * ww + [0, 0, ww * .3]]
-        for k in range(8):
-            o = k * 3
-            f += [(o, o + 1, o + 4, o + 3), (o + 1, o + 2, o + 5, o + 4)]
-        m = mat('#ffffff', .4, coat=.2)
-        m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (*np.clip(c, 0, 1), 1)
+        a, e = i * 2.4 + seed, 1.3 - i * .85 / n
+        d = np.array([math.cos(a) * math.cos(e), math.sin(a) * math.cos(e), math.sin(e)])
+        q, L = np.array([x, y, z], float), size * .78
+        v, f, *_ = blend([(cone(q, q + d * L * .5, L * .06, L * .14), 0, ''), (cone(q + d * L * .5, q + d * L, L * .14, L * .035), L * .08, '')], L * .03)
+        m = mat('#ffffff', .8)
+        m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (*np.clip(srgb(color) * (.85, 1.0, 1.2)[i % 3], 0, 1), 1)
         mesh(v, f, m)

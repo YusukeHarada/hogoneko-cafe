@@ -27,7 +27,8 @@ export function Hit({ label, onSelect, selected, children }: { label: string; on
 }
 
 /** 町。遠くは粗い絵、近くは細かい絵を重ねる */
-export const Ground = () => <><rect x="-3000" y="-3000" width="6000" height="6000" fill="#6fa44e" /><Art name="far" /><Art name="ground" /></>
+/** 春は、花の咲く木がある */
+export const Ground = ({ spring = false }: { spring?: boolean }) => <><rect x="-3000" y="-3000" width="6000" height="6000" fill="#93cc74" /><Art name="far" /><Art name={spring ? 'ground-spring' : 'ground'} /></>
 
 function House({ id, open, s }: { id: ApplicantId; open: boolean; s: GameState }) {
   const { x, y, base } = LOTS[id]
@@ -230,7 +231,7 @@ export function World({ held = null, onPut, s, view, free, ready, selected = nul
 function Mark({ icon, at: [x, y], zoom }: { icon: NonNullable<View['mark']>['icon']; at: [number, number]; zoom: number }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${(1.15 / zoom).toFixed(3)})`} aria-hidden="true">
-      <g className="mark"><path d="M-19-46H19A8 8 0 0 1 27-38V-14A8 8 0 0 1 19-6H7L0 3L-7-6H-19A8 8 0 0 1-27-14V-38A8 8 0 0 1-19-46Z" fill="#fff" stroke="#26332f" strokeOpacity=".2" /><g transform="translate(-13 -39) scale(1.08)" color="#245447"><IconPath name={icon} /></g></g>
+      <g className="mark"><path d="M-19-46H19A8 8 0 0 1 27-38V-14A8 8 0 0 1 19-6H7L0 3L-7-6H-19A8 8 0 0 1-27-14V-38A8 8 0 0 1-19-46Z" fill="#fff" stroke="#56392a" strokeOpacity=".2" /><g transform="translate(-13 -39) scale(1.08)" color="#245447"><IconPath name={icon} /></g></g>
     </g>
   )
 }
@@ -242,7 +243,7 @@ function Say({ text, cat, at: [x, y], zoom }: View['says'][number] & { zoom: num
   return (
     <g transform={`translate(${x} ${y}) scale(${(1.05 / zoom).toFixed(3)})`} aria-hidden="true" pointerEvents="none">
       <g className="mark">
-        <rect x={-w / 2} y={-h - 7} width={w} height={h} rx="11" fill="#fff" stroke="#26332f" strokeOpacity=".25" /><path d="M-6-8L0 1L6-8Z" fill="#fff" />
+        <rect x={-w / 2} y={-h - 7} width={w} height={h} rx="11" fill="#fff" stroke="#56392a" strokeOpacity=".25" /><path d="M-6-8L0 1L6-8Z" fill="#fff" />
         {text ? <text className="say" y="-16">{text}</text> : cat && <g transform="translate(0 -25) scale(.42)"><Head cat={cat} x={0} y={0} /></g>}
       </g>
     </g>
