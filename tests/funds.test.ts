@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CAT_IDS, COINS, LAST, LOAN } from '../src/loop/data.ts'
+import { BUILD } from '../src/loop/staff.ts'
 import * as E from '../src/loop/engine.ts'
 import { AID, BACKERS, GRANT, LATE, LEND, SHARES, WARE, WARE_IDS } from '../src/loop/funds.ts'
 import { validLoop, withTeam } from '../src/loop/save.ts'
@@ -18,7 +19,7 @@ describe('お金の集め方', () => {
     expect(E.billOf(s, ill)).toBe(COINS.vet + COINS.treat)
     expect(E.billOf({ ...s, goods: { ...s.goods, fund: 3 } }, ill)).toBeLessThan(E.billOf(s, ill))
     // いちばん軽くしても、ただにはならない
-    const best = { ...s, goods: { ...s.goods, fund: 3 }, site: { ...s.site, built: { ...s.site.built, clinic: 3 } } }
+    const best = { ...s, goods: { ...s.goods, fund: 3 }, site: { ...s.site, built: { ...s.site.built, clinic: BUILD.clinic.prices.length } } }
     expect(Math.min(E.fee(best), E.treatOf(best))).toBeGreaterThan(0)
   })
   it('グッズは一度に一種類。来た組が買い、残りは次の季節へ続く', () => {
@@ -100,9 +101,9 @@ describe('大きくするお金と、融資', () => {
   const s: E.Loop = { ...rich(5), bank: null, aid: [2, 3, 4, 5], coins: 30 }
   it('部屋や建物を増やすほど、毎朝の維持のお金が増える。はじめの十日は、待ってもらう', () => {
     const big: E.Loop = { ...s, goods: { ...s.goods, cell: 2, hall: 1 }, site: { ...s.site, built: { cells: 1, clinic: 1, staff: 2, branch: 1 }, plan: { garden: { n: 3, way: 0 }, annex: { n: 1, way: null }, desk: { n: 0, way: null } } } }
-    expect([E.keepOf(s), E.keepOf(big)]).toEqual([0, 3 + 8 + 4])
+    expect([E.keepOf(s), E.keepOf(big)]).toEqual([0, 3 + 14 + 4])
     expect(E.keepOf({ ...big, season: 0, day: 5 })).toBe(0)
-    expect(E.morning({ ...big, coins: 500 }, big.day + 1).today.keep).toBe(-15)
+    expect(E.morning({ ...big, coins: 500 }, big.day + 1).today.keep).toBe(-21)
   })
   it('融資は一度に一つ。五日後に届き、季節が変わるたびに四回で返す', () => {
     const size = 1, { coins, per } = LEND.plans[size]

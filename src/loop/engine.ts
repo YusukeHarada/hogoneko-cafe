@@ -99,7 +99,7 @@ export interface Site { built: Record<Build, number>; /** 三年目からの、�
 /** 町への活動。chose は回ごとに選んだこと、last は最後にした季節、echo は後から届く続き */
 export interface Civic { chose: Record<Act, (0 | 1)[]>; last: Record<Act, number>; echo: { act: Act; round: number; day: number } | null; /** 今朝の、町からの知らせ */ news: string | null }
 /** お金の出入り。food ごはんと砂、made 設備と建物、prep 季節の支度、back 返したお金、loan 借りたお金、help 足りない分を、町の人が持ち寄ったお金。adopt 譲渡費用、ware グッズの売り上げ、make グッズを作るお金、grant 助成金、aid 隣の町の治療、keep 建物の維持、bank 融資、dues 融資の返済 */
-export type Flow = 'gift' | 'cafe' | 'thanks' | 'food' | 'rent' | 'vet' | 'wage' | 'made' | 'prep' | 'back' | 'loan' | 'help' | 'lent' | 'other' | 'adopt' | 'ware' | 'make' | 'grant' | 'aid' | 'keep' | 'bank' | 'dues'
+export type Flow = 'gift' | 'cafe' | 'thanks' | 'food' | 'rent' | 'vet' | 'wage' | 'made' | 'prep' | 'back' | 'loan' | 'help' | 'lent' | 'other' | 'adopt' | 'ware' | 'make' | 'grant' | 'aid' | 'keep' | 'bank' | 'dues' | 'box'
 export type Book = Partial<Record<Flow, number>>
 export interface Loop {
   v: 2
@@ -272,9 +272,11 @@ export const byPhoto = (s: Loop, c: Cat): boolean => !!CATS[c].shy || s.cats[c]!
 /** はじめの医療の、一匹分 */
 export const fee = (s: Loop) => COINS.vet - s.goods.fund * COINS.fund - s.site.built.clinic * COINS.clinic
 /** 持病のある猫の、治療。検査で分かる */
-export const treatOf = (s: Loop) => COINS.treat - (s.goods.fund + s.site.built.clinic) * 4
+export const treatOf = (s: Loop) => COINS.treat - (s.goods.fund + s.site.built.clinic) * 3
 export const sick = (c: Cat): boolean => needsOf(c).includes('care')
 export const billOf = (s: Loop, c: Cat): number => fee(s) + (sick(c) ? treatOf(s) : 0)
+/** この季節に、まだかかる医療費の見込み。これから来る猫は、検査の分だけ数える。here は、今いる猫の分だけ */
+export const vetAhead = (s: Loop, here = false): number => castOf(s).reduce((n, c) => { const l = s.cats[c]; return n + (!l ? (here ? 0 : fee(s)) : l.vet ? 0 : billOf(s, c)) }, 0) + guestsOf(s).reduce((n, c) => n + (s.cats[c]!.vet ? 0 : billOf(s, c)), 0)
 /** 審査の途中の助成金が、届く */
 const arrived = (s: Loop): Loop => (s.grant?.coins ? { ...coin(s, 'grant', s.grant.coins), grant: { ...s.grant, coins: 0 } } : s)
 /** お金を動かして、帳面に付ける */
@@ -318,7 +320,7 @@ export const grantOf = (s: Loop): number => { const n = Math.floor((-(s.book.vet
 export const aidCost = (s: Loop): number => AID.price + s.aid.length * AID.more
 export const canAid = (s: Loop): boolean => s.season >= AID.from && s.phase !== 'end' && !s.scene && !s.debt && !s.aid.includes(s.season) && s.coins >= aidCost(s)
 /** 施設にいる猫の、毎朝のごはんと砂。足りない日は町の人が持ち寄るので、猫が困ることはない */
-export const foodOf = (s: Loop): number => Math.max(0, (catsAt(s, 'cell', 'hall', 'branch').length + (s.over ? 1 : 0)) * COINS.food - s.goods.stock * 2)
+export const foodOf = (s: Loop): number => Math.max(0, (catsAt(s, 'cell', 'hall', 'branch').length + (s.over ? 1 : 0)) * COINS.food - s.goods.stock)
 /** レベルと、次のレベルまで */
 export interface Skill { lv: number; xp: number; from: number; next: number | null; pace: number }
 const skill = (need: number[], xp: number): Skill => { const lv = need.findLastIndex((n) => xp >= n) + 1; return { lv, xp, from: need[lv - 1], next: need[lv] ?? null, pace: PACE[lv - 1] } }
@@ -510,7 +512,7 @@ export function morning(was: Loop, day: number): Loop {
   if (s.bank?.coins && day >= s.bank.day) s = { ...coin(s, 'bank', s.bank.coins), bank: { ...s.bank, coins: 0 } }
   s = pay(s, 'rent', rentOf(s))
   s = pay(s, 'keep', keepOf(s))
-  const back = Math.min(s.debt, s.coins, LOAN.back)
+  const back = Math.min(s.debt, Math.max(Math.min(s.coins, LOAN.back), s.coins - LOAN.hold))
   return { ...coin(s, 'back', -back), debt: s.debt - back }
 }
 const isPlan = (x: Build | Plan): x is Plan => (PLAN_IDS as string[]).includes(x)
@@ -679,8 +681,8 @@ const unsure = (s: Loop): Cat[] => catsAt(s, 'cell', 'hall').filter((c) => s.cat
 const prepared = (s: Loop): Pick<Loop, 'coins' | 'debt' | 'book' | 'today' | 'bank' | 'given'> => {
   // 融資が届く前に季節が変わる時は、その日に届いたことにする
   const prep = nextPrep(s), dues = duesOf(s), short = shortOf(s), lend = lentNow(s), help = short - lend, got = s.bank?.coins ?? 0
-  return { given: 0, coins: s.coins + got + short - prep - dues, debt: s.debt + lend + giftFor(lend), bank: s.bank && s.bank.left > 1 ? { ...s.bank, coins: 0, left: s.bank.left - 1 } : null,
-    book: { prep: -prep, ...(dues ? { dues: -dues } : {}), ...(got ? { bank: got } : {}), ...(lend ? { loan: lend } : {}), ...(help ? { help } : {}) }, today: {} }
+  return { given: 0, coins: s.coins + got + short - prep - dues + COINS.box, debt: s.debt + lend + giftFor(lend), bank: s.bank && s.bank.left > 1 ? { ...s.bank, coins: 0, left: s.bank.left - 1 } : null,
+    book: { box: COINS.box, prep: -prep, ...(dues ? { dues: -dues } : {}), ...(got ? { bank: got } : {}), ...(lend ? { loan: lend } : {}), ...(help ? { help } : {}) }, today: {} }
 }
 /** 季節に一度の夜の、助けになる猫。春は手紙のない猫、夏は大部屋の猫、秋はトライアル中の猫、冬は慣れていない猫 */
 const nightCats = (s: Loop): Cat[] => [() => readyCats(s).filter((c) => !s.cats[c]!.photo && !s.letters.some((l) => l.cat === c)), () => catsAt(s, 'hall').filter((c) => s.cats[c]!.stage === 3), () => catsAt(s, 'trial'), () => unsure(s)][kindOf(s.season)]()
