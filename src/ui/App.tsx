@@ -120,7 +120,7 @@ export function App() {
 
   return (
     <div className="game">
-      {free && inside && <LoopWorld s={inside} free={free} ready={ready} focus={null} room={false} onSpot={null} step={null} beat={0} dusk={false} sweeping={false} swept={NONE} setSwept={() => {}} />}
+      {free && inside && <LoopWorld s={inside} free={free} ready={ready} focus={null} room={false} onSpot={null} step={null} beat={0} sweeping={false} swept={NONE} setSwept={() => {}} />}
       {free && !inside && <World held={held} onPut={(goods, at) => { act({ type: 'put', goods, spot: at }); setHeld(null) }} s={shown} view={view} free={free} ready={ready} selected={atHome ? spot : null} onSelect={atHome ? setSpot : undefined}
         onPlace={(item, cell) => { act({ type: 'decorate', item, cell }); setSpot({ kind: 'decor', held: null, last: item }) }} />}
       {game && <Hud s={game} />}
