@@ -20,7 +20,7 @@ export interface Trial {
   layout: Layout | null
 }
 
-/** 癖と話を重ねた記録。hit=気づいた、near=話は合っているが札が違う、none=ぶつからない */
+/** 前の版で、癖と話を重ねた記録。hit=気づいた、near=話は合っているが札が違う、none=ぶつからない */
 export interface Pair {
   cat: CatId
   card: CardId
@@ -41,9 +41,6 @@ export interface Interview {
   asked: TopicId[]
   heldDay: number | null
   pairs: Pair[]
-  triesLeft: number
-  /** 保留の後、考え直す機会をもう使ったか */
-  rethought: boolean
 }
 
 export type Clue =
@@ -56,7 +53,7 @@ export type InterviewVia = 'first' | 'home' | 'deadline'
 export type Scene =
   | { type: 'intro'; page: number }
   | { type: 'cat'; cat: CatId; turns: Turn[]; showing: 'cue' | 'result'; night: boolean }
-  | { type: 'interview'; applicant: ApplicantId; step: 'form' | 'ask' | 'think' | 'decide'; via: InterviewVia }
+  | { type: 'interview'; applicant: ApplicantId; /** 一つの画面で話す。前の記録には、ほかの名前が残っている */ step: 'talk' | 'form' | 'ask' | 'think' | 'decide'; via: InterviewVia }
   | { type: 'sendoff'; applicant: ApplicantId; via: InterviewVia; mode: 'trial' | 'foster'; cat: CatId; conditions: TopicId[] }
   /** 相手の家を整える。visit は、知らせの後に夜訪ねた時。tries は、置き直した回数 */
   | { type: 'arrange'; trial: number; step: 'place' | 'day'; part: number; tries: number; layout: Layout; visit: boolean; vet: boolean }
@@ -108,8 +105,6 @@ export type Action =
   | { type: 'next' }
   | { type: 'care'; act: CareAct }
   | { type: 'ask'; topic: TopicId }
-  | { type: 'step'; step: 'ask' | 'think' | 'decide' }
-  | { type: 'pair'; cat: CatId; card: CardId; topic: TopicId }
   | { type: 'propose'; mode: 'trial' | 'foster'; cat: CatId; conditions: TopicId[] }
   | { type: 'back' }
   | { type: 'item'; item: ItemId }

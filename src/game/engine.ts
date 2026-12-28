@@ -16,7 +16,7 @@ import { letterTargets } from './letters.ts'
 import {
   canOpen, conditionAvailable, hasRoom, keepCost, outcomeOf, remainingConcerns, revealedConcern,
 } from './rules.ts'
-import type { Action, Clue, GameState, Interview, Pair, Scene, Trial } from './state.ts'
+import type { Action, Clue, GameState, Interview, Scene, Trial } from './state.ts'
 
 const CARE_ACTS = Object.keys(CARE_LABELS) as CareAct[]
 
@@ -56,9 +56,9 @@ export function currentMoment(s: GameState, scene: CatScene): number | null {
   return null
 }
 
-// ---- 癖と話を重ねる ----
+// ---- 猫のことと、聞いた話 ----
 
-/** 考える時に使える札。見つけた癖と、書類 */
+/** 面談で読める、猫のこと。見つけた癖と、書類 */
 export const knownCards = (s: GameState, cat: CatId): CardId[] =>
   [...CARE_ACTS.filter((a) => knows(s, cat, a)), 'paper']
 
@@ -68,15 +68,12 @@ export function cardText(s: GameState, cat: CatId, card: CardId): string {
   return (c?.kind === 'habit' && c.withoutMugi && CATS[cat].habitWithoutMugi?.[card]) || CATS[cat].habits[card]
 }
 
-export function pairResult(applicant: ApplicantId, cat: CatId, card: CardId, topic: TopicId): Pair['result'] {
-  const c = MATCHES[applicant][cat].concerns.find((x) => x.topic === topic)
-  return !c ? 'none' : c.cards.includes(card) ? 'hit' : 'near'
+/** この猫について気づいた心配ごと。猫の癖を知っていて、その話を聞くと気づく。前の記録で気づいたことも残る */
+export const foundConcerns = (s: GameState, applicant: ApplicantId, cat: CatId): Concern[] => {
+  const { asked, pairs } = s.interviews[applicant], known = knownCards(s, cat)
+  return MATCHES[applicant][cat].concerns.filter((c) => (asked.includes(c.topic) && c.cards.some((k) => known.includes(k)))
+    || pairs.some((p) => p.result === 'hit' && p.cat === cat && p.topic === c.topic))
 }
-
-/** この猫について気づいた心配ごと */
-export const foundConcerns = (s: GameState, applicant: ApplicantId, cat: CatId): Concern[] =>
-  MATCHES[applicant][cat].concerns.filter((c) =>
-    s.interviews[applicant].pairs.some((p) => p.result === 'hit' && p.cat === cat && p.topic === c.topic))
 
 /** 家に行って、物の置き方で整える心配ごとのうち、気づいているもの */
 export const foundFixes = (s: GameState, applicant: ApplicantId, cat: CatId): Concern[] => foundConcerns(s, applicant, cat).filter((c) => fixOf(applicant, cat, c.topic))
@@ -116,7 +113,7 @@ export function reportView(s: GameState, scene: ReportScene) {
 
 export function newGame(): GameState {
   const interviews = Object.fromEntries(
-    APPLICANT_IDS.map((a) => [a, { status: 'none', asked: [], heldDay: null, pairs: [], triesLeft: LIMITS.tries, rethought: false } satisfies Interview]),
+    APPLICANT_IDS.map((a) => [a, { status: 'none', asked: [], heldDay: null, pairs: [] } satisfies Interview]),
   ) as unknown as GameState['interviews']
   return enterDay({
     version: 3, day: 0, epilogue: false, ledger: [], scene: null, queue: [],
@@ -168,7 +165,7 @@ function enterDay(s: GameState, day: number): GameState {
     switch (e.type) {
       case 'intro': return { type: 'intro', page: 0 }
       case 'cat': return { type: 'cat', cat: e.cat, turns: [], showing: 'cue', night: false }
-      case 'interview': return { type: 'interview', applicant: e.applicant, step: 'form', via: 'first' }
+      case 'interview': return { type: 'interview', applicant: e.applicant, step: 'talk', via: 'first' }
       default: return { type: e.type }
     }
   })
@@ -265,7 +262,7 @@ export function step(s: GameState, a: Action): GameState {
     case 'interview': return stepInterview(s, scene, a)
 
     case 'sendoff': {
-      if (a.type === 'back') return { ...s, scene: { type: 'interview', applicant: scene.applicant, step: 'decide', via: scene.via } }
+      if (a.type === 'back') return { ...s, scene: { type: 'interview', applicant: scene.applicant, step: 'talk', via: scene.via } }
       if (a.type !== 'item') return s
       const pairs = MATCHES[scene.applicant][scene.cat].concerns
         .filter((c) => scene.conditions.includes(c.topic) && c.pairWith).map((c) => c.pairWith!)
@@ -374,12 +371,8 @@ function lapse(s: GameState, applicant: ApplicantId): GameState {
   return notice(setInterview(s, applicant, { status: 'done' }), `${APPLICANTS[applicant].name}からの連絡`, [APPLICANTS[applicant].lapse])
 }
 
-/** 保留した返事をする。1回だけ、もう一度考え直せる */
-function reopen(s: GameState, applicant: ApplicantId, via: 'home' | 'deadline'): GameState {
-  const next = s.interviews[applicant].rethought ? s
-    : setInterview(s, applicant, { triesLeft: LIMITS.tries, rethought: true })
-  return { ...next, scene: { type: 'interview', applicant, step: 'decide', via } }
-}
+/** 保留した返事をする。待ってもらう間に猫の癖が分かると、気づくことも増える */
+const reopen = (s: GameState, applicant: ApplicantId, via: 'home' | 'deadline'): GameState => ({ ...s, scene: { type: 'interview', applicant, step: 'talk', via } })
 
 /** 8日目に見合わせても、すみが家にいれば後から受けられる */
 export const canRetest = (s: GameState): boolean =>
@@ -413,38 +406,29 @@ function stepInterview(s: GameState, scene: Extract<Scene, { type: 'interview' }
   const iv = s.interviews[applicant]
   const person = APPLICANTS[applicant]
   switch (a.type) {
-    case 'step': return { ...s, scene: { ...scene, step: a.step } }
     case 'ask':
-      if (scene.step !== 'ask' || iv.asked.length >= LIMITS.questions || iv.asked.includes(a.topic)) return s
+      if (iv.asked.length >= LIMITS.questions || iv.asked.includes(a.topic)) return s
       return setInterview(s, applicant, { asked: [...iv.asked, a.topic] })
-    case 'pair': {
-      if (scene.step !== 'think' || iv.triesLeft <= 0 || s.places[a.cat] !== 'home') return s
-      if (!iv.asked.includes(a.topic) || !knownCards(s, a.cat).includes(a.card)) return s
-      // 気づいた後の話や、同じ組は選び直せない
-      if (iv.pairs.some((p) => p.cat === a.cat && p.topic === a.topic && (p.result === 'hit' || p.card === a.card))) return s
-      const result = pairResult(applicant, a.cat, a.card, a.topic)
-      return setInterview(s, applicant, { triesLeft: iv.triesLeft - 1, pairs: [...iv.pairs, { cat: a.cat, card: a.card, topic: a.topic, result }] })
-    }
     case 'propose': {
-      if (scene.step !== 'decide' || s.places[a.cat] !== 'home') return s
+      if (s.places[a.cat] !== 'home') return s
       const allowed = offeredConditions(s, applicant, a.cat).filter((c) => c.available).map((c) => c.concern.topic)
       const conditions = a.mode === 'foster' ? [] : [...new Set(a.conditions)]
       if (conditions.length > LIMITS.conditions || conditions.some((c) => !allowed.includes(c))) return s
       return { ...s, scene: { type: 'sendoff', applicant, via, mode: a.mode, cat: a.cat, conditions } }
     }
     case 'hold':
-      if (scene.step !== 'decide' || via === 'deadline') return s
+      if (via === 'deadline') return s
       if (via === 'home') return proceed(s)
       return notice(setInterview(s, applicant, { status: 'held', heldDay: s.day }), '返事を待ってもらう', [
-        person.hold, `${s.day + DAYS.hold}日目まで待ってもらえる。その間に猫の手がかりが増えれば、もう一度考え直せる。`,
+        person.hold, `${s.day + DAYS.hold}日目まで待ってもらえる。その間に猫の癖が分かれば、気づけることも増える。`,
       ])
     case 'decline': {
       const d = DECLINE_REASONS[a.reason]
-      if (scene.step !== 'decide' || !d) return s
+      if (!d) return s
       return notice(setInterview(s, applicant, { status: 'done' }), '今回は見送る', [`「${d.reason}」と、理由を話した。${d.path}`, person.decline])
     }
     case 'lapse':
-      return scene.step === 'decide' && via === 'deadline' ? lapse(s, applicant) : s
+      return via === 'deadline' ? lapse(s, applicant) : s
     default: return s
   }
 }

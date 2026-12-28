@@ -143,7 +143,7 @@ describe('レビューで直したこと', () => {
   it('何もしないで過ごしても、借りるお金には上限がある。その先は、町の人が持ち寄る', () => {
     let s = E.step(E.newLoop(3), { type: 'begin', who: [] }), top = 0
     for (let i = 0; i < 20000 && !(s.phase === 'end' && s.season === LAST); i++) {
-      s = s.phase === 'end' ? (s.season ? E.step(s, { type: 'season' }) : E.openCafe(s, [])) : s.scene ? E.step(s, { type: 'close' }) : s.phase === 'evening' ? (E.formalOf(s) ? E.step(s, { type: 'formal', yes: true }) : E.step(s, { type: 'next' })) : E.step(s, { type: 'rest', all: true })
+      s = s.phase === 'end' ? (s.season ? E.step(s, { type: 'season' }) : E.openCafe(s, [])) : s.scene ? E.step(s, { type: 'close' }) : s.phase === 'evening' ? (E.formalOf(s) ? E.step(s, { type: 'formal', yes: !E.unsettled(s.cats[E.formalOf(s)!]!) }) : E.step(s, { type: 'next' })) : E.step(s, { type: 'rest', all: true })
       top = Math.max(top, s.debt)
       if (s.debt > LOAN.max || s.coins < 0) throw new Error(`季節${s.season}で、借りが${s.debt}、手元が${s.coins}`)
     }

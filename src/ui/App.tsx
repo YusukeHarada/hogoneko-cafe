@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { TAGLINE, TITLE } from '../data/texts.ts'
 import type { GoodsId } from '../data/rooms.ts'
-import type { CatId } from '../data/types.ts'
 import { newGame, step } from '../game/engine.ts'
 import { freeSlot, keyOf, lastSlot, listGames, readGame, saveGame, type Slot } from '../game/save.ts'
 import type { Action, GameState } from '../game/state.ts'
@@ -39,7 +38,6 @@ export function App() {
   const [confirming, setConfirming] = useState(false)
   const [dialog, setDialog] = useState<'book' | 'plans' | 'about' | 'saves' | null>(null)
   const [spot, setSpot] = useState<Spot | null>(null)
-  const [imagined, setImagined] = useState<CatId | null>(null)
   /** 相手の家で、手に持っている荷物 */
   const [held, setHeld] = useState<GoodsId | null>(null)
   const main = useRef<HTMLElement>(null)
@@ -108,7 +106,7 @@ export function App() {
   useEffect(() => { if (!early) return; const t = setTimeout(preloadArt, 1200); return () => clearTimeout(t) }, [early])
   // 施設の絵は、第2章に入る前に読んでおく
   useEffect(() => { if (inside) preloadShelter(inside) }, [inside])
-  const view = viewOf(shown, { title: !game, spot, imagined })
+  const view = viewOf(shown, { title: !game, spot })
 
   const books = <>
     {!game && dialog === 'about' && <About close={() => setDialog(null)} />}
@@ -152,7 +150,7 @@ export function App() {
           <>
             {saveFailed && <p className="warn">この環境では途中の記録を残せません。閉じると最初からになります。</p>}
             {game.scene
-              ? <Sheet key={place} openBook={game.scene.type === 'intro' ? undefined : () => setDialog('book')}><SceneView s={game} act={act} restart={start} imagine={setImagined} held={held} setHeld={setHeld} /></Sheet>
+              ? <Sheet key={place} openBook={game.scene.type === 'intro' ? undefined : () => setDialog('book')}><SceneView s={game} act={act} restart={start} held={held} setHeld={setHeld} /></Sheet>
               : <Home s={game} act={act} spot={spot} setSpot={setSpot} openBook={() => setDialog('book')} openPlans={() => setDialog('plans')} toTitle={toTitle} />}
           </>
         )}

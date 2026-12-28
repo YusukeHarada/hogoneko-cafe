@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { FAMILY_IDS } from '../src/loop/data.ts'
-import { asksLeft, asksOf, goes, morning, newLoop, step, type Letter, type Loop } from '../src/loop/engine.ts'
+import { askedOf, asksLeft, asksOf, goes, morning, newLoop, step, type Letter, type Loop } from '../src/loop/engine.ts'
 import { validLoop } from '../src/loop/save.ts'
 
 /** 大部屋に、むぎと小豆がいて、検査も済んでいる */
@@ -18,16 +18,20 @@ describe('二組を見比べる面会', () => {
     expect(sceneOf(meet(letter(fits[0]), letter(nots[0]))).rival?.letter.family).toBe(nots[0])
     expect(sceneOf(meet(letter(fits[0]), letter(nots[0], 'azuki'))).rival).toBeUndefined()
   })
-  it('聞ける数は、二組で合わせて同じ。支度をした人には、聞かなくていい', () => {
-    let s = meet(letter(fits[0]), letter(nots[0]))
-    const all = asksOf(s)
-    s = step(s, { type: 'ask', need: 'company', to: 1 })
-    expect(step(s, { type: 'ask', need: 'company', to: 1 })).toBe(s)
-    s = step(s, { type: 'ask', need: 'company' })
-    expect([asksLeft(s), sceneOf(s).asked, sceneOf(s).rival?.asked]).toEqual([all - 2, ['company'], ['company']])
-    if (all === 2) expect(step(s, { type: 'ask', need: 'quiet', to: 1 })).toBe(s)
-    const t = meet(letter(fits[0]), letter(nots[0], 'mugi', true))
-    expect(step(t, { type: 'ask', need: 'quiet', to: 1 })).toBe(t)
+  it('一つの質問に、二組とも答える。聞ける数は、一組の時と同じ', () => {
+    let s = step(meet(letter(fits[0]), letter(nots[0])), { type: 'ask', need: 'company' })
+    expect([asksLeft(s), sceneOf(s).asked, sceneOf(s).rival?.asked]).toEqual([asksOf(s) - 1, ['company'], ['company']])
+    expect(step(s, { type: 'ask', need: 'company' })).toBe(s)
+    s = step(s, { type: 'ask', need: 'quiet' })
+    if (asksOf(s) === 2) expect(step(s, { type: 'ask', need: 'care' })).toBe(s)
+    // 二組とも支度をして来た時だけ、聞かなくていい
+    const one = meet(letter(fits[0]), letter(nots[0], 'mugi', true)), both = meet(letter(fits[0], 'mugi', true), letter(nots[0], 'mugi', true))
+    expect(step(one, { type: 'ask', need: 'quiet' })).not.toBe(one)
+    expect(step(both, { type: 'ask', need: 'quiet' })).toBe(both)
+  })
+  it('前の版で、別々に聞いた途中の記録は、聞いたことを合わせて続ける', () => {
+    const s = meet(letter(fits[0]), letter(nots[0])), sc = sceneOf(s), old: Loop = { ...s, scene: { ...sc, asked: ['company'], rival: { ...sc.rival!, asked: ['quiet'] } } }
+    expect([askedOf(sceneOf(old)), asksLeft(old)]).toEqual([['company', 'quiet'], asksOf(old) - 2])
   })
   it('選んだ組の家へ行く。合う方だと、支度がいらない', () => {
     const s = meet(letter(nots[0]), letter(fits[0]))

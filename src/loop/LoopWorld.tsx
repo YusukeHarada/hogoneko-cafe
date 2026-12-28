@@ -12,7 +12,7 @@ import { NEW, NEW_IDS } from './more.ts'
 import { BUILD_IDS, type Build } from './staff.ts'
 import { rowOf } from './civic.ts'
 import { PLAN_IDS, type Plan } from './plans.ts'
-import { byPhoto, catsAt, cellSpots, COLS, goodAt, hasCafe, inHall as hallCats, introCats, kindOf, waiting, LAID, lively, mateOf, pairOf, partner, readyCats, SEATS, WING, dutyOf, onDuty, spots, stateOf, tired, type CafeStep, type Loop } from './engine.ts'
+import { feels, byPhoto, catsAt, cellSpots, COLS, goodAt, hasCafe, inHall as hallCats, introCats, kindOf, waiting, LAID, lively, mateOf, pairOf, partner, readyCats, SEATS, WING, dutyOf, onDuty, spots, stateOf, tired, type CafeStep, type Loop } from './engine.ts'
 
 // 1m = 20。戸は 2m、人は約 1.55m。人・猫・家具をこの縮尺にそろえる（猫だけは、表情が見えるように少し大きい）
 const PERSON = .36, CAT = .128
@@ -114,6 +114,8 @@ export function LoopWorld({ s, free, ready, room, focus, onSpot, step, beat, swe
   const camera = useRef<SVGGElement>(null)
   const door = useRef<SVGGElement>(null)
   const sc = s.scene, cafe = sc?.k === 'cafe' ? sc : null, meet = sc?.k === 'meet' ? sc : null, fair = sc?.k === 'fair' ? sc : null, civic = sc?.k === 'civic' ? sc : null, visit = sc?.k === 'visit' ? sc : null
+  // 一組と会っている時は、猫の気持ちを、姿でも見せる
+  const mood = meet && !meet.said && !meet.rival && (meet.asked?.length || meet.letter.again) ? feels(meet.letter) : null
   const inRoom = room || !!(meet && s.cats[meet.letter.cat]!.away), aside = fair || civic || inRoom || visit
   const mate = meet ? mateOf(s, meet.letter.cat) : null, duo = meet && (meet.said ? meet.both && mate : partner(s, meet.letter.cat, meet.letter.family)) || null
   const near = sc?.k === 'stay' || (sc?.k === 'fetch' && sc.to === 'cell') ? sc.cat : focus
@@ -317,7 +319,7 @@ export function LoopWorld({ s, free, ready, room, focus, onSpot, step, beat, swe
             {driver && <Folk look={`p-${driver}`} x={150} y={228} />}
             {helper && helper[0] >= 144 && helper[0] < 205 && helper[1] < 144 && <Folk look="p-staff" x={helper[0]} y={helper[1]} />}
             <g opacity={sc?.k === 'vet' ? .25 : 1}><Art name="loop-meet" /></g>
-            {meet && <><Folk look="p-staff" x={MEET.staff[0]} y={MEET.staff[1]} /><g className="arrive"><Group family={meet.letter.family} x={(meet.rival ? MEET.one : MEET.who)[0]} y={(meet.rival ? MEET.one : MEET.who)[1]} glad={meet.said === 'go'} /></g>{meet.rival && <g className="arrive"><Group family={meet.rival.letter.family} x={MEET.next[0]} y={MEET.next[1]} /></g>}<At x={MEET.cat[0]} y={MEET.cat[1]}><Puss cat={meet.letter.cat} shape={meet.said === 'go' ? 'rub' : CATS[meet.letter.cat].shy ? 'wary' : 'normal'} move={meet.said === 'go' ? 'nuzzle' : 'still'} /></At>{duo && <At x={MEET.cat[0] + 13} y={MEET.cat[1] + 5}><Puss cat={duo} shape={meet.said === 'go' ? 'relaxed' : 'normal'} /></At>}</>}
+            {meet && <><Folk look="p-staff" x={MEET.staff[0]} y={MEET.staff[1]} /><g className="arrive"><Group family={meet.letter.family} x={(meet.rival ? MEET.one : MEET.who)[0]} y={(meet.rival ? MEET.one : MEET.who)[1]} glad={meet.said === 'go'} /></g>{meet.rival && <g className="arrive"><Group family={meet.rival.letter.family} x={MEET.next[0]} y={MEET.next[1]} /></g>}<At x={MEET.cat[0]} y={MEET.cat[1]}><Puss cat={meet.letter.cat} shape={meet.said === 'go' || mood === 'like' ? 'rub' : mood === 'no' || CATS[meet.letter.cat].shy ? 'wary' : 'normal'} move={meet.said === 'go' ? 'nuzzle' : 'still'} /></At>{duo && <At x={MEET.cat[0] + 13} y={MEET.cat[1] + 5}><Puss cat={duo} shape={meet.said === 'go' ? 'relaxed' : 'normal'} /></At>}</>}
           </g>
           {/* 向かいの空き地に建った物 */}
           <g pointerEvents="none">{yard('cells')}</g>
