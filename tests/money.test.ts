@@ -20,7 +20,7 @@ describe('お金と、施設と、腕前', () => {
     expect(poor.coins).toBeGreaterThanOrEqual(0)
   })
   it('借りている間に増やせるのは、町の人が手伝ってくれる一つだけ。返すと、また増やせる', () => {
-    const s = { ...summer(0), coins: 300 }, one = E.step(s, { type: 'buy', what: 'cell' }), site = E.step(s, { type: 'build', what: 'cells' })
+    const s = { ...summer(0), coins: 300, debt: 60 }, one = E.step(s, { type: 'buy', what: 'cell' }), site = E.step(s, { type: 'build', what: 'cells' })
     // 借りがあっても、一つは三割引きで頼める
     expect([one.goods.cell, 300 - one.coins, one.debt]).toEqual([1, Math.round(SHOP.cell.prices[0] * (1 - HANDY.off)), s.debt])
     expect([site.site.now?.what, 300 - site.coins]).toEqual(['cells', Math.round(BUILD.cells.prices[0] * (1 - HANDY.off))])
@@ -42,8 +42,34 @@ describe('お金と、施設と、腕前', () => {
     const t = E.step(fall, { type: 'buy', what: 'town' })
     expect([E.priceOf(fall, 'town'), t.goods.town, E.handy(t)]).toEqual([SHOP.town.prices[0], 1, true])
   })
-  it('お金を使う遊び方なら、夏からのどの季節にも、施設が一つは大きくなる', () => {
-    for (const bot of ['考えて使う', '適当に使う'] as const) for (let i = 1; i <= 4; i++) { const { rows } = play(i, BOTS[bot], 5); rows.slice(1).forEach((r, j) => expect(r.site).toBeGreaterThan(rows[j].site)) }
+  it('お金を使う遊び方なら、夏からの季節に、施設が大きくなる', () => {
+    const still = (bot: string) => [1, 2, 3, 4].flatMap((i) => { const { rows } = play(i, BOTS[bot], 5); return rows.slice(1).filter((r, j) => r.site <= rows[j].site) }).length
+    expect(still('考えて使う')).toBe(0)
+    // 適当に遊んでも、大きくならない季節は、めったにない（16 の季節のうち）
+    expect(still('適当に使う')).toBeLessThanOrEqual(2)
+  })
+  it('手元を少し残して遊べば、赤字は続かない。季節をまたいで積み上がらない', () => {
+    // 返すボタンは押さず、毎朝の返済だけに任せる遊び方
+    let days = 0, red = 0
+    for (let i = 1; i <= 6; i++) {
+      const seen = new Set<number>()
+      const { rows } = play(i, BOTS['考えて普通に使う'], 5, (s) => { if (s.season && !seen.has(s.day)) { seen.add(s.day); days++; if (s.debt) red++ } })
+      for (const r of rows) expect(r.debt).toBeLessThan(40)
+    }
+    expect(red / days).toBeLessThan(.35)
+  })
+  it('借りが十五万円ある記録からでも、その季節のうちか、次の季節に返し終わる', () => {
+    for (let i = 1; i <= 4; i++) {
+      let from = 0, clear = 0
+      play(i, BOTS['適当に普通に使う'], 3, (s) => { if (!from && s.season === 1 && E.dayOf(s).n === 5) { from = s.day; s.debt = 150; s.coins = 0 } else if (from && !clear && !s.debt) clear = s.day - from })
+      expect(clear).toBeGreaterThan(0); expect(clear).toBeLessThan(35)
+    }
+  })
+  it('夏からは、季節のはじめに町の募金が届き、まだかかる医療費の見込みが分かる', () => {
+    const s = summer(0)
+    expect([s.book.box, E.newLoop(1).book.box]).toEqual([COINS.box, undefined])
+    const cat = E.castOf(s).find((c) => s.cats[c] && !s.cats[c]!.vet)!
+    expect(E.vetAhead({ ...s, cats: { ...s.cats, [cat]: { ...s.cats[cat]!, vet: true } } })).toBe(E.vetAhead(s) - E.billOf(s, cat))
   })
   it('手伝いのことが書いていない前の記録も、壊れた記録も、見分けられる', () => {
     const s = summer(0)

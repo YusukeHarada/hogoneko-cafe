@@ -7,7 +7,7 @@ import { lookOf } from '../ui/CatArt.tsx'
 import { Icon, type IconName } from '../ui/Icon.tsx'
 import type { Free } from '../ui/World.tsx'
 import { AimCard, AimEnd, AimNews, AimPick, Flags } from './Aims.tsx'
-import { CAME, CATS, COINS, FAMILIES, FINALE, LAST, LAST_DAY, LAST_SAY, OUT, PREP, SEASONS, STAGE_SHORT, TEXT, TURNS, WAY_IDS, WAYS, type Way, yen, type Cat, type FamilyId } from './data.ts'
+import { CAME, CATS, COINS, FAMILIES, FINALE, LAST, LAST_DAY, LAST_SAY, LOAN, OUT, PREP, SEASONS, STAGE_SHORT, TEXT, TURNS, WAY_IDS, WAYS, type Way, yen, type Cat, type FamilyId } from './data.ts'
 import { handy, treatOf, uneasy, duesOf, readyCoins, farReady, guestsOf, nearDone, nearMax, nearNext, fee, needNext, ahead, answerOf, askedOf, feels, unsettled, billOf, grantOf, sick, asksLeft, away, byPhoto, cafeCats, canBuild, canBuy, canPlan, madeOf, castOf, catsAt, firstDay, hiring, nightOf, canAim, finished, fromBefore, formalOf, handed, hasCafe, headline, introCats, isFair, kindOf, known, lentDays, lentPay, lively, mateOf, mySkill, namesOf, newFaces, onDuty, dutyOf, partner, civicCost, civics, onSale, onTrial, pairOf, postCats, readyCats, rounds, replyOf, siteLevel, sites, skillOf, spare, stayCats, tired, toFair, vetCats, vetCost, waiting, type Action, type Loop } from './engine.ts'
 import { Facility, Gain, Ledger, Season } from './Site.tsx'
 import { JOB, MINE, MINE_NOTE, SAID, STAFF, type Job } from './staff.ts'
@@ -606,7 +606,8 @@ function Help({ cafe, toTitle }: { cafe: boolean; toTitle: () => void }) {
         <li>猫のごはんと医療は、お金が足りない日も、町の人が助けてくれる。</li>
         <li>寄付を続けてくれる人が、支え手。暮らしの合う家へ送り出したり、町へ出たりすると増えて、毎朝の寄付が増える。</li>
         <li>家族が決まると、かかった医療費の一部を、譲渡費用として出してもらう。家族からの寄付は、こちらからは頼まない。便りと一緒に、届く。</li>
-        <li>季節が変わる時に、次の季節の支度のお金がいる。足りない分は、町の人から借りられる。お礼に、一割を足して返す。{cafe && `医療費が足りない時は、病院が、${yen(LATE.max)}まで支払いを待ってくれる。`}返し終わるまで、増やせるのは、町の人が手伝ってくれる一つだけ。</li>
+        <li>夏からは、季節のはじめに、町の募金が{yen(COINS.box)}届く。はじめの一週間は医療費が続くので、使い切らずに残しておくと、借りずに済む。施設の画面で、この先の医療費の見込みが分かる。</li>
+        <li>季節が変わる時に、次の季節の支度のお金がいる。足りない分は、町の人から借りられる。お礼に、一割を足して返す。毎朝、手元に{yen(LOAN.hold)}を残して、それより多い分を返す。{cafe && `医療費が足りない時は、病院が、${yen(LATE.max)}まで支払いを待ってくれる。`}返し終わるまで、増やせるのは、町の人が手伝ってくれる一つだけ。</li>
         {cafe && <li>夏からは、季節に一つ、町の人が設備か建物を手伝ってくれる。{HANDY.off * 10}割引きで、借りがあっても頼める。</li>}
         {cafe && <li>助成金は、払った医療費の半分、{yen(GRANT.max)}までが、後から届く。申し込むには、書類を書く時間がいる。</li>}
         {cafe && <li>秋からは、施設の画面から、信用金庫の融資を頼める。季節ごとに、少しずつ返す。返している間も、設備と建物を増やせる。</li>}

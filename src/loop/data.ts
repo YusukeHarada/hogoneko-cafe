@@ -245,7 +245,7 @@ export const SHOP: Record<Goods, { name: string; note: string; prices: number[];
   tower: { name: '猫の塔', note: '大部屋の猫が、一日休めば元気になる', prices: [20], season: 1, effect: ['二日休むと元気', '一日休むと元気'] },
   board: { name: '町の掲示板', note: '会いたいという手紙が、早く届く', prices: [18, 40], season: 1, effect: ['四日ごと', '三日ごと', '二日ごと'] },
   fund: { name: '治療の積み立て', note: '猫にかかる医療費が、軽くなる', prices: [24, 46, 90], season: 1, effect: [] },
-  stock: { name: 'ごはんと砂の棚', note: 'まとめて買えて、毎朝の支払いが減る', prices: [20, 44, 80, 130], effect: ['そのまま', '毎朝−2,000円', '毎朝−4,000円', '毎朝−6,000円', '毎朝−8,000円'] },
+  stock: { name: 'ごはんと砂の棚', note: 'まとめて買えて、毎朝の支払いが減る', prices: [20, 44, 80, 130], effect: ['そのまま', '毎朝−1,000円', '毎朝−2,000円', '毎朝−3,000円', '毎朝−4,000円'] },
   seat: { name: 'カフェの席', note: '暮らしの合う猫に会えた組が、長くいてくれる', prices: [26, 48, 80, 130, 200], season: 1, effect: [] },
   // 建てる物と買う物が済んだ後も、町のために使える
   town: { name: '町の猫の手術', note: '外で暮らす猫の、手術の日に使う', prices: Array<number>(120).fill(24), season: 3, effect: [] },
@@ -255,12 +255,12 @@ export const SHOP_IDS = Object.keys(SHOP) as Goods[]
 /** お金は、千円を一として数える。画面には、円で出す。第1章の貯金と、同じお金 */
 export const yen = (n: number): string => `${(n * 1000).toLocaleString('ja-JP')}円`
 /** food は、施設の猫一匹の、一日のごはんと砂。rent は、一日の家賃と光熱。vet は、一匹のはじめの医療（検査、ワクチン、手術）。treat は、持病のある猫の治療で、はじめの医療に足す。adopt は、家族になる時にもらう譲渡費用で、医療費の一部にあたる。wait は、はじめの春に、家賃を待ってもらう日数。suit は、カフェで暮らしの合う猫に会えた組の、お礼。thanks は、家族が決まった家からの寄付。fit は、初めの話で暮らしがよく合った時に、その家の知り合いからも届く分。どちらも腕前で変わる */
-export const COINS = { start: 40, gift: 1, spring: 6, guest: 2, suit: 6, lively: 1, /** 合う過ごし方ができた時 */ glad: 3, vet: 22, treat: 34, fair: 4, fund: 2, clinic: 4, adopt: 14, thanks: 4, fit: 19, food: 2, rent: 5, wait: 10 }
+export const COINS = { start: 40, gift: 6, spring: 6, guest: 2, suit: 6, lively: 1, /** 合う過ごし方ができた時 */ glad: 3, vet: 12, treat: 18, fair: 4, fund: 2, clinic: 2, adopt: 14, /** 夏から、季節のはじめに届く、町の募金 */ box: 60, thanks: 4, fit: 8, food: 1, rent: 3, wait: 10 }
 /** 次の季節の支度。夏の開店、秋の台風の備え、冬の暖房。その後は、少しずつ増える */
-export const PREP = { name: ['春の支度', '夏の支度', '秋の支度', '冬の支度'], note: ['毛布と、子猫のミルク', 'カフェの、机と床と登録', '台風の備えと、毛布の入れ替え', '暖房と、窓の直し'], cost: [0, 40, 60, 80], more: 8, max: 120 }
+export const PREP = { name: ['春の支度', '夏の支度', '秋の支度', '冬の支度'], note: ['毛布と、子猫のミルク', 'カフェの、机と床と登録', '台風の備えと、毛布の入れ替え', '暖房と、窓の直し'], cost: [0, 15, 40, 70], more: 4, max: 90 }
 export const prepCost = (season: number): number => PREP.cost[season] ?? Math.min(PREP.max, PREP.cost[3] + (season - 3) * PREP.more)
 /** 借りていても、季節の初めに手元に残るお金と、毎朝返す枚数 */
-export const LOAN = { keep: 12, back: 3, /** 借りているお金が、この額になったら、その先は町の人が持ち寄る */ max: 260, /** 町の人への、お礼の割合 */ gift: .1 }
+export const LOAN = { keep: 12, back: 3, /** 毎朝の返済は、手元にこの額を残して、それより多い分をみな返す */ hold: 20, /** 借りているお金が、この額になったら、その先は町の人が持ち寄る */ max: 260, /** 町の人への、お礼の割合 */ gift: .1 }
 /** 季節の六匹が早く決まると、残りの日は、空いた個室で隣の町の猫を短く預かる。その一日の、個室一つのお礼 */
 export const SPARE = { days: 25, coins: 1 }
 /** 一日にできること */
